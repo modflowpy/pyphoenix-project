@@ -2,6 +2,7 @@ import operator
 import re
 import warnings
 from abc import ABC
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Optional
 
@@ -256,6 +257,8 @@ class Package(Component, ABC):
         words = item_list_words(f.type)
         value: Any
         if f.metadata.get("fill_forward"):
+            if not isinstance(raw, Mapping):
+                raw = {0: raw}  # a list without periods is period 0's
             value = PeriodRows(
                 self,
                 f.name,

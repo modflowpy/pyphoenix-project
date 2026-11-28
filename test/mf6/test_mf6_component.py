@@ -680,6 +680,25 @@ def test_period_key_numpy_integer_writes(function_tmpdir):
     assert "BEGIN PERIOD 1" in (function_tmpdir / "model.wel-1.wel").read_text()
 
 
+@pytest.mark.parametrize("how", ["init", "setter"])
+def test_bare_list_is_period_0(function_tmpdir, how):
+    """A list without periods is period 0's, filled forward."""
+    from flopy4.mf6.gwf import Wel
+
+    rows = [((0, 0, 0), -1.0)]
+    if how == "init":
+        wel = Wel(stress_period_data=rows)
+    else:
+        wel = Wel(stress_period_data={1: [((0, 0, 1), -2.0)]})
+        wel.stress_period_data = rows
+    assert list(wel.stress_period_data) == [0]
+    assert wel.stress_period_data[0][0].q == -1.0
+    _wel_sim(function_tmpdir, [wel]).write()
+    text = (function_tmpdir / "model.wel-1.wel").read_text()
+    assert text.count("BEGIN PERIOD") == 1
+    assert "BEGIN PERIOD 1" in text
+
+
 def test_several_packages_of_a_type_write(function_tmpdir):
     from flopy4.mf6.gwf.chdg import Chdg
 
