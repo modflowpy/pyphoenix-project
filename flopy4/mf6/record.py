@@ -123,9 +123,9 @@ def _elem_coerce(token: Any, f: attrs.Attribute) -> Any:
 
 
 def _is_instance(value: Any, f: attrs.Attribute) -> bool:
-    """Whether a value fits a scalar field's declared type (bool, int,
-    float, str or Path, a ``Literal`` word, or a union of them); any other
-    field takes anything."""
+    """Whether a value fits a field's declared type (bool, int, float,
+    str or Path, a ``Literal`` word, a tuple of one of them, or a union of
+    them); any other field takes anything."""
     return _fits(value, f.type)
 
 
@@ -135,6 +135,8 @@ def _fits(value: Any, t: Any) -> bool:
         return any(_fits(value, a) for a in get_args(t) if a is not type(None))
     if origin is Literal:
         return isinstance(value, str) and value.upper() in get_args(t)
+    if origin is tuple and len(args := get_args(t)) == 2 and args[1] is Ellipsis:
+        return isinstance(value, tuple) and all(_fits(v, args[0]) for v in value)
     if t in (bool, "bool"):
         return isinstance(value, (bool, np.bool_))
     if isinstance(value, (bool, np.bool_)):
@@ -200,7 +202,7 @@ class Record:
         - a bool, for a keyword and its options, all optional (NPF's
           ``XT3D [RHS]``): True is the bare record, False leaves it out;
         - a str, the record as in the file (OC's ``"COLUMNS 10 WIDTH 12
-          DIGITS 6 GENERAL"``), parsed by `from_tokens`;
+          DIGITS 6 GENERAL"``), parsed by `from_tokens`, strictly;
         - a tuple, the record's values in order (NPF's ``REWET``:
           ``(1.0, 1, 0)``);
         - a mapping, the record's values by name;
@@ -223,7 +225,7 @@ class Record:
                 raise TypeError(f"{name} has no keyword to turn on or off with a bool")
             return cls() if value else None
         if isinstance(value, str):
-            return cls.from_tokens(value)
+            return cls.from_tokens(value, strict=True)
         only: Any = fields[0].type if len(fields) == 1 else None
         if isinstance(only, str) and (nested := _nested_class(cast(type, cls), only)):
             return cls(**{fields[0].name: nested.convert(value)})
@@ -279,14 +281,15 @@ class Record:
         return tuple(tokens)
 
     @classmethod
-    def from_tokens(cls, tokens: str | list[str]) -> "Record":
+    def from_tokens(cls, tokens: str | list[str], strict: bool = False) -> "Record":
         """Parse a token string/list back into an instance.
 
         Tagged fields are matched by keyword wherever it appears; whatever's
         left fills required tagged fields (not keyword-matched) then plain
-        fields, in declaration order. E.g. for ``Oc.Headprint``, these are
-        all equivalent: ``"HEAD PRINT_FORMAT COLUMNS 10 WIDTH 12 DIGITS 6
-        exponential"``, ``"COLUMNS 10 WIDTH 12 DIGITS 6 exponential"``,
+        fields, in declaration order. Tokens left over are ignored, as files
+        MF6 reads may have them, or with ``strict`` raise ValueError. E.g.
+        for ``Oc.Headprint``, these are all equivalent: ``"HEAD PRINT_FORMAT
+        COLUMNS 10 WIDTH 12 DIGITS 6 exponential"``, ``"COLUMNS 10 WIDTH 12 DIGITS 6 exponential"``,
         ``"10 12 6 exponential"``.
         """
         if isinstance(tokens, str):
@@ -318,7 +321,7 @@ class Record:
             nf = nested_fields[0]
             nested_cls = _nested(nf)
             assert nested_cls is not None
-            return cls(**{nf.name: nested_cls.from_tokens(tokens)})
+            return cls(**{nf.name: nested_cls.from_tokens(tokens, strict)})
 
         tagged = {f.name.upper(): f for f in fields if f.metadata.get("tagged")}
         untagged = [f for f in fields if not f.metadata.get("tagged")]
@@ -361,6 +364,9 @@ class Record:
                 _elem_coerce(tok, array_field) for tok in remaining[len(scalar_fields) :]
             )
         else:
+            if strict and (extra := remaining[len(positional_queue) :]):
+                unknown = " ".join(map(str, extra))
+                raise ValueError(f"{cls.__qualname__}: unknown token(s) {unknown}")
             for f, tok in zip(positional_queue, remaining):
                 kwargs[f.name] = _coerce(tok, f)
 

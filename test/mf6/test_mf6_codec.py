@@ -1049,6 +1049,33 @@ def test_record_fields_invalid(cls_path, name, value, match):
         setattr(component, name, value)
 
 
+@pytest.mark.parametrize(
+    "cls_path, name, value",
+    [
+        ("gwf.Gwf", "newtonoptions", "garbage"),
+        ("gwf.Npf", "xt3doptions", "garbage"),
+        ("gwf.Npf", "xt3doptions", "XT3D RHS garbage"),
+        ("gwf.Npf", "rewet", "garbage"),
+        ("gwf.Oc", "headprint", "COLUMNS 10 WIDTH 12 DIGITS 6 GENERAL garbage"),
+    ],
+)
+def test_record_string_unknown_token_raises(cls_path, name, value):
+    import importlib
+
+    module, cls_name = cls_path.rsplit(".", 1)
+    cls = getattr(importlib.import_module(f"flopy4.mf6.{module}"), cls_name)
+    with pytest.raises(ValueError, match="garbage"):
+        cls(**{name: value})
+
+
+def test_record_tuple_checks_array_elements():
+    from flopy4.mf6.utl.ts import Ts
+
+    assert Ts.Sfac.convert((1.0, 2)).sfacval == (1.0, 2)
+    with pytest.raises(TypeError, match="Sfac.sfacval can't be"):
+        Ts.Sfac.convert(("a", "b"))
+
+
 def test_record_field_set_after_construction():
     """Setting a record field converts as construction does, and the writer
     refuses a record field holding something else."""
