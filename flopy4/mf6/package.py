@@ -89,6 +89,33 @@ def _check_rows(dim: str, declared: int, nrows: int, bound: str | None) -> None:
         )
 
 
+class _CountedDim:
+    """An exact dimension counting the rows of lists (NPER, NVERT,
+    NREACHES). Reading it counts their rows, so it follows the lists as
+    they change in place, and raises if they disagree. Without the lists
+    it's the stored value."""
+
+    def __init__(self, name: str, lists: list[str]) -> None:
+        self.name = name
+        self.lists = lists
+
+    def __get__(self, obj: Any, objtype: type | None = None) -> Any:
+        if obj is None:
+            return self
+        counts = {
+            name: len(rows)
+            for name in self.lists
+            if isinstance(rows := obj.__dict__.get(name), (list, ItemTable))
+        }
+        if len(set(counts.values())) > 1:
+            given = ", ".join(f"{name} has {n}" for name, n in counts.items())
+            raise ValueError(f"{self.name}: its lists have different numbers of rows ({given})")
+        return next(iter(counts.values()), obj.__dict__.get(self.name))
+
+    def __set__(self, obj: Any, value: Any) -> None:
+        obj.__dict__[self.name] = value
+
+
 def _stress_active_at(stress_periods: dict[int, Any], kper: int) -> bool:
     """Whether a stress field is active at `kper`: given, and not cleared
     (None), in the latest period <= `kper`. A field left out of a period's
@@ -150,6 +177,23 @@ class PeriodRows(dict):
 class Package(Component, ABC):
     # Dimensions counting item columns that aren't fields themselves, name ->
     # DFN expression (utl-ts's {"time_series_names": "len(time_series_names)"}).
+
+    @classmethod
+    def __attrs_init_subclass__(cls):
+        super().__attrs_init_subclass__()
+        fields = attrs.fields(cls)  # type: ignore[arg-type]
+        names = {f.name for f in fields if f.metadata.get("block") == "dimensions"}
+        lists: dict[str, list[str]] = {}
+        for f in fields:
+            if not f.metadata.get("block") or item_list_type(f.type) is None:
+                continue
+            if f.metadata.get("fill_forward") or not (shape := f.metadata.get("shape")):
+                continue
+            bound, dim = split_bound(shape[0])
+            if bound is None and dim in names:
+                lists.setdefault(dim, []).append(f.name)
+        for dim, counted in lists.items():
+            setattr(cls, dim, _CountedDim(dim, counted))
 
     def __attrs_post_init__(self) -> None:
         """Post-init for Package subclasses.
@@ -230,9 +274,9 @@ class Package(Component, ABC):
             # Identity, not equality: only the default object itself (never
             # a user value, even an equal one) is repeated to fill `dim`.
             if raw is not None and raw is f.default and len(raw) == 1:
-                raw = list(raw) * ((getattr(self, dim) if dim else None) or 1)
+                raw = list(raw) * ((self.__dict__.get(dim) if dim else None) or 1)
             if raw is None:
-                if dim and f.metadata.get("dim_required") and getattr(self, dim) is None:
+                if dim and f.metadata.get("dim_required") and self.__dict__.get(dim) is None:
                     object.__setattr__(self, dim, 0)
                 continue
             value = self._coerce_list_field(f, raw)
@@ -308,12 +352,14 @@ class Package(Component, ABC):
 
         Appending to or removing from a list in place doesn't fire
         `on_setattr`, so a dimension set at construction (NVERT, NCPL,
-        NPER) goes stale. Called wherever dimensions are read or written.
-        An exact dimension takes the current row count; a bounded one
+        NPER) would go stale. Called wherever dimensions are read or
+        written. An exact dimension takes the current row count, and
+        raises if the lists counting it disagree; a bounded one
         ("<=maxats") is the user's, so it's only checked.
         """
         for bound, dim, nrows, required in self._counted_lists():
             if bound is None:
+                getattr(self, dim)  # raises if its lists disagree
                 object.__setattr__(self, dim, nrows)
             else:
                 self._set_dim_from_rows(dim, nrows, bound, required=required)
@@ -483,7 +529,7 @@ class Package(Component, ABC):
     def _set_dim_from_rows(
         self, dim: str, nrows: int, bound: str | None = None, required: bool = False
     ) -> None:
-        declared = getattr(self, dim)
+        declared = self.__dict__.get(dim)  # as given, not counted
         if declared is None:
             if required and nrows > 0:
                 raise ValueError(
