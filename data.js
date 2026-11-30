@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795453695060,
+  "lastUpdate": 1796061949235,
   "repoUrl": "https://github.com/modflowpy/pyphoenix-project",
   "entries": {
     "flopy4 benchmarks": [
@@ -672,6 +672,106 @@ window.BENCHMARK_DATA = {
             "value": 1.3026333750000276,
             "unit": "s",
             "extra": "AMD EPYC 9V74 80-Core Processor, Linux, Python 3.11.16"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "wpbonelli",
+            "username": "wpbonelli",
+            "email": "wbonelli@ucar.edu"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "a3c4ca9292d97224e70b5e8c559abd0dd7ea7510",
+          "message": "fix: hide legacy keyword translation from type checkers (#556)\n\nPyright uses a metaclass __call__ in place of __init__. We have a metaclass for supporting flopy3 keywords (#503) whose type hints are getting picked up, e.g. Npf() is getting typed Any. The vertex discretizations' metaclass has the same problem.\n\nDefine both __call__ methods only at runtime, so type checkers see the attrs __init__. Runtime behavior is unchanged. This will make Pyright flag raw values given for record fields, like Npf(rewet=(1.0, 1, 0)), which the converter accepts at runtime. Generated constructor stubs should eventually fix this.",
+          "timestamp": "2026-11-29T12:26:03Z",
+          "url": "https://github.com/modflowpy/pyphoenix-project/commit/a3c4ca9292d97224e70b5e8c559abd0dd7ea7510"
+        },
+        "date": 1796061946182,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "load (standard): flopy4",
+            "value": 0.3978686539999927,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (standard): flopy4 / flopy3",
+            "value": 0.2747009149407912,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (large): flopy4",
+            "value": 8.104176623,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (large): flopy4 / flopy3",
+            "value": 0.25128379238057846,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (standard): flopy4",
+            "value": 0.49180292100000145,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (standard): flopy4 / flopy3",
+            "value": 0.21981569363616846,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (large): flopy4",
+            "value": 10.641970656000012,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (large): flopy4 / flopy3",
+            "value": 0.3093661798111164,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (standard): flopy4",
+            "value": 1.2859145780000176,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (standard): flopy4 / flopy3",
+            "value": 0.3700777779869714,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (large): flopy4",
+            "value": 19.48235533000002,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (large): flopy4 / flopy3",
+            "value": 0.5156561765558877,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "cold start: flopy4",
+            "value": 1.3087935020000003,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
           }
         ]
       }
