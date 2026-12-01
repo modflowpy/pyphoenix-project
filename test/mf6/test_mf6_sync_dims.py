@@ -140,3 +140,49 @@ def test_assigning_dim_without_rows():
     t = Tdis(perioddata=None)
     t.nper = 4
     assert t.nper == 4
+
+
+def test_dim_read_follows_appended_rows():
+    t = Tdis(perioddata=[(1.0, 1, 1.0), (2.0, 1, 1.0)])
+    t.perioddata.append(t.perioddata[0])
+    assert t.nper == 3
+    d = _disv()
+    d.vertices.pop()
+    assert d.nvert == 3
+
+
+def test_dim_read_follows_reassigned_list():
+    t = Tdis(perioddata=[(1.0, 1, 1.0)])
+    t.perioddata = [(1.0, 1, 1.0), (2.0, 1, 1.0)]
+    assert t.nper == 2
+
+
+def _sfr():
+    from flopy4.mf6.gwf import Sfr
+
+    reach = (1.0, 1.0, 1e-3, 0.0, 0.1, 0.0, 0.03)
+    return Sfr(
+        packagedata=[(0, (0, 0, 0), *reach, 1, 1.0, 0), (1, (0, 0, 1), *reach, 1, 1.0, 0)],
+        connectiondata=[(0, ((1, -1),)), (1, ((0, 1),))],
+    )
+
+
+def test_dim_read_raises_when_lists_disagree():
+    s = _sfr()
+    assert s.nreaches == 2
+    s.connectiondata.pop()
+    with pytest.raises(ValueError, match="nreaches"):
+        s.nreaches
+    with pytest.raises(ValueError, match="nreaches"):
+        s._sync_dims()
+
+
+def test_explicit_dim_disagreeing_with_rows_raises():
+    with pytest.raises(ValueError, match="nper=3 but 2 rows"):
+        Tdis(nper=3, perioddata=[(1.0, 1, 1.0), (2.0, 1, 1.0)])
+
+
+def test_bounded_dim_read_is_declared_value():
+    a = Ats(maxats=3, perioddata=[(0, 1.0, 0.1, 2.0, 2.0, 2.0)])
+    a.perioddata.append(a.Perioddata(1, 1.0, 0.1, 2.0, 2.0, 2.0))
+    assert a.maxats == 3
