@@ -97,12 +97,6 @@ jobs:
           pixi run install
           pixi run update-flopy
 
-      # test_examples.py and test_external_models.py load a model registry
-      # when collected
-      - name: Sync model registry
-        working-directory: modflow6
-        run: pixi run mf models sync --source mf6/test
-
       - name: Install other MODFLOW programs the tests compare with
         uses: modflowpy/install-modflow-action@v1
         with:
