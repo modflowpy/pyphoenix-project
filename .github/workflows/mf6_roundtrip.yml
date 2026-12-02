@@ -196,6 +196,8 @@ jobs:
         continue-on-error: true
         env:
           MPLBACKEND: Agg
+          # show results as they come, not in batches
+          PYTHONUNBUFFERED: 1
         run: >
           pixi run -e test311 pytest test/mf6_roundtrip/test_mf6_roundtrip.py -v -n auto
           --durations 50
@@ -211,6 +213,8 @@ jobs:
         working-directory: flopy4
         env:
           MPLBACKEND: Agg
+          # show results as they come, not in batches
+          PYTHONUNBUFFERED: 1
         run: >
           pixi run -e test311 pytest test/mf6_roundtrip/test_mf6_netcdf.py -v -n auto
           --durations 50

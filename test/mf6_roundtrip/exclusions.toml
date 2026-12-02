@@ -20,6 +20,10 @@ pattern = "test_gwf_xt3d_newton_upstream.py::test_residual_continuity*"
 reason = "run through the MF6 API (api_func), which changes the run; a plain re-run differs"
 
 [[exclude]]
+pattern = "test_gwf_libmf6_api_static_writes.py::test_api_static_writes*"
+reason = "run through the MF6 API, which writes PACKAGEDATA/OUTLETS values during the run; a plain re-run differs"
+
+[[exclude]]
 pattern = "test_netcdf_period_input.py::*rcha_empty*"
 reason = "flopy4 drops an empty PERIOD block, where MF6 resets a TAS-linked RCHA value"
 
