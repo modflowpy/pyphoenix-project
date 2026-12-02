@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       mf6-ref:
-        description: MODFLOW 6 branch, tag or commit whose autotest to run
+        description: MODFLOW 6 branch, tag or commit whose autotest to run (default the nightly build's commit)
         required: false
       mf6-tests:
         description: MODFLOW 6 autotest files or node IDs to run (space-separated; default all)
@@ -47,7 +47,9 @@ permissions:
   contents: read
 
 env:
-  MF6_REF: ${{ inputs.mf6-ref || 'develop' }}
+  # the autotest is run from the commit the nightly build was made from,
+  # unless a manual run names another
+  MF6_REF: ${{ inputs.mf6-ref }}
   VARIANTS: ${{ inputs.variants || 'ascii' }}
   # the run is scoped by the MODFLOW 6 tests selected here: the round
   # trip covers whatever they keep
@@ -76,12 +78,48 @@ jobs:
         with:
           path: flopy4
 
+      # full history, to check out the nightly build's commit by its short hash
       - name: Checkout MODFLOW 6
         uses: actions/checkout@v4
         with:
           repository: MODFLOW-ORG/modflow6
-          ref: ${{ env.MF6_REF }}
           path: modflow6
+          fetch-depth: 0
+
+      - name: Install extended MODFLOW 6 nightly build
+        uses: modflowpy/install-modflow-action@v1
+        with:
+          repo: modflow6-nightly-build
+          ostag: win64ext
+          path: ${{ github.workspace }}/modflow6/bin
+
+      # the nightly build lags develop, whose newest tests can need changes
+      # it doesn't have: test the build with its own commit's autotest
+      - name: Check out the nightly build's commit
+        working-directory: modflow6
+        run: |
+          version=$(bin/mf6 -v)
+          echo "$version"
+          if [ -n "$MF6_REF" ]; then
+            echo "::warning::testing the nightly build ($version) with MODFLOW 6 $MF6_REF's autotest"
+            ref=$MF6_REF
+          else
+            ref=$(sed -n 's/.*+\([0-9a-f]\{7,\}\).*/\1/p' <<< "$version")
+            if [ -z "$ref" ]; then
+              echo "::error::no commit in the nightly build's version: $version"
+              exit 1
+            fi
+          fi
+          # a branch other than the default is only a remote one here
+          git checkout --detach "$ref" || git checkout --detach "origin/$ref"
+          git log -1 --oneline
+
+      - name: Check the nightly build's mpiexec
+        if: env.PARALLEL == 'true'
+        working-directory: modflow6/bin
+        run: |
+          test -f mpiexec.exe || { echo "::error::no mpiexec.exe in the nightly build"; exit 1; }
+          echo "MPIEXEC=$GITHUB_WORKSPACE/modflow6/bin/mpiexec.exe" >> "$GITHUB_ENV"
 
       # MODFLOW 6's autotest, in MODFLOW 6's own environment
 
@@ -101,20 +139,6 @@ jobs:
         uses: modflowpy/install-modflow-action@v1
         with:
           path: ${{ github.workspace }}/modflow6/bin/downloaded
-
-      - name: Install extended MODFLOW 6 nightly build
-        uses: modflowpy/install-modflow-action@v1
-        with:
-          repo: modflow6-nightly-build
-          ostag: win64ext
-          path: ${{ github.workspace }}/modflow6/bin
-
-      - name: Check the nightly build's mpiexec
-        if: env.PARALLEL == 'true'
-        working-directory: modflow6/bin
-        run: |
-          test -f mpiexec.exe || { echo "::error::no mpiexec.exe in the nightly build"; exit 1; }
-          echo "MPIEXEC=$GITHUB_WORKSPACE/modflow6/bin/mpiexec.exe" >> "$GITHUB_ENV"
 
       - name: Run MODFLOW 6 autotest, keeping workspaces
         working-directory: modflow6/autotest
@@ -148,10 +172,14 @@ jobs:
 
       # the round trip, in flopy4's own environment
 
+      # flopy4's pixi version, installed apart from MODFLOW 6's (a second
+      # version can't be installed over the first); the steps after this
+      # run it, as it is first on PATH
       - name: Setup pixi (flopy4)
         uses: prefix-dev/setup-pixi@v0.11.3
         with:
           pixi-version: v0.72.0
+          pixi-bin-path: ${{ runner.temp }}/pixi-flopy4/bin/pixi.exe
           manifest-path: flopy4/pyproject.toml
           environments: test311
 
