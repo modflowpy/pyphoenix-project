@@ -1,0 +1,28 @@
+# MODFLOW 6 tests the round trip doesn't run.
+#
+# pattern:  glob (fnmatch, case-sensitive) matched against the MODFLOW 6
+#           test's node ID, e.g.
+#           "test_gwf_csub_obs.py::test_mf6model[0-csub_obs01]", as
+#           recorded in its kept workspace by the mf6_keep plugin. In a
+#           glob [...] is a set of characters: write a node ID's [ as [[]
+#           ("test_mf6model[[]0-csub_obs01]") or use * instead
+# reason:   why it is excluded
+# variants: optional, the variants excluded (default: all); an exclusion
+#           for every variant also deselects the test in MODFLOW 6's
+#           autotest when run with --mf6-roundtrip-exclude
+
+[[exclude]]
+pattern = "test_gwf_libmf6_rdrn.py::test_reverse_drain*"
+reason = "run through the MF6 API, whose callbacks (API6) change the run; a plain re-run differs"
+
+[[exclude]]
+pattern = "test_gwf_xt3d_newton_upstream.py::test_residual_continuity*"
+reason = "run through the MF6 API (api_func), which changes the run; a plain re-run differs"
+
+[[exclude]]
+pattern = "test_netcdf_period_input.py::*rcha_empty*"
+reason = "flopy4 drops an empty PERIOD block, where MF6 resets a TAS-linked RCHA value"
+
+[[exclude]]
+pattern = "test_prt_circulating_flow.py::*"
+reason = "the test overwrites the GWF budget file's face flows before the PRT run; a re-run doesn't"

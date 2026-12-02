@@ -1,0 +1,119 @@
+"""
+A pytest plugin for MODFLOW 6's autotest, loaded with `-p`, that keeps its
+test workspaces for the round trip:
+
+    PYTHONPATH=<flopy4>/test pytest -p mf6_roundtrip.mf6_keep --mf6-keep <dir> ...
+
+Each test's workspace is copied to `<dir>`, named from its node ID (file,
+function and parameters), so names are unique across xdist workers.
+modflow-devtools' `--keep` names a copy without the file, and workers
+number names separately, so two files' same-named tests can overwrite
+each other's copies.
+
+Each copy holds the test's node ID (`ID_FILE`), so the round trip names its
+cases and matches its exclusions by the test, and the original
+workspace's path (`WORKSPACE_FILE`), so absolute paths into it can be
+pointed into a copy. With `--mf6-roundtrip-exclude`, tests excluded from
+the round trip for every variant (exclusions.toml) are deselected, so they
+aren't run at all.
+"""
+
+import fnmatch
+import hashlib
+import re
+import shutil
+import tomllib
+from pathlib import Path
+
+import pytest
+
+ID_FILE = ".mf6_test_id"
+WORKSPACE_FILE = ".mf6_test_workspace"
+EXCLUSIONS = Path(__file__).parent / "exclusions.toml"
+VARIANTS = ("ascii", "structured", "layered")
+# kept names are shortened past this (Windows path length)
+MAX_NAME = 100
+
+
+def load_exclusions(path: Path = EXCLUSIONS) -> list[dict]:
+    if not path.is_file():
+        return []
+    with path.open("rb") as f:
+        entries = tomllib.load(f).get("exclude", [])
+    for i, entry in enumerate(entries, 1):
+        missing = {"pattern", "reason"} - set(entry)
+        if missing:
+            raise ValueError(f"{path.name}: exclusion {i} has no {', '.join(sorted(missing))}")
+        variants = entry.get("variants", list(VARIANTS))
+        if not isinstance(variants, list) or not set(variants) <= set(VARIANTS):
+            raise ValueError(
+                f"{path.name}: exclusion {i} variants must be a list of {', '.join(VARIANTS)}"
+            )
+    return entries
+
+
+def excluded(test_id: str, variant: str | None, exclusions: list[dict]) -> str | None:
+    """The reason a MODFLOW 6 test is excluded from the round trip, for a
+    variant, or (`variant` None) for every variant."""
+    for entry in exclusions:
+        variants = entry.get("variants", VARIANTS)
+        applies = set(VARIANTS) <= set(variants) if variant is None else variant in variants
+        if applies and fnmatch.fnmatchcase(test_id, entry["pattern"]):
+            return entry["reason"]
+    return None
+
+
+def kept_name(test_id: str) -> str:
+    """A kept workspace's folder name, from its test's node ID: readable,
+    with a hash of the ID, so IDs that differ only in characters a folder
+    name can't hold (made _) still get different names."""
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", test_id.replace(".py::", "__")).strip("_")
+    digest = hashlib.sha1(test_id.encode()).hexdigest()[:6]
+    return f"{name[: MAX_NAME - 7]}_{digest}"
+
+
+def original_name(kept: Path) -> str:
+    """The name of the workspace a kept one was copied from."""
+    path = kept / WORKSPACE_FILE
+    return Path(path.read_text().strip()).name if path.is_file() else kept.name
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--mf6-keep",
+        default=None,
+        help="copy each test's workspace here, named from its node ID",
+    )
+    parser.addoption(
+        "--mf6-roundtrip-exclude",
+        action="store_true",
+        help="deselect tests the flopy4 round trip excludes for every variant",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    if not config.getoption("--mf6-roundtrip-exclude"):
+        return
+    exclusions = load_exclusions()
+    dropped = [i for i in items if excluded(i.nodeid, None, exclusions)]
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = [i for i in items if i not in dropped]
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    try:
+        return (yield)
+    finally:
+        ws = item.funcargs.get("function_tmpdir")
+        if ws is not None and Path(ws).is_dir():
+            ws = Path(ws)
+            (ws / ID_FILE).write_text(item.nodeid + "\n")
+            (ws / WORKSPACE_FILE).write_text(str(ws.resolve()) + "\n")
+            keep = item.config.getoption("--mf6-keep")
+            if keep:
+                dest = Path(keep) / kept_name(item.nodeid)
+                if dest.is_dir():
+                    shutil.rmtree(dest)
+                shutil.copytree(ws, dest)
