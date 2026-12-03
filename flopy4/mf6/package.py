@@ -37,6 +37,7 @@ from flopy4.mf6.keys import key_errors
 from flopy4.mf6.load_context import LoadContext
 from flopy4.mf6.period_arrays import (
     check_grid_periods,
+    check_series_link_ends,
     dense,
     is_cleared,
     is_grid_package,
@@ -452,7 +453,9 @@ class Package(Component, ABC):
         package, a period with no stress in any cell is stored as ``None``,
         and aux can only be given in a period the stress array is active
         in, including later periods it fills forward into (see also
-        `flopy4.mf6.period_arrays.check_grid_periods`)."""
+        `flopy4.mf6.period_arrays.check_grid_periods`). In a layer package,
+        ``None`` ends a time-array series link (see
+        `flopy4.mf6.period_arrays.check_series_link_ends`)."""
         grid = is_grid_package(type(self))
         # one {kper: array-or-None} dict per non-fk stress field (RIVG has
         # several) -- kept separate, not merged, so a period counts as
@@ -472,7 +475,8 @@ class Package(Component, ABC):
 
             def _normalize(a, kper):
                 if a is None:
-                    if not grid or f.metadata.get("fk"):
+                    # a layer package's None ends a series link (checked below)
+                    if grid and f.metadata.get("fk"):
                         raise ValueError(
                             f"{f.name}: period {kper} is None, but only a grid "
                             "package's stress arrays can be cleared"
@@ -506,6 +510,8 @@ class Package(Component, ABC):
                 periods = {k: _normalize(a, k) for k, a in (to_period_dict(value) or {}).items()}
                 stress_periods.append(periods)
                 stress_by_name[f.name] = periods
+            if not grid:
+                check_series_link_ends(f.name, periods)
             self.__dict__[f.name] = periods
         for f, periods in named:
             key = f.metadata["fk"].rsplit(".", 1)[-1]

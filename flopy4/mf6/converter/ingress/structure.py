@@ -710,6 +710,34 @@ def _is_grid_array(f: Any) -> bool:
     return is_array(f) and to_field_type(f.type) in ("integer", "double")
 
 
+def _end_series_links(values: dict, headers: list, fields: list) -> None:
+    """In a layer package's periods (RCHA, EVTA, SPCA), an array linked to a
+    time-array series stays linked until the next period block, which
+    ends the link if it doesn't give the array (MF6 then sets it to zero).
+    Mark each such array None in that block's period in `values` (by field,
+    then header), as `flopy4.mf6.period_arrays` holds an ended link."""
+    for f in fields:
+        if not _is_grid_array(f) or f not in values:
+            continue
+        by_header = values[f]
+        if f.metadata.get("fk"):
+            # {name: value} per header, a link per name
+            linked: set[str] = set()
+            for h in headers:
+                arrays = by_header.get(h) or {}
+                if ended := {n: None for n in linked if n not in arrays}:
+                    arrays = by_header[h] = arrays | ended
+                if h in by_header:
+                    linked = {n for n, v in arrays.items() if isinstance(v, TimeArraySeriesRef)}
+            continue
+        was_linked = False
+        for h in headers:
+            if h not in by_header and was_linked:
+                by_header[h] = None
+            if h in by_header:
+                was_linked = isinstance(by_header[h], TimeArraySeriesRef)
+
+
 def _per_header(f: attrs.Attribute) -> bool:
     """Whether the field `f`, of a repeating block, holds a value per
     header (a period's, a time's, an OBS output file's), not one."""
@@ -854,6 +882,8 @@ class ComponentLoad:
                 body = {}
             for f, value in body.items():
                 values.setdefault(f, {})[header] = value
+        if fill_forward and numbered and not is_grid_package(self.cls):
+            _end_series_links(values, sorted(found), fields)
         for f in fields:
             if (blocks := block_list_type(f.type)) is not None:
                 header_cls, list_name, _ = blocks.parts()

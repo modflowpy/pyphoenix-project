@@ -401,19 +401,54 @@ class _Unstructure:
         """A list field's `Rows` arguments, for writing it to a file."""
         return _list_kwargs(self.value, _init_key(a), a)  # type: ignore[arg-type]
 
+    def _repeat_series_links(self, name: str, found: dict[Any, dict[str, Any]]) -> None:
+        """In a layer package (RCHA, EVTA, SPCA), write a series link carried
+        into a period whose block is written again in that block: MF6 ends
+        a link at the next block that doesn't give the array. A link given
+        by the same series again holds the same values. Aux names match in
+        any case, as MF6 reads them."""
+        for key, a in self.entries(name).items():
+            if a is None or not (is_array(a) and a.metadata.get("fill_forward")):
+                continue
+            if not (value := getattr(self.value, _init_key(a), None)):
+                continue
+            # {kper: (name as given, value)} per array, aux by lowercase name
+            by_tag: dict[str, dict[Any, tuple[str, Any]]] = {}
+            if a.metadata.get("fk"):
+                for kper, arrays in value.items():
+                    for n, arr in arrays.items():
+                        by_tag.setdefault(n.lower(), {})[kper] = (n, arr)
+            else:
+                by_tag = {key: {kper: (key, arr) for kper, arr in value.items()}}
+            for periods in by_tag.values():
+                linked = None
+                for kper in sorted(set(periods) | set(found)):
+                    if kper in periods:
+                        tag, arr = periods[kper]
+                        linked = (tag, arr) if isinstance(arr, TimeArraySeriesRef) else None
+                    elif linked is not None and kper in found:
+                        found[kper][linked[0]] = _period_dataarray(
+                            linked[0], linked[1], a.metadata, *self.grid_dims
+                        )
+
     def occurrences(self, name: str) -> dict[str, tuple[dict[str, Any], bool]]:
         """A repeating block's occurrences by header as written (a period's
         1-based number), each its fields and whether it's written even if
-        empty (a grid package's period clearing every boundary). A field
-        holding one value, not one per header (the simulation's MXITER),
-        is the first occurrence's (``SOLUTIONGROUP 1``). A period's
-        cleared grid array (None) is written as DNODATA."""
+        empty (a grid package's period clearing every boundary, a layer
+        package's ending only series links). A field holding one value, not
+        one per header (the simulation's MXITER), is the first occurrence's
+        (``SOLUTIONGROUP 1``). A period's cleared grid array (None) is
+        written as DNODATA; a layer package's None, which ends a series
+        link, isn't written, and a link it carries into a written block is
+        written there again (`_repeat_series_links`)."""
         header = self.cls.headers[name]
         numbered = header.kind != "record"
         found: dict[Any, dict[str, Any]] = {}
         # per period, the (non-aux) arrays given, and those all DNODATA
         given: dict[Any, set[str]] = {}
         cleared: dict[Any, set[str]] = {}
+        # periods ending a layer package's series link (None)
+        ended: set[Any] = set()
         for key, a in self.entries(name).items():
             if a is None or not _per_header(a):
                 if (value := self.value_of(name, key, a)) is not None:
@@ -435,11 +470,17 @@ class _Unstructure:
                 # each written under its name
                 for kper, arrays in value.items():
                     for aux, arr in arrays.items():
+                        if arr is None and not self.grid:
+                            ended.add(kper)
+                            continue
                         found.setdefault(kper, {})[aux] = _period_dataarray(
                             aux, arr, meta, *self.grid_dims
                         )
             elif is_array(a) and meta.get("fill_forward"):
                 for kper, arr in value.items():
+                    if arr is None and not self.grid:
+                        ended.add(kper)
+                        continue
                     found.setdefault(kper, {})[key] = (
                         None if arr is None else _period_dataarray(key, arr, meta, *self.grid_dims)
                     )
@@ -469,10 +510,18 @@ class _Unstructure:
                     if isinstance(row_list, (list, ItemTable)):
                         rows.append(row_list)
 
+        for kper in ended:
+            found.setdefault(kper, {})
+        if not self.grid and numbered:
+            self._repeat_series_links(name, found)
         out: dict[str, tuple[dict[str, Any], bool]] = {}
         for h in sorted(found) if numbered else found:
             body = found[h]
             label = h + 1 if header.index else h
+            if not body and h in ended:
+                # ends series links and gives nothing else: an empty block
+                out[str(label)] = ({}, True)
+                continue
             if self.grid and given.get(h) and cleared.get(h) == given[h]:
                 # every stress array DNODATA clears every boundary: an empty block
                 out[str(label)] = ({}, True)

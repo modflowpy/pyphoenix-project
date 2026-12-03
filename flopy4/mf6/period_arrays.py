@@ -25,6 +25,15 @@ time: ``recharge={0: TimeArraySeriesRef("rchseries")}``, written
 ``RECHARGE TIMEARRAYSERIES rchseries``. A plain name, ``{0: "rchseries"}``,
 works at runtime too, but isn't the typed form: mypy rejects it, since the
 conversion happens in ``Package._init_period_arrays``, after init.
+
+A series link holds only until the next period block: MF6 ends it there if
+the block doesn't give the array, and sets the array to zero. A ``None``
+period ends a link, ``recharge={0: TimeArraySeriesRef("rchseries"), 2:
+None}``, and is written as that block without the array (an empty block, if
+it gives nothing else). A link not ended carries forward, as no block does,
+and is written again in any block written for another array.
+A ``None`` anywhere else in a layer-array package is an error
+(``check_series_link_ends``).
 """
 
 import warnings
@@ -149,6 +158,30 @@ def check_grid_periods(
                     f"wrong cells; give {name} again in period {kper}"
                 )
         last |= dict.fromkeys(given, active)
+
+
+def check_series_link_ends(name: str, periods: Mapping[int, Any]) -> None:
+    """Raise if a layer-array package's period is ``None`` other than
+    where it ends a time-array series link: the array's last period given
+    before it is a series (each aux name on its own, in any case, for
+    ``{kper: {name: value}}``)."""
+    by_name: dict[str, dict[int, Any]] = {}
+    for kper, value in periods.items():
+        if isinstance(value, Mapping):
+            for n, v in value.items():
+                by_name.setdefault(f"{name} {n.lower()!r}", {})[kper] = v
+        else:
+            by_name.setdefault(name, {})[kper] = value
+    for label, values in by_name.items():
+        linked = False
+        for kper in sorted(values):
+            if values[kper] is None and not linked:
+                raise ValueError(
+                    f"{label}: period {kper} is None, which in a layer-array package "
+                    "only ends a time-array series link (the array's last period given "
+                    "before it must be a series)"
+                )
+            linked = isinstance(values[kper], TimeArraySeriesRef)
 
 
 def split_periods(value: Any) -> dict[int, Any]:
