@@ -10,6 +10,8 @@
 # variants: optional, the variants excluded (default: all); an exclusion
 #           for every variant also deselects the test in MODFLOW 6's
 #           autotest when run with --mf6-roundtrip-exclude
+# platforms: optional, the platforms (sys.platform: win32, linux, darwin)
+#           it applies on (default: all)
 
 [[exclude]]
 pattern = "test_gwf_libmf6_rdrn.py::test_reverse_drain*"
@@ -30,3 +32,19 @@ reason = "flopy4 drops an empty PERIOD block, where MF6 resets a TAS-linked RCHA
 [[exclude]]
 pattern = "test_prt_circulating_flow.py::*"
 reason = "the test overwrites the GWF budget file's face flows before the PRT run; a re-run doesn't"
+
+# macOS arm64: the original runs through libmf6, whose results differ from
+# the mf6 executable's at round-off (on Linux they are identical); PRT
+# amplifies it where a particle sits on a cell corner (next cell 2 vs 11 in
+# prtdefault), the solver to ~1e-3 in heads (prt_libmf6). A re-run of the
+# unchanged input differs too, so it isn't flopy4. Cause unconfirmed (e.g.
+# FMA contraction compiled differently in libmf6.dylib and mf6)
+[[exclude]]
+pattern = "test_prt_libmf6_budget.py::*"
+reason = "macOS: libmf6 and the mf6 executable differ at round-off, amplified by the solver; a re-run differs"
+platforms = ["darwin"]
+
+[[exclude]]
+pattern = "test_prt_libmf6_skipped_release.py::*"
+reason = "macOS: libmf6 and the mf6 executable differ at round-off, which moves PRT particles on cell corners; a re-run differs"
+platforms = ["darwin"]

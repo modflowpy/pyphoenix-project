@@ -23,6 +23,7 @@ import fnmatch
 import hashlib
 import re
 import shutil
+import sys
 import tomllib
 import warnings
 from pathlib import Path
@@ -33,6 +34,8 @@ ID_FILE = ".mf6_test_id"
 WORKSPACE_FILE = ".mf6_test_workspace"
 EXCLUSIONS = Path(__file__).parent / "exclusions.toml"
 VARIANTS = ("ascii", "structured", "layered")
+# sys.platform values an exclusion can be limited to
+PLATFORMS = ("win32", "linux", "darwin")
 # kept names are shortened past this (Windows path length)
 MAX_NAME = 100
 
@@ -51,13 +54,22 @@ def load_exclusions(path: Path = EXCLUSIONS) -> list[dict]:
             raise ValueError(
                 f"{path.name}: exclusion {i} variants must be a list of {', '.join(VARIANTS)}"
             )
+        platforms = entry.get("platforms", list(PLATFORMS))
+        if not isinstance(platforms, list) or not set(platforms) <= set(PLATFORMS):
+            raise ValueError(
+                f"{path.name}: exclusion {i} platforms must be a list of {', '.join(PLATFORMS)}"
+            )
     return entries
 
 
-def excluded(test_id: str, variant: str | None, exclusions: list[dict]) -> str | None:
-    """The reason a MODFLOW 6 test is excluded from the round trip, for a
-    variant, or (`variant` None) for every variant."""
+def excluded(
+    test_id: str, variant: str | None, exclusions: list[dict], platform: str = sys.platform
+) -> str | None:
+    """The reason a MODFLOW 6 test is excluded from the round trip on this
+    platform, for a variant, or (`variant` None) for every variant."""
     for entry in exclusions:
+        if platform not in entry.get("platforms", PLATFORMS):
+            continue
         variants = entry.get("variants", VARIANTS)
         applies = set(VARIANTS) <= set(variants) if variant is None else variant in variants
         if applies and fnmatch.fnmatchcase(test_id, entry["pattern"]):
