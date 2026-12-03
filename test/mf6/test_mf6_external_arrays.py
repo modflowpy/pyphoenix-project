@@ -297,6 +297,33 @@ def test_load_applies_factor(scaled_rcha):
     assert io.hash == array_hash([2.0, 4.0, 6.0, 8.0])
 
 
+def test_load_factor_as_mf6(tmp_path):
+    """As MF6 reads them: no-data values aren't scaled, and a zero FACTOR
+    doesn't scale."""
+    (tmp_path / "m.rcha").write_text(
+        textwrap.dedent("""\
+            BEGIN OPTIONS
+              READASARRAYS
+            END OPTIONS
+            BEGIN PERIOD 1
+             RECHARGE
+              INTERNAL FACTOR 2.0
+                1.0 3.0e30 3.0 4.0
+            END PERIOD 1
+            BEGIN PERIOD 2
+             RECHARGE
+              INTERNAL FACTOR 0.0
+                1.0 2.0 3.0 4.0
+            END PERIOD 2
+        """)
+    )
+    rcha = Rcha.load(
+        tmp_path / "m.rcha", dims={"nlay": 1, "nodes": 4}, context=LoadContext(workspace=tmp_path)
+    )
+    assert np.ravel(rcha.recharge[0]).tolist() == [2.0, 3e30, 6.0, 8.0]
+    assert np.ravel(rcha.recharge[1]).tolist() == [1.0, 2.0, 3.0, 4.0]
+
+
 def test_factored_shared_file_inlined(scaled_rcha):
     """Periods scaling one file by different factors hold different
     values, so can't share it: they're written inline."""

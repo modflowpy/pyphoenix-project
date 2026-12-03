@@ -20,6 +20,7 @@ from flopy4.mf6.codec.reader.transformer.rows import (
     without_comments,
 )
 from flopy4.mf6.component import Component, get_ftypes
+from flopy4.mf6.constants import FILL_DNODATA
 from flopy4.mf6.converter.binding import read_row
 from flopy4.mf6.external import read_array_file, read_binary_list_file, read_list_file
 from flopy4.mf6.item import (
@@ -413,8 +414,12 @@ def _read_control_record(
             source = f"{name}: " if name else ""
             raise ValueError(f"{source}expected {length} values, got {count}")
         array = np.concatenate(chunks)[:length] if chunks else np.array([], dtype=dtype)
-    if factor is not None:
-        array = array * factor
+    # as MF6: a zero FACTOR doesn't scale, nor are no-data values scaled
+    if factor:
+        if dtype == np.int64:
+            array = array * factor
+        else:
+            array = np.where(array == FILL_DNODATA, array, array * factor)
     return array, _control_io(vrow, array), j
 
 
