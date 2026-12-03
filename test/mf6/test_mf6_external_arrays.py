@@ -324,6 +324,34 @@ def test_load_factor_as_mf6(tmp_path):
     assert np.ravel(rcha.recharge[1]).tolist() == [1.0, 2.0, 3.0, 4.0]
 
 
+def test_load_factor_as_mf6_integer_and_external(tmp_path):
+    """An integer array scales by an integer FACTOR, unless it's zero, and
+    any other FACTOR is an error, as in MF6. An OPEN/CLOSE file's no-data
+    values aren't scaled either."""
+
+    def load(irch, recharge="INTERNAL FACTOR 2.0\n    1.0 2.0 3.0e30 4.0"):
+        (tmp_path / "m.rcha").write_text(
+            "BEGIN OPTIONS\n  READASARRAYS\nEND OPTIONS\n"
+            f"BEGIN PERIOD 1\n IRCH\n  {irch}\n RECHARGE\n  {recharge}\nEND PERIOD 1\n"
+        )
+        return Rcha.load(
+            tmp_path / "m.rcha",
+            dims={"nlay": 2, "nodes": 8},
+            context=LoadContext(workspace=tmp_path),
+        )
+
+    # IRCH holds 0-based layers
+    assert np.ravel(load("INTERNAL FACTOR 0\n    1 2 2 1").irch[0]).tolist() == [0, 1, 1, 0]
+    assert np.ravel(load("INTERNAL FACTOR 2\n    1 1 1 1").irch[0]).tolist() == [1, 1, 1, 1]
+    for factor in ("2.0", "0.5"):
+        with pytest.raises(ValueError, match="integer array FACTOR must be an integer"):
+            load(f"INTERNAL FACTOR {factor}\n    1 1 1 1")
+
+    (tmp_path / "rch.txt").write_text("1.0 2.0 3.0e30 4.0\n")
+    rcha = load("CONSTANT 1", "OPEN/CLOSE rch.txt FACTOR 2.0")
+    assert np.ravel(rcha.recharge[0]).tolist() == [2.0, 4.0, 3e30, 8.0]
+
+
 def test_factored_shared_file_inlined(scaled_rcha):
     """Periods scaling one file by different factors hold different
     values, so can't share it: they're written inline."""

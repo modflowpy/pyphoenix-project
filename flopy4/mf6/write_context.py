@@ -78,7 +78,8 @@ class ArrayIO:
     Loading sets each array's `format` and `layered` to the control
     records it was read from, so writing it again writes them back. An
     INTERNAL or OPEN/CLOSE record's FACTOR isn't kept: the array holds the
-    values times it, and is written with no FACTOR. Arrays read from one
+    values as MF6 scales them (see `_read_control_record`), and is written
+    with no FACTOR. Arrays read from one
     file with different factors (say, a recharge file scaled per period)
     so hold different values, and can't share the file when written:
     they're written inline, or each to a file of its own with an
