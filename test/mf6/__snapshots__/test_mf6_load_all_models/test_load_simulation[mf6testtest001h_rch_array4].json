@@ -185,6 +185,9 @@
           "name": "myrchmult"
         }
       },
+      "1": {
+        "MYRCHMULT": null
+      },
       "2": {
         "MYRCHMULT": {
           "__type__": "TimeArraySeriesRef",
@@ -219,6 +222,7 @@
         "__type__": "TimeArraySeriesRef",
         "name": "recharge"
       },
+      "1": null,
       "2": {
         "__type__": "TimeArraySeriesRef",
         "name": "recharge"

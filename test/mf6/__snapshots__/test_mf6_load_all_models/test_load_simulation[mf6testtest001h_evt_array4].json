@@ -104,6 +104,9 @@
           "name": "myevtmult"
         }
       },
+      "1": {
+        "MYEVTMULT": null
+      },
       "2": {
         "MYEVTMULT": {
           "__type__": "TimeArraySeriesRef",
@@ -140,6 +143,7 @@
         "__type__": "TimeArraySeriesRef",
         "name": "etrate"
       },
+      "1": null,
       "2": {
         "__type__": "TimeArraySeriesRef",
         "name": "etrate"
