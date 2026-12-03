@@ -813,6 +813,58 @@ def roundtrip(
     return problems
 
 
+def control(
+    kept: Path,
+    work: Path,
+    mf6: str,
+    mpiexec: str | None = None,
+    timeout: float = 600.0,
+) -> list[str]:
+    """Re-run each simulation of a kept test workspace in a copy at `work`
+    with its input unchanged (no flopy4), and compare its output with the
+    original run's: whether MODFLOW 6 reproduces its own run here. Returns
+    the problems found."""
+    kept = kept.resolve()
+    sims, records = prepare(kept, work)
+    problems = []
+    for sim in sims:
+        orig_ws = kept / sim
+        nprocs = ncpus(orig_ws)
+        if (
+            not listing_files(orig_ws)
+            or not terminated_normally(orig_ws)
+            or validate_mode(orig_ws)
+            or (nprocs > 1 and not mpiexec)
+        ):
+            restore_shared(kept, work, sim, records)
+            continue
+        problems += run_and_compare(
+            kept, work, sim, records[sim][0], mf6, nprocs, mpiexec, timeout, label="control"
+        )
+        if not terminated_normally(work / sim):
+            restore_shared(kept, work, sim, records)
+    return problems
+
+
+CONTROL_DIR = "_control"
+
+
+def control_note(kept: Path, work: Path, mf6: str, mpiexec=None, timeout=600.0) -> str:
+    """For a failed case: whether the original input, re-run unchanged with
+    MODFLOW 6 (in `work / CONTROL_DIR`), reproduces the original run."""
+    head = "control (the original input re-run unchanged)"
+    try:
+        problems = control(kept, work / CONTROL_DIR, mf6, mpiexec, timeout)
+    except Exception as e:
+        return f"{head}: not run: {_err(e)}"
+    if not problems:
+        return f"{head}: reproduces the original run, so the differences come from the re-write"
+    return (
+        f"{head}: differs too, so MODFLOW 6 doesn't reproduce its own run here "
+        f"(see {CONTROL_DIR}):\n" + "\n".join(problems)
+    )
+
+
 class PartlySkipped(UserWarning):
     """Some of a case's simulations were skipped, others compared."""
 

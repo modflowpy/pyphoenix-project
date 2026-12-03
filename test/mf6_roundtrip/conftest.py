@@ -66,8 +66,9 @@ def pytest_configure(config):
 def work(request, tmp_path_factory):
     """A case's work folder, short-named so its simulations' paths stay
     within Windows' path length. Copied, under the case's name, to
-    `--keep <dir>`, or to `--keep-failed <dir>` if the case failed; then
-    deleted unless the case failed."""
+    `--keep <dir>`, or to `--keep-failed <dir>` if the case failed, with
+    the kept workspace it came from (`<dir>/originals/`, so both sides of
+    each comparison are there); then deleted unless the case failed."""
     digest = hashlib.sha1(request.node.nodeid.encode()).hexdigest()[:10]
     path = tmp_path_factory.mktemp(f"rt{digest}")
     yield path
@@ -82,6 +83,11 @@ def work(request, tmp_path_factory):
         if dst.is_dir():
             shutil.rmtree(dst)
         shutil.copytree(path, dst)
+    kept = request.node.funcargs.get("kept")
+    if keep_failed and kept is not None:
+        # a workspace's variants can fail on different workers at once
+        orig = Path(keep_failed) / "originals" / kept.name
+        shutil.copytree(kept, orig, dirs_exist_ok=True)
     if not failed:
         shutil.rmtree(path, ignore_errors=True)
 

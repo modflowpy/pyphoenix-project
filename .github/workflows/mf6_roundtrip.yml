@@ -38,6 +38,9 @@ on:
         type: boolean
         required: false
         default: true
+      platforms:
+        description: Runners to test on (space-separated; default all, as listed in the platforms job)
+        required: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -67,23 +70,46 @@ env:
   OMPI_MCA_btl: self,vader
 
 jobs:
-  roundtrip:
-    name: round trip (${{ matrix.os }}, ${{ matrix.mf6 == 'nightly' && 'extended nightly' || 'extended build of develop' }})
+  platforms:
+    name: platforms
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'mf6')
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      # the platforms tested: remove one to stop testing it. Windows uses
+      # the extended nightly build (a day behind develop); the others
+      # build extended MODFLOW 6 from develop, as MODFLOW 6's CI does. A
+      # manual run can name some of them
+      - name: List the platforms tested
+        id: list
+        env:
+          ALL: windows-latest ubuntu-22.04 macos-15
+          SELECTED: ${{ inputs.platforms }}
+        run: |
+          list=()
+          for os in ${SELECTED:-$ALL}; do
+            [[ " $ALL " == *" $os "* ]] || { echo "::error::unknown platform: $os (one of: $ALL)"; exit 1; }
+            list+=("\"$os\"")
+          done
+          json="[$(IFS=,; echo "${list[*]}")]"
+          echo "$json"
+          echo "list=$json" >> "$GITHUB_OUTPUT"
+
+  roundtrip:
+    name: round trip (${{ matrix.os }}, ${{ startsWith(matrix.os, 'windows') && 'extended nightly' || 'extended build of develop' }})
+    needs: platforms
     runs-on: ${{ matrix.os }}
     # a safety net for a hung run (e.g. an MPI test); a full run is
     # expected to take well under this
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      # the platforms tested: remove a line to stop testing one. Windows
-      # uses the extended nightly build (a day behind develop); the others
-      # build extended MODFLOW 6 from develop, as MODFLOW 6's CI does
       matrix:
-        include:
-          - { os: windows-latest, mf6: nightly }
-          - { os: ubuntu-22.04, mf6: build }
-          - { os: macos-15, mf6: build }
+        os: ${{ fromJSON(needs.platforms.outputs.list) }}
+    env:
+      # MODFLOW 6: the extended nightly build (Windows), or built here
+      MF6_SOURCE: ${{ startsWith(matrix.os, 'windows') && 'nightly' || 'build' }}
     defaults:
       run:
         shell: bash
@@ -103,7 +129,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install extended MODFLOW 6 nightly build
-        if: matrix.mf6 == 'nightly'
+        if: env.MF6_SOURCE == 'nightly'
         uses: modflowpy/install-modflow-action@v1
         with:
           repo: modflow6-nightly-build
@@ -117,11 +143,11 @@ jobs:
         working-directory: modflow6
         run: |
           if [ -n "$MF6_REF" ]; then
-            if [ "${{ matrix.mf6 }}" = nightly ]; then
+            if [ "$MF6_SOURCE" = nightly ]; then
               echo "::warning::testing the nightly build ($(bin/mf6 -v)) with MODFLOW 6 $MF6_REF's autotest"
             fi
             ref=$MF6_REF
-          elif [ "${{ matrix.mf6 }}" = nightly ]; then
+          elif [ "$MF6_SOURCE" = nightly ]; then
             version=$(bin/mf6 -v)
             echo "$version"
             ref=$(sed -n 's/.*+\([0-9a-f]\{7,\}\).*/\1/p' <<< "$version")
@@ -136,7 +162,7 @@ jobs:
           fi
           commit=$(git log -1 --oneline)
           echo "$commit"
-          echo "MODFLOW 6 (${{ matrix.mf6 }}, ${{ matrix.os }}): \`$commit\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "MODFLOW 6 ($MF6_SOURCE, ${{ matrix.os }}): \`$commit\`" >> "$GITHUB_STEP_SUMMARY"
 
       # MODFLOW 6's autotest, in MODFLOW 6's own environment
 
@@ -149,7 +175,7 @@ jobs:
       # as MODFLOW 6's CI (pixi-gcc-extended-build); mf5to6 is built apart
       # from mf6, and the autotest needs it
       - name: Build extended MODFLOW 6
-        if: matrix.mf6 == 'build'
+        if: env.MF6_SOURCE == 'build'
         working-directory: modflow6
         run: |
           pixi run -e gcc-extended-build gcc-extended-build-update
@@ -159,7 +185,7 @@ jobs:
           pixi run -e gcc-extended-build build-mf5to6 builddir
 
       - name: Show build log
-        if: failure() && matrix.mf6 == 'build'
+        if: failure() && env.MF6_SOURCE == 'build'
         working-directory: modflow6
         run: cat builddir/meson-logs/meson-log.txt
 
@@ -171,12 +197,22 @@ jobs:
           ./mf6$ext -v
           test -f mf5to6$ext || echo "::warning::no mf5to6$ext (some autotests need it)"
           echo "MF6_EXE=$GITHUB_WORKSPACE/modflow6/bin/mf6$ext" >> "$GITHUB_ENV"
+          {
+            echo '```'
+            ./mf6$ext -v
+            if [ "$MF6_SOURCE" = build ]; then
+              # the compiler and libraries it was built with
+              pixi run -e gcc-extended-build gfortran --version | head -1
+              pixi list -e gcc-extended-build | grep -E '^(petsc|libnetcdf|netcdf-fortran|openmpi) '
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # a folder holding only mpiexec, put first on the autotest's PATH
       - name: Find mpiexec
         if: env.PARALLEL == 'true'
         run: |
-          if [ "${{ matrix.mf6 }}" = nightly ]; then
+          if [ "$MF6_SOURCE" = nightly ]; then
             mpiexec=$GITHUB_WORKSPACE/modflow6/bin/mpiexec.exe
             test -f "$mpiexec" || { echo "::error::no mpiexec.exe in the nightly build"; exit 1; }
             # a POSIX path (/d/a/...): a Windows one's colon would split PATH
@@ -221,10 +257,20 @@ jobs:
             export PATH="$MPI_BIN:$PATH"
             parallel=(--parallel)
           fi
+          # a run of the whole autotest checks no exclusion has gone stale
+          check=()
+          if [ -z "$MF6_TESTS" ] && [ -z "$MF6_K" ]; then check=(--mf6-check-exclusions); fi
           read -ra tests <<< "$MF6_TESTS"
-          pixi run pytest -n auto --durations 0 --netcdf -p mf6_roundtrip.mf6_keep \
-            --mf6-keep "$GITHUB_WORKSPACE/kept" --mf6-roundtrip-exclude "${parallel[@]}" \
-            -m "$MF6_MARKERS" ${MF6_K:+-k "$MF6_K"} "${tests[@]}"
+          # -v: which worker ran each test; --junitxml: each test's outcome
+          status=0
+          pixi run pytest -v -n auto --durations 0 --netcdf -p mf6_roundtrip.mf6_keep \
+            --mf6-keep "$GITHUB_WORKSPACE/kept" --mf6-roundtrip-exclude "${check[@]}" \
+            "${parallel[@]}" --junitxml "$GITHUB_WORKSPACE/autotest.xml" \
+            -m "$MF6_MARKERS" ${MF6_K:+-k "$MF6_K"} "${tests[@]}" 2>&1 \
+            | tee "$RUNNER_TEMP/autotest.log" || status=$?
+          grep -o 'exclusion pattern matches no MODFLOW 6 test.*' "$RUNNER_TEMP/autotest.log" \
+            | sort -u | sed 's/^/::warning::/' || true
+          exit $status
 
       - name: Count kept workspaces
         run: |
@@ -297,12 +343,26 @@ jobs:
         if: steps.roundtrip.outcome == 'failure'
         run: exit 1
 
+      - name: Summary
+        if: always()
+        continue-on-error: true
+        working-directory: flopy4
+        run: >
+          pixi run -e test311 python test/mf6_roundtrip/summary.py
+          "MODFLOW 6 autotest=$GITHUB_WORKSPACE/autotest.xml"
+          "Round trip ($VARIANTS)=roundtrip.xml"
+          "NetCDF input=netcdf.xml"
+          >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload round trip results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mf6-roundtrip-${{ matrix.os }}
+          # the failure folders (.failed, .failed-netcdf) start with a dot
+          include-hidden-files: true
           path: |
+            autotest.xml
             flopy4/roundtrip.xml
             flopy4/netcdf.xml
             flopy4/.failed

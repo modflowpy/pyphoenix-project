@@ -15,7 +15,8 @@ cases and matches its exclusions by the test, and the original
 workspace's path (`WORKSPACE_FILE`), so absolute paths into it can be
 pointed into a copy. With `--mf6-roundtrip-exclude`, tests excluded from
 the round trip for every variant (exclusions.toml) are deselected, so they
-aren't run at all.
+aren't run at all; with `--mf6-check-exclusions` too, a pattern matching no
+collected test (a renamed or removed test) is warned of.
 """
 
 import fnmatch
@@ -23,6 +24,7 @@ import hashlib
 import re
 import shutil
 import tomllib
+import warnings
 from pathlib import Path
 
 import pytest
@@ -89,12 +91,41 @@ def pytest_addoption(parser):
         action="store_true",
         help="deselect tests the flopy4 round trip excludes for every variant",
     )
+    parser.addoption(
+        "--mf6-check-exclusions",
+        action="store_true",
+        help="with --mf6-roundtrip-exclude, warn of exclusion patterns that match no "
+        "collected test (for a run of the whole autotest)",
+    )
 
 
+class StaleExclusion(UserWarning):
+    """An exclusion that matches no MODFLOW 6 test."""
+
+
+def stale_exclusions(node_ids: list[str], exclusions: list[dict]) -> list[str]:
+    """Exclusion patterns that match none of the given test node IDs (e.g.
+    the MODFLOW 6 test was renamed or removed)."""
+    return [
+        e["pattern"]
+        for e in exclusions
+        if not any(fnmatch.fnmatchcase(n, e["pattern"]) for n in node_ids)
+    ]
+
+
+# before -m/-k deselection, so every collected test is seen
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     if not config.getoption("--mf6-roundtrip-exclude"):
         return
     exclusions = load_exclusions()
+    if config.getoption("--mf6-check-exclusions"):
+        for pattern in stale_exclusions([i.nodeid for i in items], exclusions):
+            warnings.warn(
+                StaleExclusion(
+                    f"exclusion pattern matches no MODFLOW 6 test (renamed or removed?): {pattern}"
+                )
+            )
     dropped = [i for i in items if excluded(i.nodeid, None, exclusions)]
     if dropped:
         config.hook.pytest_deselected(items=dropped)
