@@ -26,10 +26,6 @@ pattern = "test_gwf_libmf6_api_static_writes.py::test_api_static_writes*"
 reason = "run through the MF6 API, which writes PACKAGEDATA/OUTLETS values during the run; a plain re-run differs"
 
 [[exclude]]
-pattern = "test_netcdf_period_input.py::*rcha_empty*"
-reason = "flopy4 drops an empty PERIOD block, where MF6 resets a TAS-linked RCHA value"
-
-[[exclude]]
 pattern = "test_prt_circulating_flow.py::*"
 reason = "the test overwrites the GWF budget file's face flows before the PRT run; a re-run doesn't"
 
@@ -38,13 +34,10 @@ reason = "the test overwrites the GWF budget file's face flows before the PRT ru
 # amplifies it where a particle sits on a cell corner (next cell 2 vs 11 in
 # prtdefault), the solver to ~1e-3 in heads (prt_libmf6). A re-run of the
 # unchanged input differs too, so it isn't flopy4. Cause unconfirmed (e.g.
-# FMA contraction compiled differently in libmf6.dylib and mf6)
+# FMA contraction compiled differently in libmf6.dylib and mf6). Which
+# tests it hits shifts as PRT's tie handling changes (prt_libmf6_exg
+# began failing after MF6 #3277 and #3283), so all of them are excluded.
 [[exclude]]
-pattern = "test_prt_libmf6_budget.py::*"
-reason = "macOS: libmf6 and the mf6 executable differ at round-off, amplified by the solver; a re-run differs"
-platforms = ["darwin"]
-
-[[exclude]]
-pattern = "test_prt_libmf6_skipped_release.py::*"
-reason = "macOS: libmf6 and the mf6 executable differ at round-off, which moves PRT particles on cell corners; a re-run differs"
+pattern = "test_prt_libmf6_*.py::*"
+reason = "macOS: libmf6 and the mf6 executable differ at round-off, which PRT amplifies (particle paths, heads); a re-run differs"
 platforms = ["darwin"]
