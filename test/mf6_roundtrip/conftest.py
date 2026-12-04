@@ -5,6 +5,7 @@ stays out of flopy4's own test runs. Its options are registered when this
 directory is named on the command line, e.g. `pytest test/mf6_roundtrip`.
 """
 
+import fnmatch
 import hashlib
 import shutil
 from pathlib import Path
@@ -16,6 +17,9 @@ from .mf6_keep import ID_FILE, excluded, kept_name, load_exclusions
 from .roundtrip import VARIANTS, find_simulations
 
 HERE = Path(__file__).parent
+# kept in full past --keep-failed-max-mb: a failed case's comparison details
+# and listings
+SMALL_FILES = ("*.cmp.out", "*.lst", ".mf6_test_id")
 
 
 def pytest_addoption(parser):
@@ -50,6 +54,13 @@ def pytest_addoption(parser):
         help="MODFLOW 6's DFN directory, for the NetCDF comparisons",
     )
     parser.addoption(
+        "--keep-failed-max-mb",
+        type=float,
+        default=500.0,
+        help="--keep-failed size past which failed cases keep only their "
+        "comparison details and listings (0: no limit)",
+    )
+    parser.addoption(
         "--no-flopy3",
         action="store_true",
         help="skip comparing NetCDF input arrays with flopy3's",
@@ -68,7 +79,9 @@ def work(request, tmp_path_factory):
     within Windows' path length. Copied, under the case's name, to
     `--keep <dir>`, or to `--keep-failed <dir>` if the case failed, with
     the kept workspace it came from (`<dir>/originals/`, so both sides of
-    each comparison are there); then deleted unless the case failed."""
+    each comparison are there); then deleted unless the case failed. Once
+    `--keep-failed` holds `--keep-failed-max-mb`, further failed cases keep
+    only their comparison details and listings."""
     digest = hashlib.sha1(request.node.nodeid.encode()).hexdigest()[:10]
     path = tmp_path_factory.mktemp(f"rt{digest}")
     yield path
@@ -77,19 +90,40 @@ def work(request, tmp_path_factory):
     config = request.config
     keep = getattr(config.option, "KEEP", None)
     keep_failed = config.getoption("--keep-failed", None) if failed else None
+    full = not keep_failed or under_limit(
+        Path(keep_failed), config.getoption("--keep-failed-max-mb")
+    )
     for dest in filter(None, (keep, keep_failed)):
         # by the node name: the test function keeps the two files' cases apart
         dst = Path(dest) / kept_name(request.node.name)
         if dst.is_dir():
             shutil.rmtree(dst)
-        shutil.copytree(path, dst)
+        small = dest == keep_failed and not full
+        shutil.copytree(path, dst, ignore=None if not small else only_small)
     kept = request.node.funcargs.get("kept")
-    if keep_failed and kept is not None:
+    if keep_failed and kept is not None and full:
         # a workspace's variants can fail on different workers at once
         orig = Path(keep_failed) / "originals" / kept.name
         shutil.copytree(kept, orig, dirs_exist_ok=True)
     if not failed:
         shutil.rmtree(path, ignore_errors=True)
+
+
+def under_limit(folder: Path, max_mb: float) -> bool:
+    """Whether a folder is under `max_mb` (0: no limit)."""
+    if not max_mb or not folder.is_dir():
+        return True
+    size = sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
+    return size < max_mb * 1e6
+
+
+def only_small(folder: str, names: list[str]) -> set[str]:
+    """For shutil.copytree: ignore all but subfolders and SMALL_FILES."""
+    return {
+        n
+        for n in names
+        if not (Path(folder) / n).is_dir() and not any(fnmatch.fnmatch(n, p) for p in SMALL_FILES)
+    }
 
 
 def _keep_dir(config) -> str | None:

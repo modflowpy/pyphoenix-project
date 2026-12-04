@@ -361,6 +361,7 @@ jobs:
           name: mf6-roundtrip-${{ matrix.os }}
           # the failure folders (.failed, .failed-netcdf) start with a dot
           include-hidden-files: true
+          retention-days: 14
           path: |
             autotest.xml
             flopy4/roundtrip.xml

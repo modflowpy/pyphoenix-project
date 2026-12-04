@@ -10,8 +10,9 @@ A failed case's original input is also re-run unchanged (a control), to
 tell a re-write difference from a run MODFLOW 6 doesn't reproduce itself.
 
 A passed or skipped case's work folder is deleted; with --keep-failed <dir>
-a failed case's is kept, with its original workspace, and with --keep <dir>
-every case's.
+a failed case's is kept, with its original workspace (past
+--keep-failed-max-mb, default 500, only its comparison details and
+listings), and with --keep <dir> every case's.
 """
 
 import pytest
