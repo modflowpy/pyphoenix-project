@@ -20,6 +20,7 @@ from flopy4.mf6.codec.reader.transformer.rows import (
     without_comments,
 )
 from flopy4.mf6.component import Component, get_ftypes
+from flopy4.mf6.constants import FILL_DNODATA
 from flopy4.mf6.converter.binding import read_row
 from flopy4.mf6.external import read_array_file, read_binary_list_file, read_list_file
 from flopy4.mf6.item import (
@@ -305,13 +306,19 @@ def _numeric_prefix(row: list) -> list:
 
 def _factor(vrow: list, dtype) -> "int | float | None":
     """The INTERNAL/OPEN-CLOSE control record's ``FACTOR <f>`` option, if
-    `vrow` has one. MF6 reads an integer array's FACTOR as an integer, so
-    it's truncated to one here too."""
+    `vrow` has one. MF6 reads an integer array's FACTOR as an integer, and
+    stops on any other (``2.0``, ``0.5``), so it's an error here too."""
     tokens = [str(t) for t in vrow[1:]]
     for j, tok in enumerate(tokens):
         if tok.upper() == "FACTOR" and j + 1 < len(tokens):
-            factor = fortran_float(tokens[j + 1])
-            return int(factor) if dtype == np.int64 else factor
+            if dtype != np.int64:
+                return fortran_float(tokens[j + 1])
+            try:
+                return int(tokens[j + 1])
+            except ValueError:
+                raise ValueError(
+                    f"integer array FACTOR must be an integer, got {tokens[j + 1]!r}"
+                ) from None
     return None
 
 
@@ -319,8 +326,9 @@ def _control_io(vrow: list, values: np.ndarray) -> ArrayIO:
     """How a control record wrote its array, to write it back the same
     way: its kind, as an `ArrayFormat`, and ``IPRN <n>``; an OPEN/CLOSE
     record's file, as written (relative to the simulation directory), and
-    the hash of the `values` read from it, scaled by its FACTOR. The
-    FACTOR itself isn't kept: see `ArrayIO`."""
+    the hash of the `values` read from it, scaled by its FACTOR (as
+    `_read_control_record` scales them). The FACTOR itself isn't kept: see
+    `ArrayIO`."""
     kind = _leading_word(vrow)
     if kind == "CONSTANT":
         return ArrayIO(format="constant")
@@ -375,7 +383,9 @@ def _read_control_record(
     at ``rows[i]`` (a block's `parts`), for `_read_array`.
 
     Returns a full ``length``-element ``ndarray`` (CONSTANT broadcasts
-    here rather than leaving that to the caller), scaled by its FACTOR;
+    here rather than leaving that to the caller), scaled by its FACTOR as
+    MF6 scales it (a zero FACTOR doesn't scale, nor are a real array's
+    no-data values scaled);
     how the record wrote it (see `_control_io`); and the next row index to
     resume from. INTERNAL's (and a bare, keyword-less data row's) values
     commonly wrap across multiple physical lines for a large array -- each
@@ -413,8 +423,12 @@ def _read_control_record(
             source = f"{name}: " if name else ""
             raise ValueError(f"{source}expected {length} values, got {count}")
         array = np.concatenate(chunks)[:length] if chunks else np.array([], dtype=dtype)
-    if factor is not None:
-        array = array * factor
+    # as MF6: a zero FACTOR doesn't scale, nor are no-data values scaled
+    if factor:
+        if dtype == np.int64:
+            array = array * factor
+        else:
+            array = np.where(array == FILL_DNODATA, array, array * factor)
     return array, _control_io(vrow, array), j
 
 
