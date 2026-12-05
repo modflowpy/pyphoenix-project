@@ -107,10 +107,188 @@ def test_dense_input_cleared_period_is_none():
 
 
 def test_cleared_period_only_in_grid_packages():
-    with pytest.raises(ValueError, match="only a grid package's stress arrays can be cleared"):
+    # in a layer package, None only ends a series link
+    with pytest.raises(ValueError, match="only ends a time-array series link"):
         Rcha(recharge={0: np.array([0.1, 0.2]), 1: None})
     with pytest.raises(ValueError, match="only a grid package's stress arrays can be cleared"):
         Welg(auxiliary=["conc"], q={0: np.ones(2)}, aux={0: {"conc": None}})
+
+
+def test_none_ends_series_link_only():
+    """A layer package's None ends a series link: the array's last period
+    given before it must be a series, each aux name on its own."""
+    tas = TimeArraySeriesRef("rch")
+    Rcha(recharge={0: tas, 3: None, 5: np.array([0.1, 0.2])})
+    with pytest.raises(ValueError, match="recharge: period 2 is None"):
+        Rcha(recharge={0: tas, 1: None, 2: None})
+    Rcha(auxiliary=["conc"], aux={0: {"conc": tas}, 1: {"conc": None}})
+    with pytest.raises(ValueError, match="aux 'conc': period 1 is None"):
+        Rcha(auxiliary=["conc"], aux={0: {"conc": np.ones(2)}, 1: {"conc": None}})
+
+
+_DIMS = {"nlay": 1, "ncpl": 2, "nodes": 2}
+
+
+def test_series_link_end_round_trip():
+    """A link ended by None is written as its period block without the array,
+    an empty block if it gives nothing else, and loads back as None. A link
+    not ended writes no block, and carries forward."""
+    from flopy4.mf6.codec import dumps, loads
+    from flopy4.mf6.converter.egress.unstructure import unstructure_component
+    from flopy4.mf6.converter.ingress.structure import structure_component
+
+    tas = TimeArraySeriesRef("rch")
+    rcha = Rcha(
+        auxiliary=["conc"],
+        recharge={0: tas, 1: None, 2: tas, 3: None, 4: np.array([0.3, 0.4])},
+        aux={2: {"conc": TimeArraySeriesRef("cs")}, 3: {"conc": None}},
+    )
+    text = dumps(unstructure_component(rcha))
+
+    def block(n):
+        return text.upper().split(f"BEGIN PERIOD {n}\n")[1].split(f"END PERIOD {n}")[0]
+
+    assert not block(2).strip() and not block(4).strip()
+    assert "RECHARGE TIMEARRAYSERIES" in block(3) and "CONC TIMEARRAYSERIES" in block(3)
+
+    loaded = structure_component(loads(text), Rcha, context=LoadContext(dims=_DIMS))
+    assert loaded.recharge == rcha.recharge | {4: loaded.recharge[4]}
+    assert loaded.aux == rcha.aux
+    np.testing.assert_array_equal(loaded.recharge[4], [0.3, 0.4])
+
+    # a link not ended carries forward: no block
+    text = dumps(unstructure_component(Rcha(recharge={0: tas, 3: np.array([0.1, 0.2])})))
+    assert "BEGIN PERIOD 2" not in text.upper()
+
+
+def test_series_link_repeated_in_written_blocks():
+    """A link carried into a period whose block is written (for another
+    array) is written there again, since MF6 would end it there."""
+    from flopy4.mf6.codec import dumps, loads
+    from flopy4.mf6.converter.egress.unstructure import unstructure_component
+    from flopy4.mf6.converter.ingress.structure import structure_component
+
+    rcha = Rcha(
+        auxiliary=["conc"],
+        recharge={0: TimeArraySeriesRef("rch")},
+        irch={1: np.array([1, 1])},
+        aux={0: {"conc": TimeArraySeriesRef("cs")}, 2: {"conc": np.array([1.0, 2.0])}},
+    )
+    text = dumps(unstructure_component(rcha))
+    period2 = text.upper().split("BEGIN PERIOD 2\n")[1].split("END PERIOD 2")[0]
+    assert "RECHARGE TIMEARRAYSERIES RCH" in period2 and "CONC TIMEARRAYSERIES CS" in period2
+    period3 = text.upper().split("BEGIN PERIOD 3\n")[1].split("END PERIOD 3")[0]
+    assert "RECHARGE TIMEARRAYSERIES RCH" in period3 and "CONC TIMEARRAYSERIES" not in period3
+
+    loaded = structure_component(loads(text), Rcha, context=LoadContext(dims=_DIMS))
+    assert set(loaded.recharge.values()) == {TimeArraySeriesRef("rch")}
+    assert None not in loaded.recharge.values()
+
+
+def test_series_link_aux_names_any_case():
+    """Aux names match in any case, as MF6 reads them: values for "conc"
+    replace a link on "Conc", and None for "conc" ends it."""
+    from flopy4.mf6.codec import dumps
+    from flopy4.mf6.converter.egress.unstructure import unstructure_component
+
+    tas = TimeArraySeriesRef("c")
+    rcha = Rcha(
+        auxiliary=["Conc"],
+        recharge={0: TimeArraySeriesRef("r")},
+        aux={0: {"Conc": tas}, 1: {"conc": np.ones(2)}},
+    )
+    text = dumps(unstructure_component(rcha)).upper()
+    period2 = text.split("BEGIN PERIOD 2\n")[1].split("END PERIOD 2")[0]
+    assert "CONC TIMEARRAYSERIES" not in period2 and "CONSTANT 1.0" in period2
+    Rcha(auxiliary=["Conc"], aux={0: {"Conc": tas}, 1: {"conc": None}})
+
+
+def test_series_link_end_evta():
+    """EVTA's RATE ends its link as RCHA's RECHARGE does, and is repeated in
+    blocks written for its other arrays."""
+    from flopy4.mf6.codec import dumps, loads
+    from flopy4.mf6.converter.egress.unstructure import unstructure_component
+    from flopy4.mf6.converter.ingress.structure import structure_component
+    from flopy4.mf6.gwf import Evta
+
+    tas = TimeArraySeriesRef("ets")
+    evta = Evta(
+        rate={0: tas, 2: None},
+        surface={0: np.array([1.0, 1.0])},
+        depth={0: np.array([2.0, 2.0]), 1: np.array([3.0, 3.0])},
+    )
+    text = dumps(unstructure_component(evta))
+
+    def block(n):
+        return text.upper().split(f"BEGIN PERIOD {n}\n")[1].split(f"END PERIOD {n}")[0]
+
+    assert "RATE TIMEARRAYSERIES ETS" in block(2) and "DEPTH" in block(2)
+    assert not block(3).strip()
+    loaded = structure_component(loads(text), Evta, context=LoadContext(dims=_DIMS))
+    assert loaded.rate == {0: tas, 1: tas, 2: None}
+
+
+def test_series_link_end_xarray(tmp_path):
+    """An ended link is True in the "<name>_ended" coordinate, and comes back
+    as None, also through NetCDF."""
+    import xarray as xr
+
+    from flopy4.attrs_xarray import attrs_to_dataset, dataset_to_attrs
+
+    rcha = Rcha(
+        auxiliary=["conc"],
+        recharge={0: TimeArraySeriesRef("rch"), 1: None, 2: np.array([0.3, 0.4])},
+        aux={0: {"conc": TimeArraySeriesRef("cs")}, 1: {"conc": None}},
+    )
+    ds = attrs_to_dataset(rcha)
+    assert list(ds["recharge"]["recharge_ended"].values) == [False, True, False]
+    assert ds["aux"]["aux_ended"].sel(aux_kper=1, aux_name="conc").item()
+    assert dataset_to_attrs(Rcha, ds) == rcha
+
+    path = tmp_path / "rcha.nc"
+    ds.drop_attrs().to_netcdf(path)
+    loaded = xr.load_dataset(path).assign_attrs(ds.attrs)
+    assert dataset_to_attrs(Rcha, loaded) == rcha
+
+    # no ended link, no coordinate
+    assert "recharge_ended" not in attrs_to_dataset(Rcha(recharge={0: "rch"})).coords
+
+
+_RCHA_LINK = """BEGIN OPTIONS
+  READASARRAYS
+END OPTIONS
+BEGIN PERIOD 1
+  recharge TIMEARRAYSERIES rts
+END PERIOD 1
+{period2}BEGIN PERIOD 3
+  irch
+    CONSTANT 1
+END PERIOD 3
+BEGIN PERIOD 4
+  recharge
+    CONSTANT 0.002
+END PERIOD 4
+"""
+
+
+@pytest.mark.parametrize(
+    "period2, ended",
+    [
+        pytest.param("BEGIN PERIOD 2\nEND PERIOD 2\n", 1, id="empty block"),
+        pytest.param("", 2, id="no block"),
+    ],
+)
+def test_series_link_ends_at_next_block(period2, ended):
+    """MF6 ends a layer array's series link at the next period block that
+    doesn't give the array, empty or not, and a missing block doesn't."""
+    from flopy4.mf6.codec import loads
+    from flopy4.mf6.converter.ingress.structure import structure_component
+
+    text = _RCHA_LINK.format(period2=period2)
+    rcha = structure_component(loads(text), Rcha, context=LoadContext(dims=_DIMS))
+    assert rcha.recharge[0] == TimeArraySeriesRef("rts")
+    assert rcha.recharge[ended] is None
+    assert [k for k, v in rcha.recharge.items() if v is None] == [ended]
 
 
 def test_dense_every_period_cleared():

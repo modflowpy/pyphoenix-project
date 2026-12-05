@@ -150,6 +150,16 @@ def test_layer_arrays_and_series():
     np.testing.assert_array_equal(_periods(ds, "rch-1_irch"), [[1] * 4] + [[2] * 4] * 3)
 
 
+def test_layer_series_link_end():
+    """A period ending a series link (None) holds no values until the
+    array is given again, as MF6's input context holds it, also in a later
+    period with no block: the values given before the link don't return."""
+    gwf = _model(nlay=1)
+    Rcha(parent=gwf, recharge={0: np.full(4, 0.1), 1: TimeArraySeriesRef("rts"), 2: None})
+    ds = NetCDFModel.from_model(gwf).to_xarray()
+    np.testing.assert_array_equal(_periods(ds, "rch-1_recharge"), [[0.1] * 4] + [[NO] * 4] * 3)
+
+
 def test_full_grid_arrays_not_supported():
     """A grid package without MAXBOUND (full-grid arrays) isn't supported."""
 

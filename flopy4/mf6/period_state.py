@@ -12,8 +12,9 @@ How a period block changes the values depends on how MF6 reads the package
 
 - ``"layer"`` (RCHA, EVTA; READASARRAYS): an array given holds its values
   until given again. An array given as a time-array series holds no values
-  (fill) while linked. The layer index array (IRCH, IEVT) holds 0 (1 in the
-  file) until given.
+  (fill) while linked, and after the link ends (None, or a block that
+  doesn't give the array) until given again. The layer index array (IRCH,
+  IEVT) holds 0 (1 in the file) until given.
 - ``"grid"`` (CHDG, WELG, ...; READARRAYGRID): the first array given in a
   block, stress or aux, sets the block's boundary cells, the active cells
   where it has a value. MF6 stores each array by position in that list of

@@ -133,19 +133,24 @@ def _period_dataarray(field: attrs.Attribute, name: str, value: dict) -> xr.Data
     series is NaN, naming the series in the "<name>_tas" coordinate along the
     period dim (None for arrays), so the stack has every period the field
     gives. Aux names missing from a period are FILL_DNODATA there, as is a
-    cleared grid period (None), which loads back as cleared. A period
-    given as one value (a 0-d array, a CONSTANT) fills its period, shaped
-    like the periods given in full."""
+    cleared grid period (None), which loads back as cleared. A layer
+    package's period ending a series link (None) is FILL_DNODATA too, and
+    True in the "<name>_ended" coordinate. A period given as one value (a
+    0-d array, a CONSTANT) fills its period, shaped like the periods given
+    in full."""
     from flopy4.mf6._types import TimeArraySeriesRef
     from flopy4.mf6.constants import FILL_DNODATA
 
-    period, tas = f"{name}_kper", f"{name}_tas"
+    period, tas, end = f"{name}_kper", f"{name}_tas", f"{name}_ended"
     if key := _named_dim(field):
         names = list(dict.fromkeys(n for arrays in value.values() for n in arrays))
         cells = [a for arrays in value.values() for a in arrays.values()]
         shape = _period_shape(cells)
         stacked = np.full((len(value), len(names), *shape), FILL_DNODATA)
         refs = np.full((len(value), len(names)), None, dtype=object)
+        ended = np.array(
+            [[n in arrays and arrays[n] is None for n in names] for arrays in value.values()]
+        )
         for i, arrays in enumerate(value.values()):
             for j, n in enumerate(names):
                 if isinstance(a := arrays.get(n), TimeArraySeriesRef):
@@ -155,6 +160,8 @@ def _period_dataarray(field: attrs.Attribute, name: str, value: dict) -> xr.Data
         coords: dict = {period: list(value), key: names}
         if (refs != None).any():  # noqa: E711
             coords[tas] = ((period, key), refs)
+            if ended.any():
+                coords[end] = ((period, key), ended)
         dims = (period, key, *_array_dims(field, name, len(shape)))
         return xr.DataArray(stacked, dims=dims, coords=coords)
     shape = _period_shape(list(value.values()))
@@ -174,6 +181,10 @@ def _period_dataarray(field: attrs.Attribute, name: str, value: dict) -> xr.Data
     coords = {period: list(value)}
     if (refs != None).any():  # noqa: E711
         coords[tas] = (period, refs)
+        # a layer package's ended link (a grid package's None, with no
+        # series, loads back from FILL_DNODATA)
+        if any(a is None for a in value.values()):
+            coords[end] = (period, np.array([a is None for a in value.values()]))
     dims = (period, *_array_dims(field, name, len(shape)))
     return xr.DataArray(stacked, dims=dims, coords=coords)
 
@@ -185,7 +196,11 @@ def _period_value(field: attrs.Attribute, da: xr.DataArray) -> dict:
 
     period = f"{field.name}_kper"
     tas = da.coords.get(f"{field.name}_tas")
+    end = da.coords.get(f"{field.name}_ended")
     periods = [int(k) for k in da[period].values]
+
+    def ended(**at) -> bool:
+        return end is not None and bool(end.sel(at).item())
 
     def ref(**at) -> TimeArraySeriesRef | None:
         # None (NaN in xarray), or '' from NetCDF, for an array
@@ -197,13 +212,18 @@ def _period_value(field: attrs.Attribute, da: xr.DataArray) -> dict:
         for k in periods:
             arrays: dict = {}
             for n in da[key].values:
-                if r := ref(**{period: k, key: n}):
+                if ended(**{period: k, key: n}):
+                    arrays[str(n)] = None
+                elif r := ref(**{period: k, key: n}):
                     arrays[str(n)] = r
                 elif not ((a := da.sel({period: k, key: n}).values) == FILL_DNODATA).all():
                     arrays[str(n)] = a
             value[k] = arrays
         return value
-    return {k: ref(**{period: k}) or da.sel({period: k}).values for k in periods}
+    return {
+        k: None if ended(**{period: k}) else ref(**{period: k}) or da.sel({period: k}).values
+        for k in periods
+    }
 
 
 def attrs_to_dataset(obj) -> xr.Dataset:
