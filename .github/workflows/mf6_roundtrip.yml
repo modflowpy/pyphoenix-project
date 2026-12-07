@@ -1,0 +1,370 @@
+name: MODFLOW 6 round trip
+
+# Can flopy4 reproduce MODFLOW 6's test results? MODFLOW 6's autotest runs
+# unchanged, keeping each test's workspace (mf6_keep plugin); then each kept
+# simulation is re-written with flopy4, re-run, and its output compared
+# with the original run's (test/mf6_roundtrip/test_mf6_roundtrip.py). Then each
+# is given NetCDF input written by MODFLOW 6 (export) and by flopy4, each
+# run and compared with the original, and the two files' arrays compared
+# with each other and with flopy3's (test/mf6_roundtrip/test_mf6_netcdf.py).
+
+on:
+  schedule:
+    - cron: '0 9 * * *'  # daily, 9 AM UTC
+  pull_request:
+    # on a pull request with the mf6 label
+    types: [opened, reopened, labeled, synchronize]
+    branches:
+      - develop
+  workflow_dispatch:
+    inputs:
+      mf6-ref:
+        description: MODFLOW 6 branch, tag or commit whose autotest to run (default the nightly build's commit on Windows, develop elsewhere)
+        required: false
+      mf6-tests:
+        description: MODFLOW 6 autotest files or node IDs to run (space-separated; default all)
+        required: false
+      mf6-k:
+        description: MODFLOW 6 autotest -k expression
+        required: false
+      mf6-markers:
+        description: MODFLOW 6 autotest -m expression
+        required: false
+      variants:
+        description: Re-write variants (ascii, structured, layered)
+        required: false
+      parallel:
+        description: Run parallel tests (MPI)
+        type: boolean
+        required: false
+        default: true
+      platforms:
+        description: Runners to test on (space-separated; default all, as listed in the platforms job)
+        required: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # the MODFLOW 6 commit tested: on Windows the one the nightly build was
+  # made from, elsewhere develop (built here), unless a manual run names one
+  MF6_REF: ${{ inputs.mf6-ref }}
+  VARIANTS: ${{ inputs.variants || 'ascii' }}
+  # the run is scoped by the MODFLOW 6 tests selected here: the round
+  # trip covers whatever they keep
+  MF6_TESTS: ${{ inputs.mf6-tests }}
+  MF6_K: ${{ inputs.mf6-k }}
+  MF6_MARKERS: ${{ inputs.mf6-markers || 'not slow and not external and not examples and not regression' }}
+  # parallel tests run with the extended nightly's Intel MPI mpiexec
+  # (Windows) or the build environment's OpenMPI one; on unless a manual
+  # run turns it off
+  PARALLEL: ${{ github.event_name != 'workflow_dispatch' || inputs.parallel }}
+  # OpenMPI: avoid UCX's TCP transport, which can SIGFPE querying network
+  # interface speed on some CI runners (as MODFLOW 6's CI); tests run on
+  # one node, so ob1/vader suffice. Intel MPI ignores these
+  OMPI_MCA_pml: ob1
+  OMPI_MCA_btl: self,vader
+
+jobs:
+  platforms:
+    name: platforms
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'mf6')
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      # the platforms tested: remove one to stop testing it. Windows uses
+      # the extended nightly build (a day behind develop); the others
+      # build extended MODFLOW 6 from develop, as MODFLOW 6's CI does. A
+      # manual run can name some of them
+      - name: List the platforms tested
+        id: list
+        env:
+          ALL: windows-latest ubuntu-22.04 macos-15
+          SELECTED: ${{ inputs.platforms }}
+        run: |
+          list=()
+          for os in ${SELECTED:-$ALL}; do
+            [[ " $ALL " == *" $os "* ]] || { echo "::error::unknown platform: $os (one of: $ALL)"; exit 1; }
+            list+=("\"$os\"")
+          done
+          json="[$(IFS=,; echo "${list[*]}")]"
+          echo "$json"
+          echo "list=$json" >> "$GITHUB_OUTPUT"
+
+  roundtrip:
+    name: round trip (${{ matrix.os }}, ${{ startsWith(matrix.os, 'windows') && 'extended nightly' || 'extended build of develop' }})
+    needs: platforms
+    runs-on: ${{ matrix.os }}
+    # a safety net for a hung run (e.g. an MPI test); a full run is
+    # expected to take well under this
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.platforms.outputs.list) }}
+    env:
+      # MODFLOW 6: the extended nightly build (Windows), or built here
+      MF6_SOURCE: ${{ startsWith(matrix.os, 'windows') && 'nightly' || 'build' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: Checkout flopy4
+        uses: actions/checkout@v4
+        with:
+          path: flopy4
+
+      # full history, to check out the nightly build's commit by its short hash
+      - name: Checkout MODFLOW 6
+        uses: actions/checkout@v4
+        with:
+          repository: MODFLOW-ORG/modflow6
+          path: modflow6
+          fetch-depth: 0
+
+      - name: Install extended MODFLOW 6 nightly build
+        if: env.MF6_SOURCE == 'nightly'
+        uses: modflowpy/install-modflow-action@v1
+        with:
+          repo: modflow6-nightly-build
+          ostag: win64ext
+          path: ${{ github.workspace }}/modflow6/bin
+
+      # the nightly build lags develop, whose newest tests can need changes
+      # it doesn't have: test the build with its own commit's autotest. A
+      # build here tests develop, or the commit a manual run names
+      - name: Check out the MODFLOW 6 commit tested
+        working-directory: modflow6
+        run: |
+          if [ -n "$MF6_REF" ]; then
+            if [ "$MF6_SOURCE" = nightly ]; then
+              echo "::warning::testing the nightly build ($(bin/mf6 -v)) with MODFLOW 6 $MF6_REF's autotest"
+            fi
+            ref=$MF6_REF
+          elif [ "$MF6_SOURCE" = nightly ]; then
+            version=$(bin/mf6 -v)
+            echo "$version"
+            ref=$(sed -n 's/.*+\([0-9a-f]\{7,\}\).*/\1/p' <<< "$version")
+            if [ -z "$ref" ]; then
+              echo "::error::no commit in the nightly build's version: $version"
+              exit 1
+            fi
+          fi
+          if [ -n "$ref" ]; then
+            # a branch other than the default is only a remote one here
+            git checkout --detach "$ref" || git checkout --detach "origin/$ref"
+          fi
+          commit=$(git log -1 --oneline)
+          echo "$commit"
+          echo "MODFLOW 6 ($MF6_SOURCE, ${{ matrix.os }}): \`$commit\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # MODFLOW 6's autotest, in MODFLOW 6's own environment
+
+      - name: Setup pixi (MODFLOW 6)
+        uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.82.1
+          manifest-path: modflow6/pixi.toml
+
+      # as MODFLOW 6's CI (pixi-gcc-extended-build); mf5to6 is built apart
+      # from mf6, and the autotest needs it
+      - name: Build extended MODFLOW 6
+        if: env.MF6_SOURCE == 'build'
+        working-directory: modflow6
+        run: |
+          pixi run -e gcc-extended-build gcc-extended-build-update
+          pixi run -e gcc-extended-build setup builddir -Dextended=true
+          pixi run -e gcc-extended-build build builddir
+          pixi run -e gcc-extended-build setup-mf5to6 builddir
+          pixi run -e gcc-extended-build build-mf5to6 builddir
+
+      - name: Show build log
+        if: failure() && env.MF6_SOURCE == 'build'
+        working-directory: modflow6
+        run: cat builddir/meson-logs/meson-log.txt
+
+      # outside the build environment, as the tests run it
+      - name: Check MODFLOW 6
+        working-directory: modflow6/bin
+        run: |
+          ext=${{ runner.os == 'Windows' && '.exe' || '' }}
+          ./mf6$ext -v
+          test -f mf5to6$ext || echo "::warning::no mf5to6$ext (some autotests need it)"
+          echo "MF6_EXE=$GITHUB_WORKSPACE/modflow6/bin/mf6$ext" >> "$GITHUB_ENV"
+          {
+            echo '```'
+            ./mf6$ext -v
+            if [ "$MF6_SOURCE" = build ]; then
+              # the compiler and libraries it was built with
+              pixi run -e gcc-extended-build gfortran --version | head -1
+              pixi list -e gcc-extended-build | grep -E '^(petsc|libnetcdf|netcdf-fortran|openmpi) '
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # a folder holding only mpiexec, put first on the autotest's PATH
+      - name: Find mpiexec
+        if: env.PARALLEL == 'true'
+        run: |
+          if [ "$MF6_SOURCE" = nightly ]; then
+            mpiexec=$GITHUB_WORKSPACE/modflow6/bin/mpiexec.exe
+            test -f "$mpiexec" || { echo "::error::no mpiexec.exe in the nightly build"; exit 1; }
+            # a POSIX path (/d/a/...): a Windows one's colon would split PATH
+            echo "MPI_BIN=$(cd modflow6/bin && pwd)" >> "$GITHUB_ENV"
+          else
+            env_mpiexec=$GITHUB_WORKSPACE/modflow6/.pixi/envs/gcc-extended-build/bin/mpiexec
+            test -x "$env_mpiexec" || { echo "::error::no mpiexec in the build environment"; exit 1; }
+            mkdir -p "$RUNNER_TEMP/mpi"
+            ln -sf "$env_mpiexec" "$RUNNER_TEMP/mpi/mpiexec"
+            mpiexec=$RUNNER_TEMP/mpi/mpiexec
+            echo "MPI_BIN=$RUNNER_TEMP/mpi" >> "$GITHUB_ENV"
+          fi
+          echo "MPIEXEC=$mpiexec" >> "$GITHUB_ENV"
+
+      - name: Install MODFLOW 6 test dependencies
+        working-directory: modflow6
+        run: |
+          pixi run install
+          pixi run update-flopy
+
+      - name: Install other MODFLOW programs the tests compare with
+        uses: modflowpy/install-modflow-action@v1
+        with:
+          path: ${{ github.workspace }}/modflow6/bin/downloaded
+
+      - name: Run MODFLOW 6 autotest, keeping workspaces
+        working-directory: modflow6/autotest
+        # a failed test doesn't stop the run: it is still kept, and its
+        # round trip skips it ("original run failed"), so a MODFLOW 6
+        # regression shows as skips there, not failures. The mf6_keep
+        # plugin keeps each test's workspace, named from its node ID (unique
+        # across xdist workers, unlike devtools' --keep), and deselects
+        # tests the round trip excludes
+        continue-on-error: true
+        env:
+          PYTHONPATH: ${{ github.workspace }}/flopy4/test
+        run: |
+          ../bin/mf6 -v
+          parallel=()
+          if [ "$PARALLEL" = true ]; then
+            # MODFLOW 6's autotest runs mpiexec from PATH
+            export PATH="$MPI_BIN:$PATH"
+            parallel=(--parallel)
+          fi
+          # a run of the whole autotest checks no exclusion has gone stale
+          check=()
+          if [ -z "$MF6_TESTS" ] && [ -z "$MF6_K" ]; then check=(--mf6-check-exclusions); fi
+          read -ra tests <<< "$MF6_TESTS"
+          # -v: which worker ran each test; --junitxml: each test's outcome
+          status=0
+          pixi run pytest -v -n auto --durations 0 --netcdf -p mf6_roundtrip.mf6_keep \
+            --mf6-keep "$GITHUB_WORKSPACE/kept" --mf6-roundtrip-exclude "${check[@]}" \
+            "${parallel[@]}" --junitxml "$GITHUB_WORKSPACE/autotest.xml" \
+            -m "$MF6_MARKERS" ${MF6_K:+-k "$MF6_K"} "${tests[@]}" 2>&1 \
+            | tee "$RUNNER_TEMP/autotest.log" || status=$?
+          grep -o 'exclusion pattern matches no MODFLOW 6 test.*' "$RUNNER_TEMP/autotest.log" \
+            | sort -u | sed 's/^/::warning::/' || true
+          exit $status
+
+      - name: Count kept workspaces
+        run: |
+          n=$(find "$GITHUB_WORKSPACE/kept" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+          echo "kept workspaces: $n"
+          if [ "$n" -eq 0 ]; then echo "::error::no MODFLOW 6 test workspace kept"; exit 1; fi
+
+      # the round trip, in flopy4's own environment
+
+      # as flopy4's CI: Python packages built from source on macOS need these
+      - name: Install PROJ, HDF5, NetCDF (macOS)
+        if: runner.os == 'macOS'
+        run: brew install proj hdf5 netcdf
+
+      # flopy4's pixi version, installed apart from MODFLOW 6's (a second
+      # version can't be installed over the first); the steps after this
+      # run it, as it is first on PATH
+      - name: Setup pixi (flopy4)
+        uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.72.0
+          pixi-bin-path: ${{ runner.temp }}/pixi-flopy4/bin/pixi${{ runner.os == 'Windows' && '.exe' || '' }}
+          manifest-path: flopy4/pyproject.toml
+          environments: test311
+
+      - name: Generate flopy4 classes from the MODFLOW 6 DFNs
+        working-directory: flopy4
+        run: >
+          pixi run -e test311 flopy4 mf6 sync ../modflow6/doc/mf6io/mf6ivar/dfn
+          --mf6-version "$(cat ../modflow6/version.txt)"
+
+      - name: Round trip
+        id: roundtrip
+        working-directory: flopy4
+        # run the NetCDF comparisons too if this fails
+        continue-on-error: true
+        env:
+          MPLBACKEND: Agg
+          # show results as they come, not in batches
+          PYTHONUNBUFFERED: 1
+        run: >
+          pixi run -e test311 pytest test/mf6_roundtrip/test_mf6_roundtrip.py -v -n auto
+          --durations 50
+          --mf6-keep-dir "$GITHUB_WORKSPACE/kept"
+          --mf6 "$MF6_EXE"
+          --mf6-dfn-dir "$GITHUB_WORKSPACE/modflow6/doc/mf6io/mf6ivar/dfn"
+          --variants "$VARIANTS"
+          ${MPIEXEC:+--mpiexec "$MPIEXEC"}
+          --keep-failed .failed
+          --junitxml roundtrip.xml
+
+      - name: NetCDF input comparisons
+        working-directory: flopy4
+        env:
+          MPLBACKEND: Agg
+          # show results as they come, not in batches
+          PYTHONUNBUFFERED: 1
+        run: >
+          pixi run -e test311 pytest test/mf6_roundtrip/test_mf6_netcdf.py -v -n auto
+          --durations 50
+          --mf6-keep-dir "$GITHUB_WORKSPACE/kept"
+          --mf6-dfn-dir "$GITHUB_WORKSPACE/modflow6/doc/mf6io/mf6ivar/dfn"
+          --mf6 "$MF6_EXE"
+          --variants structured,layered
+          ${MPIEXEC:+--mpiexec "$MPIEXEC"}
+          --keep-failed .failed-netcdf
+          --junitxml netcdf.xml
+
+      - name: Fail if the round trip failed
+        if: steps.roundtrip.outcome == 'failure'
+        run: exit 1
+
+      - name: Summary
+        if: always()
+        continue-on-error: true
+        working-directory: flopy4
+        run: >
+          pixi run -e test311 python test/mf6_roundtrip/summary.py
+          "MODFLOW 6 autotest=$GITHUB_WORKSPACE/autotest.xml"
+          "Round trip ($VARIANTS)=roundtrip.xml"
+          "NetCDF input=netcdf.xml"
+          >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload round trip results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mf6-roundtrip-${{ matrix.os }}
+          # the failure folders (.failed, .failed-netcdf) start with a dot
+          include-hidden-files: true
+          retention-days: 14
+          path: |
+            autotest.xml
+            flopy4/roundtrip.xml
+            flopy4/netcdf.xml
+            flopy4/.failed
+            flopy4/.failed-netcdf
