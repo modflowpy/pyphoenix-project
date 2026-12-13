@@ -769,7 +769,7 @@ class Package(Component, ABC):
         for f in attrs.fields(type(self)):  # type: ignore[arg-type]
             if not f.metadata.get("fill_forward"):
                 continue
-            for kper in self.__dict__.get(f.name) or {}:
+            for kper in getattr(self, f.name) or {}:
                 where = f"{type(self).__name__}.{f.name.lstrip('_')}: period {kper!r}"
                 if isinstance(kper, bool) or not isinstance(kper, (int, np.integer)):
                     raise ValueError(f"{where} isn't an integer (0-based) period index")
