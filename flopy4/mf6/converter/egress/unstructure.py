@@ -336,9 +336,9 @@ class _Unstructure:
     def value_of(self, name: str, key: str, a: "attrs.Attribute | None") -> Any:
         """The field's value as the writer takes it, or None to leave it
         out. With no attribute, it's a binding block's rows or a computed
-        field; a MAXBOUND of 0 (no rows) isn't written."""
+        field: MAXBOUND, which MF6 needs to be at least 1, even with no rows."""
         if a is None:
-            return self.bindings(name) if key == name else getattr(self.value, key) or None
+            return self.bindings(name) if key == name else max(getattr(self.value, key), 1)
         value = getattr(self.value, _init_key(a), None)
         return None if value is None else self.field(key, a, value)
 

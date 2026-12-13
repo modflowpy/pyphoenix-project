@@ -191,7 +191,11 @@
   "PARENT.wel": [
     "BEGIN OPTIONS",
     " PRINT_INPUT",
-    "END OPTIONS"
+    "END OPTIONS",
+    "",
+    "BEGIN DIMENSIONS",
+    " MAXBOUND 1",
+    "END DIMENSIONS"
   ],
   "PARENT_CHILD.exg": [
     "BEGIN OPTIONS",
