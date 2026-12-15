@@ -1198,7 +1198,7 @@ class Package(Component, ABC):
         if names and names[0] not in ("nodes", "ncpl"):
             # not on the cells (DIS's delr/delc): one dim per shape name
             dims = tuple(_AXIS_DIMS.get(n, n) for n in names)
-            return xr.DataArray(arr, dims=dims, name=field_name)
+            return xr.DataArray(reshape(arr, np.shape(arr)), dims=dims, name=field_name)
         nper = arr.shape[0] if period else None
         _d = self._array_dims("nlay", "nrow", "ncol", "ncpl", "nodes")
         _nlay = _d.get("nlay", 1)

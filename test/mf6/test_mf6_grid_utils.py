@@ -7,7 +7,7 @@ import pytest
 import xarray as xr
 
 from flopy4.mf6.enums import NetCDFFormat
-from flopy4.mf6.gwf import Gwf, Npf
+from flopy4.mf6.gwf import Dis, Gwf, Npf
 from flopy4.mf6.utils.grid import StructuredGrid, VertexGrid, get_nn
 from flopy4.mf6.utils.time import Time
 
@@ -138,6 +138,17 @@ def test_from_grid_to_dataarray(make):
     for name in ("top", "botm", "idomain"):
         expected = np.asarray(getattr(grid, name))
         np.testing.assert_array_equal(np.squeeze(dis.to_dataarray(name)), expected)
+
+
+def test_from_grid_to_dataarray_axis_arrays():
+    """delr and delc are the same from a discretization made from a grid as
+    from one given plain arrays."""
+    grid = _structured(lazy=False)
+    dims = {"nper": 1, **grid.dims}
+    dis = Gwf(name="m", dis=grid, dims=dims).dis
+    plain = Dis(nlay=3, nrow=4, ncol=5, delr=np.ones(5), delc=np.ones(4))
+    for name in ("delr", "delc"):
+        xr.testing.assert_identical(dis.to_dataarray(name), plain.to_dataarray(name))
 
 
 @pytest.fixture
