@@ -36,10 +36,11 @@ and is written again in any block written for another array.
 A ``None`` anywhere else in a layer-array package is an error
 (``check_series_link_ends``).
 
-Dask arrays in a grid package are checked when it's written, not when it's
-made, before any of its files are. The check reads each array once, and the
-write reads it again, so an array that's slow to compute is best saved to disk
-first. A package given one stress array and no aux has nothing to check.
+A grid package's arrays are checked when it's written, before any of its files
+are, since only values in the model's active cells matter and a package can be
+made before its model's grid is known. The check reads each dask array once, and
+the write reads it again, so an array that's slow to compute is best saved to
+disk first. A package given one stress array and no aux has nothing to check.
 """
 
 import warnings
@@ -114,7 +115,6 @@ def split_tas(periods: Mapping[int, Any]) -> tuple[dict[int, Any], dict[int, Any
 def check_grid_periods(
     stress: Mapping[str, Mapping[int, Any]],
     aux: Optional[Mapping[int, Mapping[str, Any]]],
-    lazy: bool = False,
     domain: Optional[np.ndarray] = None,
 ) -> None:
     """Check a grid package's periods read as MF6's grid-array loader reads them.
@@ -127,9 +127,9 @@ def check_grid_periods(
     stress field given in its block, and a cleared field must be given again
     before a later block with active cells.
 
-    Blocks with dask arrays are checked only if ``lazy``, which reads each
-    array once, a few chunks at a time, and holds a block's active cells in
-    memory. Blocks with an array given as one value aren't checked.
+    Each dask array is read once, a few chunks at a time, and a block's active
+    cells are held in memory. Blocks with an array given as one value aren't
+    checked.
 
     ``domain`` (flat, by user node) marks the model's active cells: values
     elsewhere don't matter, as MF6 ignores them.
@@ -151,7 +151,7 @@ def check_grid_periods(
             )
         cleared = (cleared - stress_given) | nones
         given = {n: a != FILL_DNODATA for n, a in block.items() if a is not None}
-        if not all(isinstance(h, np.ndarray) or (lazy and _is_dask(h)) for h in given.values()):
+        if not all(isinstance(h, np.ndarray) or _is_dask(h) for h in given.values()):
             continue
         first = active = None
         for name, has in given.items():

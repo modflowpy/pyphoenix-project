@@ -1,5 +1,5 @@
-"""Grid packages' period arrays given as dask arrays are checked when the
-package is written, as numpy ones are when it's made."""
+"""Grid packages' period arrays, numpy or dask, are checked when the package
+is written."""
 
 import numpy as np
 import pytest
@@ -74,19 +74,19 @@ def _convert(fields, make):
 
 
 @pytest.mark.parametrize("case", CASES)
-@pytest.mark.parametrize("lazy_fields", [("stage",), ("cond",), ("stage", "cond", "rbot", "aux")])
-def test_write_rejects_what_numpy_is_rejected_for(tmp_path, source, case, lazy_fields):
-    """The error is the one numpy arrays give, before any file is written."""
+@pytest.mark.parametrize(
+    "lazy_fields", [(), ("stage",), ("cond",), ("stage", "cond", "rbot", "aux")]
+)
+def test_write_rejects(tmp_path, source, case, lazy_fields):
+    """The error is the same for numpy and dask arrays, and raised before any
+    file is written."""
     fields, match = CASES[case]
-    with pytest.raises(ValueError, match=match):
-        _rivg(tmp_path, **fields)
     mixed = {
         n: _convert({n: v}, source.lazy)[n] if n in lazy_fields else v for n, v in fields.items()
     }
-    if not any(n in lazy_fields for n in fields):
-        pytest.skip("no lazy field in this case")
+    riv = _rivg(tmp_path, **mixed)
     with pytest.raises(ValueError, match=match):
-        _rivg(tmp_path, **mixed).write()
+        riv.write()
     assert not (tmp_path / "m.rivg").exists()
 
 
@@ -96,26 +96,28 @@ def test_write_reads_each_chunk_once_to_check(tmp_path, source):
     fields = dict(stage=dict.fromkeys(range(4), TWO), cond={0: TWO}, rbot={0: TWO})
     riv = _rivg(tmp_path, **_convert(fields, source.lazy))
     source.computed = 0
-    riv._check_lazy_periods()
+    riv._check_grid_periods()
     assert source.computed == 6 * 2
 
 
 @pytest.mark.parametrize("idomain", [np.array([[[1, 1, 0, 0]]]), np.array([[[1, 1, 0, -1]]])])
-def test_values_in_inactive_cells_do_not_matter(tmp_path, source, idomain):
+@pytest.mark.parametrize("lazy", [False, True])
+def test_values_in_inactive_cells_do_not_matter(tmp_path, source, idomain, lazy):
     """MF6 keeps values at the model's active cells only, so an array needs
-    none in the others."""
+    none in the others, written or loaded."""
     fields = dict(stage={0: ALL, 1: TWO}, cond={0: TWO}, rbot={0: ALL})
-    riv = _rivg(tmp_path, **_convert(fields, source.lazy))
+    riv = _rivg(tmp_path, **(_convert(fields, source.lazy) if lazy else fields))
     riv.parent.dis.idomain = idomain
     riv.write()
-    assert (tmp_path / "m.rivg").exists()
+    loaded = Rivg.load(tmp_path / "m.rivg", dims={"nodes": 4})
+    np.testing.assert_array_equal(loaded.cond[0], TWO)
 
 
 def test_one_array_is_not_read_to_check(source):
     """A package's only array has none to be checked against."""
     wel = Welg(q={0: source.lazy(TWO), 1: source.lazy(ALL)})
     source.computed = 0
-    wel._check_lazy_periods()
+    wel._check_grid_periods()
     assert source.computed == 0
 
 
@@ -136,8 +138,8 @@ def test_lazy_array_with_no_values(source):
     its siblings have none either, else it's missing values."""
     none, two = source.lazy(NONE), source.lazy(TWO)
     with pytest.raises(ValueError, match="period 0: stage has no value in some of the cells cond"):
-        check_grid_periods({"stage": {0: none}, "cond": {0: two}}, None, lazy=True)
+        check_grid_periods({"stage": {0: none}, "cond": {0: two}}, None)
     stage = {0: two, 1: none, 2: two}
     with pytest.raises(ValueError, match="period 2: cond cleared earlier"):
-        check_grid_periods({"stage": stage, "cond": {0: two, 1: none}}, None, lazy=True)
-    check_grid_periods({"stage": stage, "cond": stage}, None, lazy=True)
+        check_grid_periods({"stage": stage, "cond": {0: two, 1: none}}, None)
+    check_grid_periods({"stage": stage, "cond": stage}, None)

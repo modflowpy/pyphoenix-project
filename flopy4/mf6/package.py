@@ -15,7 +15,7 @@ from modflow_devtools.dfns.schema import split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
-from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, _is_dask, reshape
+from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, reshape
 from flopy4.mf6.component import Component
 from flopy4.mf6.constants import GRID_DIMS, MF6
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
@@ -447,16 +447,15 @@ class Package(Component, ABC):
         is split by period (see ``flopy4.mf6.period_arrays``). In a grid
         package, a period with no stress in any cell is stored as ``None``,
         and aux can only be given in a period the stress array is active
-        in, including later periods it fills forward into (see also
-        `flopy4.mf6.period_arrays.check_grid_periods`). In a layer package,
-        ``None`` ends a time-array series link (see
+        in, including later periods it fills forward into. Which cells
+        have values is checked when it's written (`_check_grid_periods`). In
+        a layer package, ``None`` ends a time-array series link (see
         `flopy4.mf6.period_arrays.check_series_link_ends`)."""
         grid = is_grid_package(type(self))
         # one {kper: array-or-None} dict per non-fk stress field (RIVG has
         # several) -- kept separate, not merged, so a period counts as
         # active if any field is, not whichever field was declared last
         stress_periods: list[dict[int, Any]] = []
-        stress_by_name: dict[str, dict[int, Any]] = {}
         named: list = []
         for f in fields:
             if not (f.metadata.get("fill_forward") and is_array(f)):
@@ -498,7 +497,6 @@ class Package(Component, ABC):
             else:
                 periods = {k: _normalize(a, k) for k, a in (to_period_dict(value) or {}).items()}
                 stress_periods.append(periods)
-                stress_by_name[f.name] = periods
             if not grid:
                 check_series_link_ends(f.name, periods)
             self.__dict__[f.name] = periods
@@ -521,8 +519,6 @@ class Package(Component, ABC):
                     f"{f.name} given in periods {extra} with no stress arrays, "
                     "or a sibling stress field is explicitly cleared there"
                 )
-        if grid:
-            check_grid_periods(stress_by_name, named[0][1] if named else None)
 
     def _set_dim_from_rows(
         self, dim: str, nrows: int, bound: str | None = None, required: bool = False
@@ -737,7 +733,7 @@ class Package(Component, ABC):
     def write(self, format: str = MF6, context: Optional[WriteContext] = None) -> None:
         self._sync_dims()
         self._check_periods()
-        self._check_lazy_periods()
+        self._check_grid_periods()
         self._check_tas_refs()
         self._check_ts_refs()
         self._check_obs_ids()
@@ -775,9 +771,9 @@ class Package(Component, ABC):
                         "MF6 won't read this block"
                     )
 
-    def _check_lazy_periods(self) -> None:
-        """Check a grid package's periods given as dask arrays, which aren't
-        checked until written since it reads them (see
+    def _check_grid_periods(self) -> None:
+        """Raise if a grid package's period arrays don't have values in the
+        cells MF6 would read them in (see
         `flopy4.mf6.period_arrays.check_grid_periods`)."""
         if not is_grid_package(type(self)):
             return
@@ -791,9 +787,10 @@ class Package(Component, ABC):
                 stress[f.name] = periods
         if len(stress) == 1 and not aux:
             return  # nothing to compare
-        blocks: list[dict[Any, Any]] = [*stress.values(), *aux.values()]
-        if any(_is_dask(a) for block in blocks for a in block.values()):
-            check_grid_periods(stress, aux, lazy=True, domain=self._active_cells())
+        try:
+            check_grid_periods(stress, aux, domain=self._active_cells())
+        except ValueError as e:
+            raise ValueError(f"{type(self).__name__} {self.name}: {e}") from None
 
     def _check_tas_refs(self) -> None:
         """Raise if a time-array series reference names a series none of

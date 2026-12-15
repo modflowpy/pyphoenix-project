@@ -1724,17 +1724,17 @@ def test_drng_partly_cleared_period():
         Drng(
             elev={0: np.array([1.0, 2.0, 3.0]), 1: None},
             cond={0: np.array([10.0, 10.0, 10.0]), 1: np.array([5.0, FILL_DNODATA, 5.0])},
-        )
+        ).write()
     with pytest.raises(ValueError, match=r"period 2: cond cleared earlier"):
         Drng(
             elev={0: np.ones(3), 1: None, 2: np.ones(3)},
             cond={0: np.ones(3), 1: None},
-        )
+        ).write()
     # cleared together, then both given again, it's fine
     Drng(
         elev={0: np.ones(3), 1: None, 2: np.ones(3)},
         cond={0: np.ones(3), 1: None, 2: np.ones(3)},
-    )
+    )._check_grid_periods()
 
 
 def test_welg_aux_period_without_stress():
@@ -1775,7 +1775,7 @@ def test_welg_aux_only_period_other_cells():
             auxiliary=["conc"],
             q={0: np.array([-1.0, FILL_DNODATA])},
             aux={1: {"conc": np.ones(2)}},
-        )
+        ).write()
 
 
 def test_welg_filled_forward_aux_other_cells():
@@ -1788,13 +1788,13 @@ def test_welg_filled_forward_aux_other_cells():
             auxiliary=["conc"],
             q={0: np.array([-1.0, FILL_DNODATA]), 1: np.array([FILL_DNODATA, -2.0])},
             aux={0: {"conc": np.array([5.0, FILL_DNODATA])}},
-        )
+        ).write()
     # given again with q, it's fine
     Welg(
         auxiliary=["conc"],
         q={0: np.array([-1.0, FILL_DNODATA]), 1: np.array([FILL_DNODATA, -2.0])},
         aux={0: {"conc": np.array([5.0, FILL_DNODATA])}, 1: {"conc": np.ones(2)}},
-    )
+    )._check_grid_periods()
 
 
 def test_rivg_sibling_other_cells():
@@ -1804,9 +1804,9 @@ def test_rivg_sibling_other_cells():
 
     one = np.array([1.0, FILL_DNODATA])
     with pytest.raises(ValueError, match=r"period 1: stage sets other cells than cond"):
-        Rivg(stage={0: one, 1: np.ones(2)}, cond={0: one}, rbot={0: one, 1: np.ones(2)})
+        Rivg(stage={0: one, 1: np.ones(2)}, cond={0: one}, rbot={0: one, 1: np.ones(2)}).write()
     with pytest.raises(ValueError, match=r"period 0: cond has no value in some of the cells"):
-        Rivg(stage={0: np.ones(2)}, cond={0: one}, rbot={0: np.ones(2)})
+        Rivg(stage={0: np.ones(2)}, cond={0: one}, rbot={0: np.ones(2)}).write()
 
 
 def test_rivg_aux_period_multi_field_order_independent():
