@@ -194,7 +194,7 @@ The serialization layer implements format-specific encoding and decoding. The pr
 
 The writer in `flopy4.mf6.codec.writer` uses [Jinja2](https://jinja.palletsprojects.com/) templates to render unstructured component dictionaries as MF6 input files.
 
-A top-level-template `blocks.jinja` iterates over blocks, calling field macros defined in `macros.jinja`. Macros dispatch on field format (detected via custom Jinja filters) to render:
+A top-level-template `blocks.jinja` iterates over blocks, calling field macros defined in `macros.jinja`, or `array_lines` for an array. They dispatch on field format (detected via custom Jinja filters) to render:
 
 - **Scalars**: keywords, integers, floats, strings
 - **Records**: tuples of values (e.g., file specifications, cell IDs with values)
@@ -205,7 +205,8 @@ A top-level-template `blocks.jinja` iterates over blocks, calling field macros d
 Custom Jinja filters in `flopy4.mf6.codec.writer.filters` implement field-specific logic.
 
 The writer handles several MF6-specific concerns:
-- **Layered arrays**: 3D arrays are chunked by layer for `LAYERED` array input
+- **Layered arrays**: an array on layers is written a layer at a time for `LAYERED` array input
+- **Lazy arrays**: a chunked array, e.g. dask's, is computed a slab at a time as it's written, whole layers as many chunks as fit in dask's chunk size, each chunk once (see `flopy4.mf6.lazy.Slabs`)
 - **External files**: Large arrays can reference external files via `OPEN/CLOSE`
 - **NetCDF output**: Array control records can specify `NETCDF` for array output
 - **Fill values**: Sparse data representation elides cells with fill value `DNODATA`

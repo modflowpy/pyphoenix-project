@@ -8,7 +8,6 @@ import numpy as np
 import xarray as xr
 from modflow_devtools.dfns import dim_value
 
-from flopy4._imports import isinstance_of
 from flopy4.mf6._types import TimeArraySeriesRef
 from flopy4.mf6.block import block_list_type
 from flopy4.mf6.component import Component, WorkspaceComponent
@@ -162,15 +161,11 @@ def _ncelldim(value: Package) -> int | None:
 def _wrap_array(value: Any) -> xr.DataArray:
     """Wrap a numpy array, scalar, or string default as an xr.DataArray.
 
-    Dask arrays are preserved as-is so the codec writer can stream them
-    chunk-by-chunk via array2chunks without materializing the full array.
+    Lazy arrays stay lazy, for the writer to stream.
     """
     if isinstance(value, xr.DataArray):
         return value
     if isinstance(value, np.ndarray):
-        return xr.DataArray(value)
-    # Preserve dask arrays — the writer streams them via array2chunks.
-    if isinstance_of(value, "dask.array.core", "Array"):
         return xr.DataArray(value)
     if isinstance(value, str):
         try:

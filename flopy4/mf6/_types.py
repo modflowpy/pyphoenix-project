@@ -26,9 +26,8 @@ class _ArrayLike(Protocol[_DT]):
     Matches anything exposing `.dtype`/`.shape` like `numpy.ndarray` does —
     `dask.array.Array`, and other duck arrays (sparse, cupy, xarray-backed,
     ...) — without enumerating specific libraries or importing them here.
-    Used for griddata and READARRAY period fields, which may be dask-backed
-    (see `codec/writer/filters.py`'s `array2chunks`, which streams
-    dask-backed arrays without materializing them).
+    Used for griddata and READARRAY period fields, which may be lazy
+    (see `lazy.py`; the writer streams them).
     """
 
     @property

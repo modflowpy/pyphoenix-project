@@ -16,8 +16,9 @@ import numpy.typing as npt
 import xarray as xr
 
 from flopy4.mf6.codec.reader.transformer.rows import array_values
-from flopy4.mf6.codec.writer.filters import array2chunks, array2string, data2lines
+from flopy4.mf6.codec.writer.filters import array2text, data2lines
 from flopy4.mf6.item_table import Rows
+from flopy4.mf6.lazy import Slabs
 from flopy4.mf6.write_context import ArrayFormat, WriteContext, array_hash
 
 _session = threading.local()
@@ -70,6 +71,16 @@ class _Target:
     # where to if it can't be `path`, absolute, normalized
     forced: bool = False
     own: Path | None = None
+    # the layered array's slabs, shared by its layers' targets
+    layers: Slabs | None = None
+
+    def data(self) -> Any:
+        """The values to write: a layer's, from the layered array's slabs,
+        so writing the layers in order computes each chunk once; else the
+        array's own, maybe lazy."""
+        if self.layers is not None and self.layer is not None:
+            return self.layers[self.layer]
+        return cast(xr.DataArray, self.values).data
 
     def unchanged(self) -> bool:
         """Whether the values are as loaded from the file."""
@@ -276,9 +287,9 @@ def _write_targets(
             else:
                 _write_list_file(t.path, t.values)
         elif t.binary:
-            _write_binary_file(t.path, t.values, t.key, t.layer)
+            _write_binary_file(t.path, t.data(), t.key, t.layer)
         else:
-            _write_file(t.path, t.values, context)
+            _write_file(t.path, t.data(), context)
         files[t.path] = _Written(t.label, t.values, t.binary)
 
     skip = {id(t) for t in inline}
@@ -329,6 +340,8 @@ def _targets(
     if kper is not None:
         stem += f"_p{kper + 1}"
 
+    slabs = Slabs(value.data)
+
     def target(layer: int | None) -> _Target | None:
         values = value if layer is None else value.isel(nlay=layer)
         if layer is None:
@@ -354,6 +367,7 @@ def _targets(
             loaded,
             forced=own_format is None and fmt == context.array_format,
             own=own,
+            layers=None if layer is None else slabs,
         )
 
     by_layer = "nlay" in value.dims and (
@@ -493,19 +507,12 @@ def _hash(values: "xr.DataArray | Rows") -> str:
     return values.hash() if isinstance(values, Rows) else array_hash(values)
 
 
-def _write_file(path: Path, values: xr.DataArray, context: WriteContext) -> None:
-    """Write `values` as MF6 reads an OPEN/CLOSE text file: a layer at a
+def _write_file(path: Path, data: Any, context: WriteContext) -> None:
+    """Write `data` as MF6 reads an OPEN/CLOSE text file: a layer at a
     time, a structured grid's layer a row per line."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    layers = (
-        [values.isel({values.dims[0]: i}) for i in range(values.shape[0])]
-        if values.ndim > 2
-        else [values]
-    )
     with path.open("w") as f:
-        for layer in layers:
-            for chunk in array2chunks(layer):
-                f.write(array2string(chunk, context.float_precision) + "\n")
+        f.writelines(array2text(data, context.float_precision))
 
 
 # MF6's binary array header: KSTP, KPER, PERTIM, TOTIM, TEXT, and three
@@ -519,17 +526,19 @@ def _binary_dtype(dtype: npt.DTypeLike) -> np.dtype:
     return np.dtype("<i4" if np.issubdtype(dtype, np.integer) else "<f8")
 
 
-def _write_binary_file(path: Path, values: xr.DataArray, key: str, layer: int | None) -> None:
-    """Write `values` as MF6 reads an OPEN/CLOSE (BINARY) file: one header,
+def _write_binary_file(path: Path, data: Any, key: str, layer: int | None) -> None:
+    """Write `data` as MF6 reads an OPEN/CLOSE (BINARY) file: one header,
     then every value, C order (a layer's rows, then the next layer's)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    shape = (1, 1, *values.shape)[-3:]
+    shape = (1, 1, *data.shape)[-3:]
     ilay = shape[0] if layer is None else layer + 1
     text = key.upper().encode("ascii", "replace")[:16].rjust(16)
     header = _BINARY_HEADER.pack(1, 1, 1.0, 1.0, text, shape[2], shape[1], ilay)
     with path.open("wb") as f:
         f.write(header)
-        f.write(np.ascontiguousarray(values, dtype=_binary_dtype(values.dtype)).tobytes())
+        for slab in Slabs(data):
+            for layer_data in slab if slab.ndim == 3 else [slab]:
+                f.write(np.ascontiguousarray(layer_data, dtype=_binary_dtype(data.dtype)).data)
 
 
 def _write_list_file(path: Path, rows: Rows) -> None:
