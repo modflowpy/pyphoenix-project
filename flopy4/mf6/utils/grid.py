@@ -527,7 +527,7 @@ class StructuredGrid(LegacyStructuredGrid):
         # z_l1, z_l2, ...: per-layer cell center elevation, always written.
         # Split per layer because face-indexed variables have no layer
         # dimension to reference a combined z(layer, nmesh_face) (CF-1.13 5.2).
-        _z = self._coords["z"].values
+        _z = self._coords["z"].data
         for k in range(self.nlay):
             _varname = f"z_l{k + 1}"
             ds = ds.assign({_varname: (["nmesh_face"], _z[k].flatten())})
@@ -746,7 +746,7 @@ class StructuredGrid(LegacyStructuredGrid):
 
         # z: cell center elevation, distinct from the discrete layer index.
         # Always written, independent of CRS/NCF configuration.
-        ds = ds.assign({"z": (["layer", "y", "x"], self._coords["z"].values)})
+        ds = ds.assign({"z": (["layer", "y", "x"], self._coords["z"].data)})
         if _units is not None:
             ds["z"].attrs["units"] = _units
         ds["z"].attrs["standard_name"] = "altitude"
@@ -814,11 +814,14 @@ class StructuredGrid(LegacyStructuredGrid):
         x_bnds = node_x[face_nodes - 1]  # (nfaces, 4)
         y_bnds = node_y[face_nodes - 1]  # (nfaces, 4)
 
+        # Not from xcellcenters/ycellcenters: flopy computes botm for them.
+        face_x, face_y = self.get_coords(*np.meshgrid(*self.xycenters))
+
         return {
             "node_x": node_x,
             "node_y": node_y,
-            "face_x": self.xcellcenters.flatten(),
-            "face_y": self.ycellcenters.flatten(),
+            "face_x": face_x.flatten(),
+            "face_y": face_y.flatten(),
             "face_nodes": face_nodes,
             "x_bnds": x_bnds,
             "y_bnds": y_bnds,
@@ -1170,7 +1173,7 @@ class VertexGrid(LegacyVertexGrid):
             # z_l1, z_l2, ...: per-layer cell center elevation, always written.
             # Split per layer because face-indexed variables have no layer
             # dimension to reference a combined z(layer, nmesh_face) (CF-1.13 5.2).
-            _z = self._coords["z"].values
+            _z = self._coords["z"].data
             for k in range(self.nlay):
                 _varname = f"z_l{k + 1}"
                 ds = ds.assign({_varname: (["nmesh_face"], _z[k])})
@@ -1313,11 +1316,14 @@ class VertexGrid(LegacyVertexGrid):
         x_bnds[mask] = FILL_FLOAT64
         y_bnds[mask] = FILL_FLOAT64
 
+        # As for StructuredGrid, not from xcellcenters/ycellcenters.
+        face_x, face_y = self.get_coords([c[1] for c in self.cell2d], [c[2] for c in self.cell2d])
+
         return {
             "node_x": node_x,
             "node_y": node_y,
-            "face_x": self.xcellcenters,
-            "face_y": self.ycellcenters,
+            "face_x": face_x,
+            "face_y": face_y,
             "face_nodes": face_nodes,
             "x_bnds": x_bnds,
             "y_bnds": y_bnds,

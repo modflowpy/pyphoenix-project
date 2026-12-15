@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from flopy4._imports import isinstance_of
+from flopy4.mf6._types import reshape
 
 if TYPE_CHECKING:
     from flopy4.mf6.gwf.dis import Dis
@@ -23,10 +24,8 @@ class DisMethods:
         if nlay is None or nrow is None or ncol is None:
             raise ValueError("to_grid() needs nlay, nrow and ncol")
         top = np.asarray(self.top).reshape(nrow, ncol)
-        botm = np.asarray(self.botm).reshape(nlay, nrow, ncol)
-        idomain = (
-            np.asarray(self.idomain).reshape(nlay, nrow, ncol) if self.idomain is not None else None
-        )
+        botm = reshape(self.botm, (nlay, nrow, ncol))
+        idomain = reshape(self.idomain, (nlay, nrow, ncol)) if self.idomain is not None else None
         return StructuredGrid(
             length_units=self.length_units,
             xoff=self.xorigin,

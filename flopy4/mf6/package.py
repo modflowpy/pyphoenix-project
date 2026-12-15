@@ -1250,12 +1250,13 @@ class Package(Component, ABC):
         top, botm = getattr(dis, "top", None), getattr(dis, "botm", None)
         shape = tuple(da.sizes[d] for d in cells)
         if cells[0] == "layer" and top is not None and botm is not None:
-            if np.size(botm) == np.prod(shape):
-                da = da.assign_coords(z_coords(top, np.reshape(botm, shape), cells))
+            size = np.prod(np.shape(botm))  # not np.size, which computes a dask array
+            if size == np.prod(shape):
+                da = da.assign_coords(z_coords(top, reshape(botm, shape), cells))
             elif da.name == "top" and dis is self and shape[0] == 1:
                 # top is the top layer's cells' tops, so it's on layer 0
-                full = (np.size(botm) // np.prod(shape[1:]), *shape[1:])
-                zc = z_coords(top, np.reshape(botm, full), cells)
+                full = (size // np.prod(shape[1:]), *shape[1:])
+                zc = z_coords(top, reshape(botm, full), cells)
                 da = da.assign_coords({k: (d, v[:1], a) for k, (d, v, a) in zc.items()})
         if "col" not in da.dims:
             return da

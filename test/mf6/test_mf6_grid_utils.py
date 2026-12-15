@@ -1,11 +1,15 @@
 import tracemalloc
 
+import dask
 import dask.array as dsa
 import numpy as np
 import pytest
+import xarray as xr
 
-from flopy4.mf6.gwf import Gwf
+from flopy4.mf6.enums import NetCDFFormat
+from flopy4.mf6.gwf import Gwf, Npf
 from flopy4.mf6.utils.grid import StructuredGrid, VertexGrid, get_nn
+from flopy4.mf6.utils.time import Time
 
 
 @pytest.mark.parametrize(
@@ -112,6 +116,20 @@ def test_elevations_shared(make):
             assert np.shares_memory(arr[name].values, z)
 
 
+def _lazy_dis(make, *, wrapped):
+    """A model's discretization with a lazy botm and idomain, plain dask
+    arrays or (as when it's made from a grid) DataArrays, and the same one
+    in memory."""
+    grid = make(lazy=False)
+    dims = {"nper": 1, **grid.dims}
+    dis, expected = (Gwf(name="m", dis=grid, dims=dims).dis for _ in range(2))
+    for name in ("botm", "idomain"):
+        value = getattr(grid, name)
+        data = dsa.from_array(value.values, chunks=(1, *value.shape[1:]))
+        setattr(dis, name, value.copy(data=data) if wrapped else data)
+    return dis, expected
+
+
 @GRIDS
 def test_from_grid_to_dataarray(make):
     """A discretization made from a grid gives its arrays back."""
@@ -120,6 +138,77 @@ def test_from_grid_to_dataarray(make):
     for name in ("top", "botm", "idomain"):
         expected = np.asarray(getattr(grid, name))
         np.testing.assert_array_equal(np.squeeze(dis.to_dataarray(name)), expected)
+
+
+@pytest.fixture
+def no_compute():
+    """Computing a dask array is an error."""
+
+    def get(*args, **kwargs):
+        raise AssertionError("computed a lazy array")
+
+    with dask.config.set(scheduler=get):
+        yield
+
+
+FORMATS = pytest.mark.parametrize(
+    "make, netcdf_format",
+    [
+        (_structured, NetCDFFormat.STRUCTURED),
+        (_structured, NetCDFFormat.LAYERED_MESH),
+        (_vertex, NetCDFFormat.LAYERED_MESH),
+    ],
+)
+WRAPPED = pytest.mark.parametrize("wrapped", [False, True], ids=["dask", "dataarray"])
+
+
+@GRIDS
+@WRAPPED
+def test_lazy_to_grid(make, wrapped, no_compute):
+    """A discretization's grid keeps its lazy arrays, and so does a
+    discretization made from that grid."""
+    dis, expected = _lazy_dis(make, wrapped=wrapped)
+    grid = dis.to_grid()
+    again = type(dis).from_grid(grid)
+    for name in ("botm", "idomain"):
+        data = xr.DataArray(getattr(grid, name)).data
+        assert isinstance(data, dsa.Array)
+        assert isinstance(xr.DataArray(getattr(again, name)).data, dsa.Array)
+        with dask.config.set(scheduler="synchronous"):
+            np.testing.assert_array_equal(data, getattr(expected.to_grid(), name))
+
+
+@FORMATS
+def test_lazy_grid_to_xarray(make, netcdf_format, no_compute):
+    """A grid's dataset has lazy elevations if its botm is lazy, the same
+    as in memory."""
+    time = Time(perlen=[1.0], nstp=[1], tsmult=[1.0])
+    dis, expected = _lazy_dis(make, wrapped=False)
+    ds, expected = (d.to_grid().to_xarray(time, netcdf_format) for d in (dis, expected))
+    names = [n for n in ds if n == "z" or n.startswith("z_l")]
+    assert names
+    for name in names:
+        assert isinstance(ds[name].data, dsa.Array)
+    with dask.config.set(scheduler="synchronous"):
+        assert ds.identical(expected)
+
+
+@GRIDS
+@WRAPPED
+def test_lazy_package_to_xarray(make, wrapped, no_compute):
+    """Arrays on a discretization with a lazy botm get lazy elevations."""
+    dis, expected = _lazy_dis(make, wrapped=wrapped)
+    k = Npf(parent=dis._parent, dims={"nper": 1, **dis.to_grid().dims}, k=1.0).to_dataarray("k")
+    for arr, name in (
+        (k, None),
+        (dis.to_dataarray("top"), "top"),
+        (dis.to_dataarray("botm"), "botm"),
+    ):
+        for z in ("z", "z_top", "z_bot"):
+            assert isinstance(arr[z].data, dsa.Array)
+        if name:
+            with dask.config.set(scheduler="synchronous"):
+                assert arr.identical(expected.to_dataarray(name))
 
 
 def test_lazy_grid_memory():
