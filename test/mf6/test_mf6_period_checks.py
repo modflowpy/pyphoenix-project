@@ -61,6 +61,14 @@ CASES = {
         ),
         "period 2: cond cleared earlier",
     ),
+    "no value, one given as one value": (
+        dict(stage={0: 1.0}, cond={0: TWO}, rbot={0: 0.0}),
+        "period 0: cond has no value in some of the cells stage sets",
+    ),
+    "filled forward, one given as one value": (
+        dict(stage={0: TWO, 1: 1.0}, cond={0: TWO}, rbot={0: 0.0, 1: 0.0}),
+        "period 1: stage sets other cells than cond was last given with",
+    ),
 }
 
 
@@ -68,7 +76,7 @@ def _convert(fields, make):
     def convert(v):
         if isinstance(v, dict):
             return {k: convert(a) for k, a in v.items()}
-        return None if v is None else make(v)
+        return make(v) if isinstance(v, np.ndarray) else v
 
     return {name: convert(v) for name, v in fields.items()}
 
@@ -111,6 +119,16 @@ def test_values_in_inactive_cells_do_not_matter(tmp_path, source, idomain, lazy)
     riv.write()
     loaded = Rivg.load(tmp_path / "m.rivg", dims={"nodes": 4})
     np.testing.assert_array_equal(loaded.cond[0], TWO)
+
+
+def test_one_value_is_in_every_active_cell(tmp_path):
+    """A period given as one value matches arrays with a value in each of the
+    model's active cells, and any array given before it in the block."""
+    _rivg(tmp_path, stage={0: TWO}, cond={0: 1.0}, rbot={0: 0.0}).write()
+    _rivg(tmp_path, stage={0: 1.0, 1: ALL}, cond={0: 1.0}, rbot={0: 0.0}).write()
+    riv = _rivg(tmp_path, stage={0: 1.0, 1: TWO}, cond={0: TWO}, rbot={0: 0.0})
+    riv.parent.dis.idomain = np.array([[[1, 1, 0, 0]]])
+    riv.write()
 
 
 def test_one_array_is_not_read_to_check(source):

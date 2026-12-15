@@ -128,8 +128,7 @@ def check_grid_periods(
     before a later block with active cells.
 
     Each dask array is read once, a few chunks at a time, and a block's active
-    cells are held in memory. Blocks with an array given as one value aren't
-    checked.
+    cells are held in memory. An array given as one value has it in every cell.
 
     ``domain`` (flat, by user node) marks the model's active cells: values
     elsewhere don't matter, as MF6 ignores them.
@@ -151,8 +150,6 @@ def check_grid_periods(
             )
         cleared = (cleared - stress_given) | nones
         given = {n: a != FILL_DNODATA for n, a in block.items() if a is not None}
-        if not all(isinstance(h, np.ndarray) or _is_dask(h) for h in given.values()):
-            continue
         first = active = None
         for name, has in given.items():
             has = np.asarray(has)
