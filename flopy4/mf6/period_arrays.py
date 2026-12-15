@@ -35,6 +35,11 @@ it gives nothing else). A link not ended carries forward, as no block does,
 and is written again in any block written for another array.
 A ``None`` anywhere else in a layer-array package is an error
 (``check_series_link_ends``).
+
+Dask arrays in a grid package are checked when it's written, not when it's
+made, before any of its files are. The check reads each array once, and the
+write reads it again, so an array that's slow to compute is best saved to disk
+first. A package given one stress array and no aux has nothing to check.
 """
 
 import warnings
