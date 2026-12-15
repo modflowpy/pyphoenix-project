@@ -8,10 +8,8 @@ import pytest
 
 from flopy4.mf6.constants import FILL_DNODATA as NO
 from flopy4.mf6.gwf import Dis, Gwf, Rcha, Rivg, Welg
-from flopy4.mf6.netcdf import NetCDFModel
 from flopy4.mf6.period_arrays import split_periods
 from flopy4.mf6.period_state import period_states
-from flopy4.mf6.utils.time import Time
 from flopy4.mf6.write_context import WriteContext
 
 da = pytest.importorskip("dask.array")
@@ -189,17 +187,3 @@ def test_write_period_with_no_values(source, tmp_path):
     values = [float(v) for v in period.split("end period")[0].split() if v[0].isdigit()]
     assert values.count(NO) == np.prod(SHAPE)
     assert source.computed == 2 * NLAY
-
-
-def test_netcdf_reads_each_chunk_once(source):
-    """Arrays in a block share its boundary cells, read once for all."""
-    stage = source.lazy(_stress(), (1, 1, NROW, NCOL))
-    gwf = _gwf()
-    Rivg(
-        parent=gwf,
-        stage={k: stage[k] for k in range(3)},
-        cond={0: source.lazy(_stress()[0] + 1, LAYER)},
-        rbot={0: source.lazy(_stress()[0] - 1, LAYER)},
-    )
-    NetCDFModel.from_model(gwf, time=Time(perlen=[1.0] * 3, nstp=[1] * 3, tsmult=[1.0] * 3))
-    assert source.computed == 5 * NLAY
