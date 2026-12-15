@@ -110,6 +110,7 @@ def check_grid_periods(
     stress: Mapping[str, Mapping[int, Any]],
     aux: Optional[Mapping[int, Mapping[str, Any]]],
     lazy: bool = False,
+    domain: Optional[np.ndarray] = None,
 ) -> None:
     """Check a grid package's periods read as MF6's grid-array loader reads them.
 
@@ -124,6 +125,9 @@ def check_grid_periods(
     Blocks with dask arrays are checked only if ``lazy``, which reads each
     array once, a few chunks at a time, and holds a block's active cells in
     memory. Blocks with an array given as one value aren't checked.
+
+    ``domain`` (flat, by user node) marks the model's active cells: values
+    elsewhere don't matter, as MF6 ignores them.
     """
     last: dict[str, np.ndarray] = {}  # active cells each array was last given with
     cleared: set[str] = set()  # stress fields cleared and not given since
@@ -146,7 +150,10 @@ def check_grid_periods(
             continue
         first = active = None
         for name, has in given.items():
-            given[name] = has = np.asarray(has)
+            has = np.asarray(has)
+            if domain is not None:
+                has = has & domain
+            given[name] = has
             if has.any():
                 first, active = name, has
                 break

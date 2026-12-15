@@ -793,7 +793,7 @@ class Package(Component, ABC):
             return  # nothing to compare
         blocks: list[dict[Any, Any]] = [*stress.values(), *aux.values()]
         if any(_is_dask(a) for block in blocks for a in block.values()):
-            check_grid_periods(stress, aux, lazy=True)
+            check_grid_periods(stress, aux, lazy=True, domain=self._active_cells())
 
     def _check_tas_refs(self) -> None:
         """Raise if a time-array series reference names a series none of

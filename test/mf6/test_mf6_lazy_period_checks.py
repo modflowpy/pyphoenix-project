@@ -100,6 +100,17 @@ def test_write_reads_each_chunk_once_to_check(tmp_path, source):
     assert source.computed == 6 * 2
 
 
+@pytest.mark.parametrize("idomain", [np.array([[[1, 1, 0, 0]]]), np.array([[[1, 1, 0, -1]]])])
+def test_values_in_inactive_cells_do_not_matter(tmp_path, source, idomain):
+    """MF6 keeps values at the model's active cells only, so an array needs
+    none in the others."""
+    fields = dict(stage={0: ALL, 1: TWO}, cond={0: TWO}, rbot={0: ALL})
+    riv = _rivg(tmp_path, **_convert(fields, source.lazy))
+    riv.parent.dis.idomain = idomain
+    riv.write()
+    assert (tmp_path / "m.rivg").exists()
+
+
 def test_one_array_is_not_read_to_check(source):
     """A package's only array has none to be checked against."""
     wel = Welg(q={0: source.lazy(TWO), 1: source.lazy(ALL)})
