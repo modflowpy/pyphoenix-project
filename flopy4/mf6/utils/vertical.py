@@ -14,6 +14,8 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
+from flopy4.mf6._types import _is_dask
+
 
 def z_coords(top, botm, dims) -> dict[str, Any]:
     """Each cell's elevations from a discretization's ``top`` and
@@ -23,9 +25,11 @@ def z_coords(top, botm, dims) -> dict[str, Any]:
     ``top`` by a layer's cells, or is a scalar. A layer's top is the bottom
     of the layer above, and the first's is ``top``. Each has a
     ``long_name``, so an array's repr says they're its cells' elevations,
-    not its values."""
-    z_bot = np.asarray(botm, dtype=np.float64)
-    top = np.asarray(top, dtype=np.float64)
+    not its values. They're lazy if ``botm`` is a dask array."""
+    z_bot, top = (
+        a.astype(np.float64) if _is_dask(a) else np.asarray(a, dtype=np.float64)
+        for a in (botm, top)
+    )
     shape = z_bot.shape[1:]
     top = top.reshape(shape) if top.size == np.prod(shape) else np.broadcast_to(top, shape)
     z_top = np.concatenate([top[None], z_bot[:-1]])
