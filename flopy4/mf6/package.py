@@ -1298,6 +1298,17 @@ class Package(Component, ABC):
                 and item_list_type(a.type) is None
             }
             if data_vars:
+                for a in fields if _block == "griddata" else ():
+                    da = data_vars.get(a.name)
+                    if (
+                        a.metadata.get("shape") == ("ncpl",)
+                        and da is not None
+                        and "layer" in da.dims
+                    ):
+                        # One layer's cells (DIS's top): the layer dim and the
+                        # elevations are the other arrays'.
+                        da = da.isel(layer=0).drop_vars(("z", "z_top", "z_bot"), errors="ignore")
+                        data_vars[a.name] = da
                 return xr.Dataset(data_vars)
         spd = period_lists.period_list_field(type(self))
         if spd is not None and self.__dict__.get(spd.name) is not None:
