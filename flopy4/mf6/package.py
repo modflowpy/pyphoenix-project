@@ -15,7 +15,7 @@ from modflow_devtools.dfns.schema import split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
-from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, _is_dask
+from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, _is_dask, reshape
 from flopy4.mf6.component import Component
 from flopy4.mf6.constants import GRID_DIMS, MF6
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
@@ -1211,13 +1211,13 @@ class Package(Component, ABC):
             _ncpl = _d["nodes"] // _nlay
         lead: tuple[int, ...] = () if nper is None else (nper,)
         if _nrow is not None and _ncol is not None:
-            arr = arr.reshape(*lead, _nlay, _nrow, _ncol)
+            arr = reshape(arr, (*lead, _nlay, _nrow, _ncol))
             width = 3
         elif _ncpl is not None:
-            arr = arr.reshape(*lead, _nlay, _ncpl)
+            arr = reshape(arr, (*lead, _nlay, _ncpl))
             width = 2
         else:
-            arr = arr.reshape(*lead, -1)
+            arr = reshape(arr, (*lead, -1))
             width = 1
         dims = tuple(d for _, d in GRID_DIMS[width])
         if nper is not None:

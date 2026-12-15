@@ -112,6 +112,16 @@ def test_elevations_shared(make):
             assert np.shares_memory(arr[name].values, z)
 
 
+@GRIDS
+def test_from_grid_to_dataarray(make):
+    """A discretization made from a grid gives its arrays back."""
+    grid = make(lazy=False)
+    dis = Gwf(name="m", dis=grid, dims={"nper": 1, **grid.dims}).dis
+    for name in ("top", "botm", "idomain"):
+        expected = np.asarray(getattr(grid, name))
+        np.testing.assert_array_equal(np.squeeze(dis.to_dataarray(name)), expected)
+
+
 def test_lazy_grid_memory():
     """Memory to build a model on a grid with a lazy botm doesn't grow with
     the number of layers."""
