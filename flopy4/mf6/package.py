@@ -485,13 +485,7 @@ class Package(Component, ABC):
                     a = a.ravel()
                 if integer and isinstance(a, np.ndarray):
                     a = a.astype(np.int64)
-                # (not computing a dask array to check)
-                if (
-                    grid
-                    and not f.metadata.get("fk")
-                    and isinstance(a, np.ndarray)
-                    and is_cleared(a)
-                ):
+                if grid and not f.metadata.get("fk") and is_cleared(a):
                     return None
                 return a
 
@@ -1063,6 +1057,7 @@ class Package(Component, ABC):
         default) hold in each period, as MF6 holds them (see
         `flopy4.mf6.period_state`): ``{tag: (nper, ...)}``, a field's tag its
         name, and an aux field's ``aux:<name>`` for each auxiliary name.
+        Fields given as dask arrays give dask arrays.
         ``nper`` defaults as in `period_array`. Raises if a field asked for,
         or given, can't be sized."""
         fields = self._period_array_fields()
@@ -1108,7 +1103,7 @@ class Package(Component, ABC):
         package, an array a block doesn't give is held at that block's
         boundary cells, and an empty block clears every array. Without it,
         periods the field doesn't give are filled with ``FILL_DNODATA``
-        (floats) or ``FILL_INT64`` (integers).
+        (floats) or ``FILL_INT64`` (integers). Stays lazy if dask-backed.
 
         Dynamically named arrays (aux) give ``{name: (nper, ...)}``. ``nper``
         defaults to the simulation's, else to one past the last period any of

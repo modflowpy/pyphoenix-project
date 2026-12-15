@@ -16,8 +16,9 @@ How a period fills forward depends on the package:
   period block does, so each stress field given in that period must be
   ``None``, and given again before any later period with active cells. An
   array that's entirely ``FILL_DNODATA`` means the same, and is stored as
-  ``None``. (The DFNs say stress arrays are required in each period block
-  and only aux fills forward; flopy4 follows the loader for now.)
+  ``None``, unless it's a dask array, which isn't computed to check. (The
+  DFNs say stress arrays are required in each period block and only aux
+  fills forward; flopy4 follows the loader for now.)
 
 In layer-array packages a period's value can instead be a time-array
 series, by name (`TimeArraySeriesRef`), whose arrays MF6 interpolates in
@@ -38,12 +39,13 @@ A ``None`` anywhere else in a layer-array package is an error
 
 import warnings
 from collections.abc import Mapping
+from itertools import accumulate, pairwise, product
 from typing import Any, Optional
 
 import attrs
 import numpy as np
 
-from flopy4.mf6._types import TimeArraySeriesRef
+from flopy4.mf6._types import TimeArraySeriesRef, _is_dask
 from flopy4.mf6.constants import FILL_DNODATA, FILL_INT64
 
 
@@ -64,8 +66,11 @@ def all_nodata(arr: Any) -> bool:
 
 def is_cleared(value: Any) -> bool:
     """Whether a grid package's period array means no stress in any cell:
-    ``None``, or a float array entirely ``FILL_DNODATA``."""
-    return value is None or (hasattr(value, "shape") and not _is_int(value) and all_nodata(value))
+    ``None``, or a float array entirely ``FILL_DNODATA``. A dask array isn't
+    computed to check; MF6 reads one with no values as no stress too."""
+    return value is None or (
+        hasattr(value, "shape") and not _is_dask(value) and not _is_int(value) and all_nodata(value)
+    )
 
 
 def _as_array(value: Any) -> Any:
@@ -184,6 +189,24 @@ def check_series_link_ends(name: str, periods: Mapping[int, Any]) -> None:
             linked = isinstance(values[kper], TimeArraySeriesRef)
 
 
+def _given_periods(value: Any) -> np.ndarray:
+    """Which periods of a dense ``(nper, ...)`` float array have a value.
+
+    A dask array is read a chunk of cells at a time, for the periods with no
+    value found yet.
+    """
+    given = np.zeros(value.shape[0], dtype=bool)
+    chunks = value.chunks if _is_dask(value) else [(n,) for n in value.shape]
+    bounds = [[slice(*b) for b in pairwise(accumulate(c, initial=0))] for c in chunks[1:]]
+    for cells in product(*bounds):
+        left = np.flatnonzero(~given)
+        if not left.size:
+            break
+        has = value[(left, *cells)] != FILL_DNODATA
+        given[left] = np.asarray(has.any(axis=tuple(range(1, has.ndim))))
+    return given
+
+
 def split_periods(value: Any) -> dict[int, Any]:
     """Split a dense ``(nper, ...)`` array into ``{kper: array}``.
 
@@ -195,12 +218,13 @@ def split_periods(value: Any) -> dict[int, Any]:
     value = value if hasattr(value, "shape") else np.asarray(value)
     if value.ndim < 2:
         raise ValueError(f"dense period array needs a leading nper axis, got shape {value.shape}")
-    keep_all = _is_int(value)
-    return {
-        kper: value[kper]
-        for kper in range(value.shape[0])
-        if keep_all or not all_nodata(value[kper])
-    }
+    if _is_int(value):
+        given = np.ones(value.shape[0], dtype=bool)
+    elif _is_dask(value):
+        given = _given_periods(value)
+    else:
+        given = np.array([not all_nodata(v) for v in value], dtype=bool)
+    return {int(kper): value[kper] for kper in np.flatnonzero(given)}
 
 
 def to_period_dict(value: Any) -> Optional[dict[int, Any]]:
@@ -242,13 +266,27 @@ def _fill_value(arr: Any) -> Any:
     return FILL_INT64 if _is_int(arr) else FILL_DNODATA
 
 
+def stack_periods(rows: list[Any], shape: tuple[int, ...], dtype: Any) -> Any:
+    """Stack each period's values, an array or one value, into a
+    ``(nper, *shape)`` array: a dask array if any of them is one."""
+    if any(_is_dask(row) for row in rows):
+        import dask.array as da
+
+        return da.stack([da.broadcast_to(da.asarray(r), shape).astype(dtype) for r in rows])
+    out = np.empty((len(rows), *shape), dtype=dtype)
+    for kper, row in enumerate(rows):
+        out[kper] = row
+    return out
+
+
 def dense(
     periods: Mapping[int, Any],
     nper: int,
     fill_forward: bool = True,
     shape: Optional[tuple[int, ...]] = None,
-) -> np.ndarray:
-    """Stack ``{kper: array}`` into a dense ``(nper, ...)`` array.
+) -> Any:
+    """Stack ``{kper: array}`` into a dense ``(nper, ...)`` array, a dask
+    array if any period is one.
 
     A 0-d array (a period given as one value, a CONSTANT) fills its periods.
     Each period's shape is that of the periods given in full, else
@@ -280,12 +318,12 @@ def dense(
             "attach the package to a model, or pass its dims"
         )
     fill = _fill_value(first)
-    out = np.full((nper, *shape), fill, dtype=first.dtype)
+    rows: list[Any] = [fill] * nper
     starts = sorted(periods)
     for i, kper in enumerate(starts):
         if kper >= nper:
             break
-        stop = (starts[i + 1] if i + 1 < len(starts) else nper) if fill_forward else kper + 1
-        if periods.get(kper) is not None:
-            out[kper:stop] = np.asarray(periods[kper])
-    return out
+        stop = min([*starts[i + 1 : i + 2], nper]) if fill_forward else kper + 1
+        if periods[kper] is not None:
+            rows[kper:stop] = [periods[kper]] * (stop - kper)
+    return stack_periods(rows, shape, first.dtype)

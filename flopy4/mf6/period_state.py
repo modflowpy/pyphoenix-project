@@ -24,6 +24,10 @@ How a period block changes the values depends on how MF6 reads the package
   block has written holds 0, as MF6 allocates the arrays.
 
 An array never given holds ``FILL_DNODATA``.
+
+Period blocks with dask arrays give dask arrays. A grid array a block
+doesn't give is read a period at a time, since its values' positions depend on
+every cell; any other array is read by its own chunks.
 """
 
 import warnings
@@ -33,9 +37,9 @@ from typing import Any, Literal, Optional
 import attrs
 import numpy as np
 
-from flopy4.mf6._types import TimeArraySeriesRef
+from flopy4.mf6._types import TimeArraySeriesRef, _is_dask
 from flopy4.mf6.constants import FILL_DNODATA
-from flopy4.mf6.period_arrays import is_grid_package
+from flopy4.mf6.period_arrays import is_grid_package, stack_periods
 
 Mode = Literal["layer", "grid"]
 
@@ -97,6 +101,58 @@ def _grid_states(
     return out
 
 
+def _lazy_grid_states(
+    blocks: Mapping[int, Mapping[str, Any]],
+    shapes: Mapping[str, tuple[int, ...]],
+    nper: int,
+    active: Optional[np.ndarray],
+) -> dict[str, Any]:
+    """`_grid_states` for blocks with dask arrays, computing none of them."""
+    import dask.array as da
+
+    shape = next(iter(shapes.values()))
+    act = da.from_array(_active(active, int(np.prod(shape))).reshape(shape))
+
+    def store(cells, values, stored):
+        """The values stored by position, once a block gives `values`."""
+        out = np.array(np.broadcast_to(stored, cells.shape))
+        out.flat[: cells.sum()] = values[cells]
+        return out
+
+    def place(cells, stored):
+        """The values stored by position, at a block's boundary cells."""
+        out = np.full(cells.shape, FILL_DNODATA)
+        out[cells] = stored.flat[: cells.sum()]
+        return out
+
+    def whole(func, cells, *arrays):
+        arrays = [a.rechunk(-1) if _is_dask(a) else a for a in arrays]
+        return cells.rechunk(-1).map_blocks(func, *arrays, dtype=float)
+
+    rows: dict[str, list[Any]] = {t: [FILL_DNODATA] * nper for t in shapes}
+    stored: dict[str, Any] = {}
+    held: dict[str, Any] = {}  # each array's values at the boundary cells
+    for kper in range(nper):
+        if (blk := blocks.get(kper)) is not None:
+            cells = None
+            held = {}
+            for tag, v in blk.items():  # in the order written
+                if v is None:
+                    continue
+                if isinstance(v, TimeArraySeriesRef):
+                    raise NotImplementedError(f"{tag}: time-array series grid arrays")
+                a = da.broadcast_to(da.asarray(v, dtype=float), shape)
+                if cells is None:
+                    cells = (a != FILL_DNODATA) & act
+                stored[tag] = whole(store, cells, a, stored.get(tag, 0.0))
+                held[tag] = da.where(cells, a, FILL_DNODATA)
+            if cells is not None:
+                held |= {t: whole(place, cells, s) for t, s in stored.items() if t not in held}
+        for tag, a in held.items():
+            rows[tag][kper] = a
+    return {t: stack_periods(r, shapes[t], float) for t, r in rows.items()}
+
+
 def _layer_states(
     blocks: Mapping[int, Mapping[str, Any]],
     shapes: Mapping[str, tuple[int, ...]],
@@ -105,18 +161,17 @@ def _layer_states(
 ) -> dict[str, np.ndarray]:
     """Layer arrays' values in each period: each array holds what it was
     last given."""
-    out = {
-        t: np.zeros((nper, *s), dtype=np.int64) if t == index else np.full((nper, *s), FILL_DNODATA)
-        for t, s in shapes.items()
-    }
+    rows: dict[str, list[Any]] = {t: [0 if t == index else FILL_DNODATA] * nper for t in shapes}
     held: dict[str, Any] = {}
     for kper in range(nper):
         for tag, v in (blocks.get(kper) or {}).items():
             # a series-linked array holds no values
             held[tag] = None if isinstance(v, TimeArraySeriesRef) else v
         for tag, v in held.items():
-            out[tag][kper] = FILL_DNODATA if v is None else np.broadcast_to(v, shapes[tag])
-    return out
+            rows[tag][kper] = FILL_DNODATA if v is None else v
+    return {
+        t: stack_periods(r, shapes[t], np.int64 if t == index else float) for t, r in rows.items()
+    }
 
 
 def period_states(
@@ -142,5 +197,7 @@ def period_states(
     if unknown := {t for b in blocks.values() for t in b} - set(shapes):
         raise ValueError(f"no shape for {sorted(unknown)}")
     if mode == "grid":
+        if any(_is_dask(v) for b in blocks.values() for v in b.values()):
+            return _lazy_grid_states(blocks, shapes, nper, active)
         return _grid_states(blocks, shapes, nper, active)
     return _layer_states(blocks, shapes, nper, index)

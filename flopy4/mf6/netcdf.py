@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from flopy4.mf6._types import _is_dask
 from flopy4.mf6.constants import FILL_DNODATA, FILL_FLOAT64, FILL_INT64
 from flopy4.mf6.enums import NetCDFFormat
 from flopy4.mf6.model import Model
@@ -99,7 +100,7 @@ def _input_packages(model: Model):
 
 def _package_states(package: Package, nper: int) -> "dict | None":
     """The values a package's exported period arrays hold in each period
-    (see `Package.period_states`), or None if it has none."""
+    (see `Package.period_states`), as numpy arrays, or None if it has none."""
     names = [
         f.name
         for f in attrs.fields(type(package))
@@ -108,7 +109,14 @@ def _package_states(package: Package, nper: int) -> "dict | None":
         and f.metadata.get("block") == "period"
         and f.metadata.get("reader") != "readarray"
     ]
-    return package.period_states(names, nper) if names else None
+    if not names:
+        return None
+    states = package.period_states(names, nper)
+    if any(_is_dask(a) for a in states.values()):
+        import dask
+
+        (states,) = dask.compute(states)  # together, to read each chunk once
+    return states
 
 
 def _tdis_start_text(model: Model, time: "Time") -> str | None:
