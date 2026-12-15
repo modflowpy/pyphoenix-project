@@ -213,14 +213,10 @@ def check_series_link_ends(name: str, periods: Mapping[int, Any]) -> None:
 
 
 def _given_periods(value: Any) -> np.ndarray:
-    """Which periods of a dense ``(nper, ...)`` float array have a value.
-
-    A dask array is read a chunk of cells at a time, for the periods with no
-    value found yet.
-    """
+    """Which periods of a dense ``(nper, ...)`` dask array have a value. Reads
+    a chunk of cells at a time, for the periods with no value found yet."""
     given = np.zeros(value.shape[0], dtype=bool)
-    chunks = value.chunks if _is_dask(value) else [(n,) for n in value.shape]
-    bounds = [[slice(*b) for b in pairwise(accumulate(c, initial=0))] for c in chunks[1:]]
+    bounds = [[slice(*b) for b in pairwise(accumulate(c, initial=0))] for c in value.chunks[1:]]
     for cells in product(*bounds):
         left = np.flatnonzero(~given)
         if not left.size:
