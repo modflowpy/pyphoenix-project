@@ -107,7 +107,9 @@ def split_tas(periods: Mapping[int, Any]) -> tuple[dict[int, Any], dict[int, Any
 
 
 def check_grid_periods(
-    stress: Mapping[str, Mapping[int, Any]], aux: Optional[Mapping[int, Mapping[str, Any]]]
+    stress: Mapping[str, Mapping[int, Any]],
+    aux: Optional[Mapping[int, Mapping[str, Any]]],
+    lazy: bool = False,
 ) -> None:
     """Check a grid package's periods read as MF6's grid-array loader reads them.
 
@@ -117,8 +119,11 @@ def check_grid_periods(
     active cell, and an array filled forward from an earlier block needs the same
     active cells it was last given with. A clear (None) must clear every
     stress field given in its block, and a cleared field must be given again
-    before a later block with active cells. Blocks with dask arrays aren't
-    checked.
+    before a later block with active cells.
+
+    Blocks with dask arrays are checked only if ``lazy``, which reads each
+    array once, a few chunks at a time, and holds a block's active cells in
+    memory. Blocks with an array given as one value aren't checked.
     """
     last: dict[str, np.ndarray] = {}  # active cells each array was last given with
     cleared: set[str] = set()  # stress fields cleared and not given since
@@ -137,10 +142,16 @@ def check_grid_periods(
             )
         cleared = (cleared - stress_given) | nones
         given = {n: a != FILL_DNODATA for n, a in block.items() if a is not None}
-        if not all(isinstance(h, np.ndarray) for h in given.values()):
+        if not all(isinstance(h, np.ndarray) or (lazy and _is_dask(h)) for h in given.values()):
             continue
-        first, active = next(((n, h) for n, h in given.items() if h.any()), (None, None))
+        first = active = None
+        for name, has in given.items():
+            given[name] = has = np.asarray(has)
+            if has.any():
+                first, active = name, has
+                break
         if active is None:
+            cleared |= stress_given
             continue
         if cleared:
             raise ValueError(
@@ -148,8 +159,7 @@ def check_grid_periods(
                 "not given again; MF6 would fill its old values forward"
             )
         for name, has in given.items():
-            has, act = np.broadcast_arrays(has, active)
-            if not has[act].all():
+            if (~has & active).any():
                 raise ValueError(
                     f"period {kper}: {name} has no value in some of the cells "
                     f"{first} sets; MF6 would read FILL_DNODATA there"
@@ -162,7 +172,8 @@ def check_grid_periods(
                     f"last given with, so MF6 would fill {name} forward to the "
                     f"wrong cells; give {name} again in period {kper}"
                 )
-        last |= dict.fromkeys(given, active)
+        # the same cells for every array, so hold them once
+        last = dict.fromkeys([*last, *given], active)
 
 
 def check_series_link_ends(name: str, periods: Mapping[int, Any]) -> None:

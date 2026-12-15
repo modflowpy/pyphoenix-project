@@ -15,7 +15,7 @@ from modflow_devtools.dfns.schema import split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
-from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef
+from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, _is_dask
 from flopy4.mf6.component import Component
 from flopy4.mf6.constants import GRID_DIMS, MF6
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
@@ -737,6 +737,7 @@ class Package(Component, ABC):
     def write(self, format: str = MF6, context: Optional[WriteContext] = None) -> None:
         self._sync_dims()
         self._check_periods()
+        self._check_lazy_periods()
         self._check_tas_refs()
         self._check_ts_refs()
         self._check_obs_ids()
@@ -773,6 +774,26 @@ class Package(Component, ABC):
                         f"{prefix}: MF6 period {kper + 1} is past NPER ({nper}); "
                         "MF6 won't read this block"
                     )
+
+    def _check_lazy_periods(self) -> None:
+        """Check a grid package's periods given as dask arrays, which aren't
+        checked until written since it reads them (see
+        `flopy4.mf6.period_arrays.check_grid_periods`)."""
+        if not is_grid_package(type(self)):
+            return
+        stress: dict[str, dict[int, Any]] = {}
+        aux: dict[int, dict[str, Any]] = {}
+        for f in self._period_array_fields():
+            periods = self._period_dict(f) or {}
+            if f.metadata.get("fk"):
+                aux = periods
+            else:
+                stress[f.name] = periods
+        if len(stress) == 1 and not aux:
+            return  # nothing to compare
+        blocks: list[dict[Any, Any]] = [*stress.values(), *aux.values()]
+        if any(_is_dask(a) for block in blocks for a in block.values()):
+            check_grid_periods(stress, aux, lazy=True)
 
     def _check_tas_refs(self) -> None:
         """Raise if a time-array series reference names a series none of
