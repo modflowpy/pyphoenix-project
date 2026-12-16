@@ -3,7 +3,7 @@ import pytest
 import xarray as xr
 import xugrid as xu
 
-from flopy4.mf6.gwf import Chd, Dis, Disv, Gwf, Ic, Npf, Oc
+from flopy4.mf6.gwf import Chd, Dis, Disv, Gwf, Ic, Maw, Npf, Oc, Wel
 from flopy4.mf6.ims import Ims
 from flopy4.mf6.simulation import Simulation
 from flopy4.mf6.utils.cbc_reader import open_cbc
@@ -709,3 +709,49 @@ def test_open_cbc_dis_selects_by_xy(dis_model_output):
     for da in gridded:
         x, y = float(da.x[1]), float(da.y[0])
         np.testing.assert_array_equal(da.sel(x=x, y=y).values, da.isel(col=1, row=0).values)
+
+
+@pytest.mark.parametrize("output", ["dis_model_output", "disv_model_output"])
+def test_open_cbc_package_name_contains_gwf(request, output):
+    """Each package's flows are in its own cells, whatever its name."""
+    paths = request.getfixturevalue(output)
+    gwf = paths["gwf"]
+    cellid = (0, 1, 1) if output == "dis_model_output" else (0, 4)
+    Wel(parent=gwf, name="gwf_wells", stress_period_data={0: [[cellid, -1.5]]})
+    gwf.parent.write()
+    gwf.parent.run()
+
+    cbc = open_cbc(paths["cbc"], paths["grb"])
+    wel = cbc["wel_gwf_wells"].isel(time=0)
+    assert float(wel[cellid]) == -1.5
+    assert int(wel.notnull().sum()) == 1
+    chd = cbc["chd_chd-1"].isel(time=0)
+    assert int(chd.notnull().sum()) == 2
+    np.testing.assert_allclose(float(chd.sum()), 1.5, rtol=1e-6)
+
+
+@pytest.mark.parametrize("output", ["dis_model_output", "disv_model_output"])
+def test_open_cbc_advanced_package_budget(request, output):
+    """The model's budget has a MAW's flows by cell. The MAW's own budget
+    file is by well, which has no one cell, so it raises."""
+    paths = request.getfixturevalue(output)
+    gwf = paths["gwf"]
+    cell = (1, 1) if output == "dis_model_output" else (4,)
+    Maw(
+        parent=gwf,
+        budget_file="maw.cbc",
+        packagedata=[(0, 0.1, -10.0, 5.0, "THIEM", 2)],
+        connectiondata=[
+            (0, 0, (0, *cell), 10.0, 0.0, 1.0, 0.2),
+            (0, 1, (1, *cell), 0.0, -10.0, 1.0, 0.2),
+        ],
+        stress_period_data={0: [Maw.StressPeriodData(ifno=0, mawsetting=Maw.Rate(rate=-0.01))]},
+    )
+    gwf.parent.write()
+    gwf.parent.run()
+
+    maw = open_cbc(paths["cbc"], paths["grb"])["maw_maw-1"].isel(time=0)
+    assert int(maw.notnull().sum()) == 2
+    np.testing.assert_allclose(float(maw.sum()), -0.01, rtol=1e-3)
+    with pytest.raises(ValueError, match="maw.cbc is an advanced package's budget"):
+        open_cbc(paths["base"] / "maw.cbc", paths["grb"])
