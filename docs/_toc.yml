@@ -17,6 +17,8 @@ parts:
     chapters:
       - file: examples/period-data
         title: Period data
+      - file: examples/large-models
+        title: Large models
       - file: mf6-versions
         title: MF6 versions
       - file: examples/selection
