@@ -620,6 +620,47 @@ def test_filename_collision_case_insensitive(function_tmpdir):
         sim.write()
 
 
+@pytest.mark.parametrize(
+    "names, message",
+    [
+        (["n" * 17], "Wel 'n{17}' has a name longer than 16 characters"),
+        (["\u00f1" * 9], "longer than 16 characters"),  # MF6 counts bytes
+        (["a b"], "Wel 'a b' has a space in its name"),
+        (["North", "north"], "Wel 'North' and Wel 'north' have the same name"),
+    ],
+)
+def test_write_checks_package_names(function_tmpdir, names, message):
+    """Writing raises for a name MF6 can't read, before writing anything. A
+    name set after loading or attaching is checked too."""
+    wels = [_wel(filename=f"{i}.wel") for i in range(len(names))]
+    sim = _wel_sim(function_tmpdir, wels)
+    for wel, name in zip(wels, names):
+        wel.name = name
+    with pytest.raises(ValueError, match=message):
+        sim.write()
+    assert not (function_tmpdir / "mfsim.nam").exists()
+    with pytest.raises(ValueError, match=message):
+        sim["model"].write()
+
+
+@pytest.mark.parametrize("name", ["n" * 17, "a b"])
+def test_write_checks_model_names(function_tmpdir, name):
+    sim = _wel_sim(function_tmpdir, [_wel()])
+    sim["model"].name = name
+    with pytest.raises(ValueError, match=f"Gwf '{name}' has a"):
+        sim.write()
+
+
+def test_write_allows_names_mf6_reads(function_tmpdir):
+    """MF6 only needs a name without spaces or a namesake for packages a
+    model can have several of, and never reads a solution's."""
+    sim = _wel_sim(function_tmpdir, [_wel(name="w" * 16)])
+    sim["model"].dis.name = "the grid"
+    sim["model"].ic.name = "W" * 16
+    sim.solutiongroup[0].name = "a long solution name"
+    sim.write()
+
+
 def test_unresolvable_dimensions_raise_on_write(function_tmpdir):
     """A model with no grid package can't size its arrays: writing the
     simulation checks every array's shape first, and writes nothing."""
