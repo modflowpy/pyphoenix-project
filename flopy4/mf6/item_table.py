@@ -178,22 +178,26 @@ def _eq_key(row: Item) -> tuple:
 
 
 @lru_cache(maxsize=None)
-def _view_class(item_cls: type[Item]) -> type:
+def _view_class(item_cls: type[Item], lazy: bool = False) -> type:
     """The class of an `ItemTable`'s rows: an ``item_cls`` subclass whose
     fields are properties on the table's columns. It compares, copies and
-    pickles as an ``item_cls``, and calling it makes one."""
+    pickles as an ``item_cls``, and calling it makes one. A `lazy` one's
+    are on the table and row it was read in, until its own table is edited
+    (see `lazy_list.LazyTable`)."""
     ns: dict[str, Any] = {
-        "__slots__": ("_table", "_i"),
+        "__slots__": ("_table", "_i", "_read") if lazy else ("_table", "_i"),
         "__module__": item_cls.__module__,
         "__qualname__": item_cls.__qualname__,
     }
 
     def column(f: attrs.Attribute) -> property:
         def get(self):
-            table = self._table
+            table, i = self._table, self._i
+            if lazy and table.lazy:
+                table, i = self._read
             if (col := table.columns.get(f.name)) is None:
                 return _default(f)
-            return _get(f, col, self._i)
+            return _get(f, col, i)
 
         def set_(self, value):
             self._table._set(f, self._i, value)
@@ -360,6 +364,11 @@ class ItemTable(MutableSequence):
         if col.dtype != object:
             return self._n > 0
         return any(v is not None for v in col.tolist())
+
+    def with_words(self) -> Iterator["ItemTable"]:
+        """The rows, in one table or several, or none if every column is
+        known to be all numbers."""
+        yield self
 
     def to_items(self) -> list[Item]:
         """An Item per row, as `Item.from_rows` reads them."""
@@ -530,8 +539,8 @@ _SPACE = np.zeros(256, bool)
 _SPACE[[9, 10, 13, 32]] = True
 
 
-def _widths(data: bytes) -> np.ndarray:
-    """How many values each non-blank line has."""
+def line_widths(data: bytes) -> tuple[np.ndarray, np.ndarray]:
+    """How many values each non-blank line has, and where it starts."""
     b = np.frombuffer(data, np.uint8)
     space = _SPACE[b]
     start = np.empty_like(space)  # a value's first character
@@ -540,7 +549,7 @@ def _widths(data: bytes) -> np.ndarray:
     lines = np.flatnonzero(b == 10) + 1
     lines = np.concatenate(([0], lines[lines < b.size]))
     counts = np.add.reduceat(start, lines, dtype=np.int32)
-    return counts[counts > 0]
+    return counts[counts > 0], lines[counts > 0]
 
 
 def _column(f: attrs.Attribute, took: tuple, values: np.ndarray) -> np.ndarray | None:
@@ -566,7 +575,7 @@ def _column(f: attrs.Attribute, took: tuple, values: np.ndarray) -> np.ndarray |
     return None
 
 
-def _columns(
+def columns_of(
     item_cls: type[Item], first: list[str], values: np.ndarray, context: RowContext
 ) -> dict[str, np.ndarray] | None:
     """Rows' fields as columns, laid out by the first row (see
@@ -612,7 +621,7 @@ def read_rows(item_cls: type[Item], text: str, context: RowContext) -> "ItemTabl
         return _read_ragged(item_cls, text, context)
     if values.shape[1] != len(first):
         return None
-    if (columns := _columns(item_cls, first, values, context)) is None:
+    if (columns := columns_of(item_cls, first, values, context)) is None:
         return None
     for name, col in columns.items():
         # a view would keep all of `values` alive
@@ -639,7 +648,7 @@ def _read_ragged(item_cls: type[Item], text: str, context: RowContext) -> list |
         flat = np.array(text.split(), dtype=float)
     except ValueError:
         return None
-    widths = _widths(text.encode("ascii"))
+    widths, _ = line_widths(text.encode("ascii"))
     if flat.size != widths.sum():
         return None
     starts = np.concatenate(([0], np.cumsum(widths)[:-1]))
@@ -650,7 +659,7 @@ def _read_ragged(item_cls: type[Item], text: str, context: RowContext) -> list |
         if lines is None:
             lines = [line for line in text.split("\n") if line.split()]
         values = flat[starts[rows][:, None] + np.arange(w)]
-        if (columns := _columns(item_cls, lines[rows[0]].split(), values, context)) is None:
+        if (columns := columns_of(item_cls, lines[rows[0]].split(), values, context)) is None:
             return None
         for i, item in zip(rows.tolist(), ItemTable(item_cls, columns, len(rows)).to_items()):
             items[i] = item
@@ -703,6 +712,22 @@ class Rows(Sequence):
         self._parts.append(row_list)
         self._hash = None
 
+    @property
+    def file(self) -> Any:
+        """The `lazy_load.ListFile` the rows are still to be read from, or
+        None."""
+        return getattr(self._parts[0], "file", None) if len(self._parts) == 1 else None
+
+    @property
+    def lazy(self) -> bool:
+        """Whether any rows are still to be read."""
+        return any(getattr(part, "lazy", False) for part in self._parts)
+
+    @property
+    def files(self) -> list[Any]:
+        """The `lazy_load.ListFile`s the rows are known to be read from."""
+        return [file for part in self._parts for file in getattr(part, "files", ())]
+
     def hash(self) -> str:
         """The rows' `list_hash`."""
         if self._hash is None:
@@ -717,8 +742,14 @@ class Rows(Sequence):
         ncelldim: "int | dict[str, int] | None" = self._ncelldim
         if ncelldim is None:
             ncelldim = {}
+            cellids = [f.name for f in self.item_cls.fields() if is_cellid(f)]
             for part in self._parts:
-                ncelldim = {**cellid_widths(list(islice(part, 100))), **ncelldim}
+                widths = {}
+                if isinstance(part, ItemTable):  # without reading a lazy one
+                    widths = {name: w for name in cellids if (w := part._width(name))}
+                if len(widths) < len(cellids):
+                    widths = cellid_widths(list(islice(part, 100)))
+                ncelldim = {**widths, **ncelldim}
         sizes, enabled = self.layout()
         return binary_row_spec(self.item_cls, ncelldim, sizes, enabled)
 

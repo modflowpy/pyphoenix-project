@@ -933,8 +933,8 @@ class Package(Component, ABC):
             own directory. To load a file from a simulation on its own,
             give the simulation directory as the context's workspace.
         chunks :
-            Load the arrays in files of their own lazily, as dask arrays
-            (see ``LoadContext.chunks``). Overrides the context's.
+            Load the arrays in files of their own lazily, as dask arrays,
+            and the period lists (see ``LoadContext.chunks``). Overrides the context's.
         """
         from flopy4.mf6.codec.reader import load as _codec_load
         from flopy4.mf6.converter.ingress.structure import structure_component
@@ -1044,7 +1044,7 @@ class Package(Component, ABC):
             dtype = object if union else None
             rows = _spd[kper]
             if isinstance(rows, ItemTable):
-                df = pd.DataFrame(_table_dict(rows))
+                df = pd.DataFrame(_table_dict(rows[:]))  # a lazy one's, read once
             else:
                 df = pd.DataFrame([_row_dict(row, keyword=union) for row in rows], dtype=dtype)
             df.insert(0, "kper", kper)
@@ -1435,9 +1435,10 @@ def _lengths(rows: Any, name: str) -> set[int]:
     """The lengths of the array field ``name``'s values in ``rows``, those
     not empty."""
     if isinstance(rows, ItemTable):
-        col = rows.columns.get(name)
-        if col is not None and col.dtype != object:
-            return {col.shape[1]} if len(col) and col.shape[1] else set()
+        if (width := rows._width(name)) is not None:
+            return {width} if len(rows) and width else set()
+        if name not in rows.columns:
+            return set()  # every row's the default, an empty one
         rows = rows.values(name)
         return {len(v) for v in rows if v}
     return {len(v) for r in rows if (v := getattr(r, name))}
@@ -1484,13 +1485,14 @@ def _rows_ts_names(rows: Any) -> list[str]:
     if not isinstance(rows, ItemTable):
         return [name for row in rows for name in _ts_names(row)]
     names: list[str] = []
-    for f in attrs.fields(rows.item_cls):  # type: ignore[arg-type]
-        col = rows.columns.get(f.name)
-        if col is None or col.dtype != object or not f.metadata.get("time_series"):
-            continue
-        for value in col.tolist():
-            values = value if isinstance(value, tuple) else (value,)
-            names += [v.name for v in values if isinstance(v, TimeSeriesRef)]
+    for part in rows.with_words():
+        for f in attrs.fields(part.item_cls):  # type: ignore[arg-type]
+            col = part.columns.get(f.name)
+            if col is None or col.dtype != object or not f.metadata.get("time_series"):
+                continue
+            for value in col.tolist():
+                values = value if isinstance(value, tuple) else (value,)
+                names += [v.name for v in values if isinstance(v, TimeSeriesRef)]
     return names
 
 

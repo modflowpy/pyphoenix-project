@@ -221,6 +221,8 @@ The reader in `flopy4.mf6.codec.reader` uses [Lark](https://lark-parser.readthed
 
 **Lazy arrays**: `load(chunks=...)` makes griddata and period arrays in `OPEN/CLOSE` files dask arrays, whose files are read when their values are needed (see `LoadContext.chunks` and `flopy4.mf6.lazy_load`). A file must stay as it was when loaded: reading one changed since raises. Writing an unchanged array leaves its file alone, or copies it to another workspace, without reading its values. No write replaces a file that a lazy array of the simulation still reads: the values go to a new file beside it, with a warning.
 
+**Lazy lists**: `load(chunks=...)` also makes period lists of plain columns in `OPEN/CLOSE` files lazy, if binary or only numbers (see `flopy4.mf6.lazy_list`). A lazy list is an `ItemTable` that reads its rows up to 10,000 at a time. Loading reads its first row and counts the others, from a binary file's size or by a pass over a text file. Editing it reads it into memory, after which it no longer uses the file. The rules for files are the same as for arrays. A list too big for memory can be built as a `LazyTable`, from a row count and a function giving any range of rows by column.
+
 **Structuring**: `converter.ingress.structure` reconstructs a component from the parsed block mapping, using the component class's `attrs` field metadata as the specification:
 
 - Blocks map to fields by name; field metadata identifies each field's kind (scalar, keyword, array, record, list).

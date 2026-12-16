@@ -49,7 +49,7 @@ class LoadContext:
 
     chunks: Chunks | None = attrs.field(default=None, validator=_check_chunks)
     """Whether to load arrays lazily, as dask arrays, and how to chunk
-    them. Unset, every array is read as it's loaded. "auto" gives a chunk
+    them, and lists. Unset, all are read as they're loaded. "auto" gives a chunk
     per layer, split if bigger than dask's ``array.chunk-size``;
     ``{"layer": n}`` gives n layers per chunk (-1, all of them).
 
@@ -58,7 +58,13 @@ class LoadContext:
     files are read when their values are first used, each time they are,
     so must stay as they were: one changed since raises. Of a binary file
     only the chunk is read. A text file is read whole, so one holding
-    every layer is a single chunk."""
+    every layer is a single chunk.
+
+    Lazy too are period lists of plain columns (WEL's, CHD's) in a file of
+    their own, binary or of only numbers, each a `lazy_list.LazyTable`.
+    One with words (boundnames, time series' names) or comments is read as
+    it's loaded. A list's rows are read up to 10,000 at a time, whatever
+    the chunks. Editing one reads all of it into memory."""
 
     def resolve(self, path: str | PathLike) -> Path:
         """A path as written in an input file, resolved against the

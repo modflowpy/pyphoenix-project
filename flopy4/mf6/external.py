@@ -20,10 +20,11 @@ from flopy4.mf6.codec.reader.transformer.rows import array_values
 from flopy4.mf6.codec.writer.filters import array2text, data2lines
 from flopy4.mf6.item_table import Rows
 from flopy4.mf6.lazy import Slabs, same_values, source_files
+from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.write_context import ArrayFormat, WriteContext, array_hash
 
 if TYPE_CHECKING:
-    from flopy4.mf6.lazy_load import ArrayFile
+    from flopy4.mf6.lazy_load import ArrayFile, ListFile
 
 _session = threading.local()
 
@@ -31,8 +32,8 @@ _session = threading.local()
 class ExternalFileError(ValueError):
     """An array's or list's file can't be written as given, with
     `WriteContext.strict` on (see `write_external_arrays` and
-    `write_external_lists`), or has changed since an array was loaded
-    lazily from it (see `LoadContext.chunks`)."""
+    `write_external_lists`), or has changed since an array or list was
+    loaded lazily from it (see `LoadContext.chunks`)."""
 
 
 def in_write_session() -> bool:
@@ -61,11 +62,13 @@ def write_session(arrays: Iterable[Any] = ()) -> Iterator[None]:
         _session.sources = None
 
 
-def _sources(arrays: Iterable[Any]) -> "dict[Path, list[ArrayFile]]":
-    """The files `arrays` read, if lazy, by path (see `_real`)."""
-    sources: dict[Path, list[ArrayFile]] = {}
-    for array in arrays:
-        for file in source_files(array):
+def _sources(values: Iterable[Any]) -> "dict[Path, list[ArrayFile | ListFile]]":
+    """The files `values`, arrays and lists, read, if lazy, by path (see
+    `_real`)."""
+    sources: dict[Path, list[ArrayFile | ListFile]] = {}
+    for value in values:
+        listed = isinstance(value, (LazyTable, Rows))
+        for file in value.files if listed else source_files(value):
             files = sources.setdefault(_real(file.path), [])
             if file not in files:
                 files.append(file)
@@ -92,7 +95,8 @@ class _Target:
     own: Path | None = None
     # the layered array's slabs, shared by its layers' targets
     layers: Slabs | None = None
-    file: "ArrayFile | None" = None  # that it was loaded from lazily, unchanged since
+    # that it was loaded from lazily, unchanged since
+    file: "ArrayFile | ListFile | None" = None
 
     def data(self) -> Any:
         """The values to write: a layer's, from the layered array's slabs,
@@ -102,7 +106,7 @@ class _Target:
             return self.layers[self.layer]
         return cast(xr.DataArray, self.values).data
 
-    def unchanged(self, sources: "dict[Path, list[ArrayFile]]") -> bool:
+    def unchanged(self, sources: "dict[Path, list[ArrayFile | ListFile]]") -> bool:
         """Whether the values are as loaded from the file."""
         if self.hash is None:
             return False
@@ -111,14 +115,18 @@ class _Target:
                 return file == self.file or self.held_by(file)
         return self.hash == _hash(self.values)
 
-    def held_by(self, file: "ArrayFile") -> bool:
+    def held_by(self, file: "ArrayFile | ListFile") -> bool:
         """Whether `file` has the values."""
         return not isinstance(self.values, Rows) and file.holds(self.values.data)
 
-    def written_like(self, file: "ArrayFile", context: WriteContext) -> bool:
+    def written_like(self, file: "ArrayFile | ListFile", context: WriteContext) -> bool:
         """Whether writing the values `file` has would give such a file."""
         lossless = context.float_precision in (None, "lossless")
-        return file.factor is None and file.binary == self.binary and (self.binary or lossless)
+        if file.binary != self.binary or not (self.binary or lossless):
+            return False
+        if isinstance(self.values, Rows):
+            return getattr(file, "spec", None) == self.spec
+        return getattr(file, "factor", None) is None
 
 
 @attrs.frozen
@@ -126,7 +134,7 @@ class _Written:
     label: str
     values: "xr.DataArray | Rows"
     binary: bool
-    file: "ArrayFile | None" = None
+    file: "ArrayFile | ListFile | None" = None
 
 
 def _warner(context: WriteContext):
@@ -242,7 +250,9 @@ def _write_targets(
         return data
     sources = getattr(_session, "sources", None)
     if sources is None:
-        sources = _sources(t.values.data for t in targets if not isinstance(t.values, Rows))
+        sources = _sources(
+            t.values if isinstance(t.values, Rows) else t.values.data for t in targets
+        )
     warn = _warner(context)
     # the component's own directory is being written to anyway, even if
     # outside the simulation's (a standalone component's file can be)
@@ -329,9 +339,10 @@ def _write_targets(
                 first.file = kept
             else:
                 new = _unique(path, claimed, sources)
+                what = "lists" if isinstance(first.values, Rows) else "arrays"
                 warn(
                     f"{path}: {', '.join(t.label for t in group)} would be written over "
-                    f"this file, which lazily loaded arrays still read; writing to {new} "
+                    f"this file, which lazily loaded {what} still read; writing to {new} "
                     "instead"
                 )
                 claimed.add(new)
@@ -515,7 +526,11 @@ def _list_target(
     spec = None
     if fmt == "binary":
         spec = rows.binary_spec()
-        if spec is None or any(_binary_records(table, spec) is None for table in rows.arrays()):
+        # a file of the rows laid out so needs no check
+        fits = spec is not None and rows.file is not None and rows.file.spec == spec
+        if spec is None or not (
+            fits or all(_binary_records(table, spec) is not None for table in rows.arrays())
+        ):
             spec = None
             if io.format == "binary":
                 warn(f"{where}: MF6 can't read these rows from a binary file; writing them as text")
@@ -532,7 +547,8 @@ def _list_target(
         if kper is not None:
             stem += f"_p{kper + 1}"
         path = filename.parent / f"{stem}.{'bin' if binary else 'txt'}"
-    return _Target(block_name, key, None, where, _absolute(path, root), rows, binary, io.hash, spec)
+    path = _absolute(path, root)
+    return _Target(block_name, key, None, where, path, rows, binary, io.hash, spec, file=rows.file)
 
 
 def _absolute(path: Path, root: Path) -> Path:
@@ -578,6 +594,8 @@ def _disagree(group: list[_Target]) -> str | None:
 def _equal(a: "_Target | _Written", b: "_Target | _Written") -> bool:
     """Whether two arrays, or lists, hold the same values."""
     if isinstance(a.values, Rows) or isinstance(b.values, Rows):
+        if a.file is not None and a.file == b.file:
+            return True
         lists = isinstance(a.values, Rows) and isinstance(b.values, Rows)
         return lists and _hash(a.values) == _hash(b.values)
     if a.file is not None and a.file == b.file and a.values.shape == b.values.shape:
@@ -623,11 +641,32 @@ def _write_binary_file(path: Path, data: Any, key: str, layer: int | None) -> No
                 f.write(np.ascontiguousarray(layer_data, dtype=_binary_dtype(data.dtype)).data)
 
 
+@contextmanager
+def _opened(path: Path, mode: str, rows: Rows) -> Iterator[Any]:
+    """`path` open to write `rows`. For lazy ones, which may turn out to
+    read `path` only as they're written, another file that replaces it
+    when done."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not rows.lazy:
+        with path.open(mode) as f:
+            yield f
+        return
+    path = _real(path)
+    new = path.with_name(f"{path.name}.new")
+    while new.exists():
+        new = new.with_name(f"{new.name}_")
+    try:
+        with new.open(mode) as f:
+            yield f
+        os.replace(new, path)
+    finally:
+        new.unlink(missing_ok=True)
+
+
 def _write_list_file(path: Path, rows: Rows) -> None:
     """Write `rows` as MF6 reads an OPEN/CLOSE list file: a row per line,
     as in the block."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w") as f:
+    with _opened(path, "w", rows) as f:
         f.writelines(data2lines(rows, inset=""))
 
 
@@ -662,8 +701,7 @@ def _write_binary_list_file(path: Path, rows: Rows, spec: "list[tuple[str, int]]
     """Write `rows`, which fit `spec`, as MF6 reads an OPEN/CLOSE (BINARY)
     list file: each row's values back to back, with no header (see
     `read_binary_list_file`)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("wb") as f:
+    with _opened(path, "wb", rows) as f:
         for table in rows.arrays():
             records = _binary_records(table, spec)
             assert records is not None  # as `_list_target` checked
@@ -703,5 +741,10 @@ def read_binary_list_file(path: Path, spec: "list[tuple[str, int]]") -> list[lis
     dtype = _binary_list_dtype(spec)
     data = path.read_bytes()
     records = np.frombuffer(data, dtype=dtype, count=len(data) // dtype.itemsize)
-    columns = [records[name].tolist() for name in dtype.names or ()]
+    return _binary_rows(records)
+
+
+def _binary_rows(records: np.ndarray) -> list[list]:
+    """A binary list file's records (see `_binary_list_dtype`) as rows."""
+    columns = [records[name].tolist() for name in records.dtype.names or ()]
     return [[v for piece in pieces for v in piece] for pieces in zip(*columns)]

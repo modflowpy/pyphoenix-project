@@ -12,7 +12,9 @@ from attrs import Attribute, fields
 from flopy4.dimensions import DimensionResolverMixin
 from flopy4.mf6.constants import MF6
 from flopy4.mf6.external import in_write_session, write_session
+from flopy4.mf6.item import item_list_type
 from flopy4.mf6.lazy import is_lazy
+from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.legacy import Legacy, LegacyKwargs
 from flopy4.mf6.spec import Header, fields_dict
 from flopy4.mf6.write_context import WriteContext
@@ -861,8 +863,8 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
         `LoadContext`). By default, relative paths in it resolve against
         its own directory; to load a model on its own, give the
         simulation directory as the context's workspace. `chunks` loads
-        the arrays in files of their own lazily, as dask arrays (see
-        `LoadContext.chunks`, which it overrides).
+        the arrays in files of their own lazily, as dask arrays, and the
+        period lists (see `LoadContext.chunks`, which it overrides).
         """
         if chunks is not None:
             from flopy4.mf6.load_context import LoadContext
@@ -910,8 +912,8 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
                 child.write(format=format, context=context)
 
     def _simulation_arrays(self) -> Iterator[Any]:
-        """The lazy arrays of every component of the simulation (or model,
-        or whatever is at the top) this one is in."""
+        """The lazy arrays and lists of every component of the simulation
+        (or model, or whatever is at the top) this one is in."""
         top = self
         while top._parent is not None:
             top = top._parent
@@ -920,10 +922,14 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
             value = todo.pop()
             if isinstance(value, Component):
                 todo += value._children.values()
-                todo += (getattr(value, f.name) for f in fields(type(value)) if is_array(f))
+                todo += (
+                    getattr(value, f.name)
+                    for f in fields(type(value))
+                    if is_array(f) or item_list_type(f.type) is not None
+                )
             elif isinstance(value, Mapping):
                 todo += value.values()
-            elif is_lazy(value):
+            elif is_lazy(value) or isinstance(value, LazyTable):
                 yield value
 
     def to_dict(self, blocks: bool = False, strict: bool = False) -> dict[str, Any]:
