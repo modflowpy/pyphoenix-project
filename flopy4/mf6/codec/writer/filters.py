@@ -1,6 +1,7 @@
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from io import StringIO
+from itertools import islice
 from pathlib import PurePath
 from typing import Any, Literal
 
@@ -9,6 +10,7 @@ import xarray as xr
 from numpy.typing import NDArray
 
 from flopy4.mf6._types import Scalar
+from flopy4.mf6.constants import ROW_BATCH
 from flopy4.mf6.lazy import Slabs, is_lazy
 from flopy4.mf6.write_context import ArrayFormat, FloatPrecision, WriteContext
 
@@ -323,13 +325,21 @@ def list_file_record(value: Sequence) -> str:
     return f"OPEN/CLOSE {quote_if_needed(path)}{binary}"
 
 
-def data2lines(value: Sequence, inset: str = " ") -> str:
+def data2lines(value: Iterable, inset: str = " ") -> Iterator[str]:
     """
-    Pre-format list data rows to a single newline-joined string.
+    Yield list rows' text in pieces, a line per row, each ending with a
+    newline. Rows are joined many at a time, as iterating over them in a
+    Jinja template is much slower.
+    """
+    rows = iter(value)
+    while batch := list(islice(rows, ROW_BATCH)):
+        yield "".join([inset + " ".join(map(quote_if_needed, row)) + "\n" for row in batch])
 
-    Replaces per-row Jinja2 template iteration (which incurs sandbox
-    getattr overhead for every cell) with a single Python string join.
-    Functionally equivalent to the list macro's ``{% for row %}{{ record(row) }}``
-    loop but ~10x faster for large packages.
-    """
-    return "\n".join(inset + " ".join(quote_if_needed(x) for x in row) for row in value)
+
+def list_lines(value: Sequence) -> Iterator[str]:
+    """Yield a list's text in pieces: its rows, or the OPEN/CLOSE record for
+    one `write_external_lists` wrote to a file."""
+    if record := list_file_record(value):
+        yield f" {record}\n"
+    else:
+        yield from data2lines(value)

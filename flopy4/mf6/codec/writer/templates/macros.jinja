@@ -6,8 +6,6 @@
 {{ scalar(name, value) }}
 {% elif type == 'record' %}
 {{ record(value) }}
-{% elif type == 'list' %}
-{{ list(value) }}
 {% endif %}
 {% endmacro %}
 
@@ -19,12 +17,3 @@
 {% macro record(value) %}
 {{ inset ~ value|map("quote_if_needed")|join(" ") -}}
 {% endmacro %}
-
-{% macro list(value) -%}
-{% set record = value|list_file_record %}
-{% if record %}
-{{ inset ~ record -}}
-{% else %}
-{{ value|data2lines -}}
-{% endif %}
-{%- endmacro %}

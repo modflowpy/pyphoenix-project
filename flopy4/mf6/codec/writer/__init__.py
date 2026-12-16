@@ -15,8 +15,7 @@ _JINJA_ENV.filters["field_type"] = shared_filters.field_type
 _JINJA_ENV.filters["array_lines"] = writer_filters.array_lines
 _JINJA_ENV.filters["block_begin"] = writer_filters.block_begin
 _JINJA_ENV.filters["block_end"] = writer_filters.block_end
-_JINJA_ENV.filters["data2lines"] = writer_filters.data2lines
-_JINJA_ENV.filters["list_file_record"] = writer_filters.list_file_record
+_JINJA_ENV.filters["list_lines"] = writer_filters.list_lines
 _JINJA_ENV.filters["quote_if_needed"] = writer_filters.quote_if_needed
 _JINJA_TEMPLATE_NAME = "blocks.jinja"
 
