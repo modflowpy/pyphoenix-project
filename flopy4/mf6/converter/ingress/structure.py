@@ -310,19 +310,22 @@ def _numeric_prefix(row: list) -> list:
 
 def _factor(vrow: list, dtype) -> "int | float | None":
     """The INTERNAL/OPEN-CLOSE control record's ``FACTOR <f>`` option, if
-    `vrow` has one. MF6 reads an integer array's FACTOR as an integer, and
-    stops on any other (``2.0``, ``0.5``), so it's an error here too."""
+    `vrow` has one other than 1. MF6 reads an integer array's FACTOR as an
+    integer, and stops on any other (``2.0``, ``0.5``), so it's an error here
+    too."""
     tokens = [str(t) for t in vrow[1:]]
     for j, tok in enumerate(tokens):
         if tok.upper() == "FACTOR" and j + 1 < len(tokens):
             if dtype != np.int64:
-                return fortran_float(tokens[j + 1])
-            try:
-                return int(tokens[j + 1])
-            except ValueError:
-                raise ValueError(
-                    f"integer array FACTOR must be an integer, got {tokens[j + 1]!r}"
-                ) from None
+                factor: int | float = fortran_float(tokens[j + 1])
+            else:
+                try:
+                    factor = int(tokens[j + 1])
+                except ValueError:
+                    raise ValueError(
+                        f"integer array FACTOR must be an integer, got {tokens[j + 1]!r}"
+                    ) from None
+            return None if factor == 1 else factor
     return None
 
 

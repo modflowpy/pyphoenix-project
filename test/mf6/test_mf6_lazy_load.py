@@ -182,6 +182,15 @@ def test_factor(tmp_path, binary):
     np.testing.assert_array_equal(lazy.k.compute(), eager.k)
 
 
+def test_factor_of_one_is_no_factor(tmp_path, reads):
+    path = _npf(tmp_path, _save(tmp_path / "k.dat", np.arange(NODES) + 0.5, True) + " FACTOR 1.0")
+    npf = _load(Npf, path, dims=DIMS, chunks="auto")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        npf.write()
+    assert not reads
+
+
 def test_small_inline_and_constant_arrays_are_read(tmp_path):
     values = " ".join(map(str, range(1, NODES + 1)))
     k = _load(Npf, _npf(tmp_path, f"INTERNAL\n {values}"), dims=DIMS, chunks="auto").k
