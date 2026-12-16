@@ -219,6 +219,8 @@ The reader in `flopy4.mf6.codec.reader` uses [Lark](https://lark-parser.readthed
 
 **Parsing**: A minimal *basic* grammar recognizes only block structure &mdash; blocks delimited by `BEGIN <name>` / `END <name>`, each containing lines of whitespace-separated tokens (words and numbers). `BasicTransformer` yields a `{BLOCK_NAME: [token_row, ...]}` mapping. This grammar is component-agnostic, so one parser handles every input file.
 
+**Lazy arrays**: `load(chunks=...)` makes griddata and period arrays in `OPEN/CLOSE` files dask arrays, whose files are read when their values are needed (see `LoadContext.chunks` and `flopy4.mf6.lazy_load`). A file must stay as it was when loaded: reading one changed since raises. Writing an unchanged array leaves its file alone, or copies it to another workspace, without reading its values. No write replaces a file that a lazy array of the simulation still reads: the values go to a new file beside it, with a warning.
+
 **Structuring**: `converter.ingress.structure` reconstructs a component from the parsed block mapping, using the component class's `attrs` field metadata as the specification:
 
 - Blocks map to fields by name; field metadata identifies each field's kind (scalar, keyword, array, record, list).

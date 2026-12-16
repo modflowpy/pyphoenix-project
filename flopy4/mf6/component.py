@@ -1,6 +1,6 @@
 import copy
 from abc import ABC
-from collections.abc import MutableMapping
+from collections.abc import Iterator, Mapping, MutableMapping
 from functools import lru_cache
 from os import PathLike
 from pathlib import Path
@@ -12,15 +12,16 @@ from attrs import Attribute, fields
 from flopy4.dimensions import DimensionResolverMixin
 from flopy4.mf6.constants import MF6
 from flopy4.mf6.external import in_write_session, write_session
+from flopy4.mf6.lazy import is_lazy
 from flopy4.mf6.legacy import Legacy, LegacyKwargs
 from flopy4.mf6.spec import Header, fields_dict
 from flopy4.mf6.write_context import WriteContext
-from flopy4.spec import is_reference, reference_names, referenced, resolve, retarget
+from flopy4.spec import is_array, is_reference, reference_names, referenced, resolve, retarget
 from flopy4.uio import IO, Loader, Writer
 from flopy4.utils import empty_if_none, to_path
 
 if TYPE_CHECKING:
-    from flopy4.mf6.load_context import LoadContext
+    from flopy4.mf6.load_context import Chunks, LoadContext
 
 FNAMES: "dict[str, type[Component]]" = {}
 """MF6 component name (e.g. 'gwf-dis') -> component class."""
@@ -849,6 +850,7 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
         name: "str | None" = None,
         *,
         context: "LoadContext | None" = None,
+        chunks: "Chunks | None" = None,
     ) -> "Component":
         """Load a component from a file.
 
@@ -858,8 +860,15 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
         `context` says where the file sits in the simulation (see
         `LoadContext`). By default, relative paths in it resolve against
         its own directory; to load a model on its own, give the
-        simulation directory as the context's workspace.
+        simulation directory as the context's workspace. `chunks` loads
+        the arrays in files of their own lazily, as dask arrays (see
+        `LoadContext.chunks`, which it overrides).
         """
+        if chunks is not None:
+            from flopy4.mf6.load_context import LoadContext
+
+            context = context or LoadContext(workspace=Path(path).parent)
+            context = attrs.evolve(context, chunks=chunks)
         return cls._load(path, format=format, name=name, context=context)
 
     def write(self, format: str = MF6, context: Optional[WriteContext] = None) -> None:
@@ -895,10 +904,27 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
         if not in_write_session():
             _check_names(self)
             _check_filenames(self)
-        with write_session():
+        with write_session(self._simulation_arrays()):
             self._write(format=format, context=active_context)
             for child in children.values():
                 child.write(format=format, context=context)
+
+    def _simulation_arrays(self) -> Iterator[Any]:
+        """The lazy arrays of every component of the simulation (or model,
+        or whatever is at the top) this one is in."""
+        top = self
+        while top._parent is not None:
+            top = top._parent
+        todo: list[Any] = [top]
+        while todo:
+            value = todo.pop()
+            if isinstance(value, Component):
+                todo += value._children.values()
+                todo += (getattr(value, f.name) for f in fields(type(value)) if is_array(f))
+            elif isinstance(value, Mapping):
+                todo += value.values()
+            elif is_lazy(value):
+                yield value
 
     def to_dict(self, blocks: bool = False, strict: bool = False) -> dict[str, Any]:
         """

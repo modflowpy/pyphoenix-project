@@ -1,7 +1,8 @@
 from collections.abc import Mapping
+from importlib.util import find_spec
 from os import PathLike
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Literal
 
 import attrs
 
@@ -9,6 +10,19 @@ from flopy4.mf6.item import Item, is_cellid, ncelldim_from_dims
 
 if TYPE_CHECKING:
     from flopy4.mf6.model import Model
+
+
+Chunks = Literal["auto"] | Mapping[str, int]
+"""How to chunk arrays read on request (see `LoadContext.chunks`)."""
+
+
+def _check_chunks(instance: Any, attribute: attrs.Attribute, value: Any) -> None:
+    if value is None:
+        return
+    if value != "auto" and not (isinstance(value, Mapping) and set(value) == {"layer"}):
+        raise ValueError(f'chunks must be "auto" or {{"layer": <layers per chunk>}}, not {value!r}')
+    if find_spec("dask") is None:
+        raise ImportError("loading with chunks needs dask: install flopy4[optional]")
 
 
 @attrs.frozen
@@ -32,6 +46,19 @@ class LoadContext:
     """The models the component's row in its parent's name file refers
     to, in order (an exchange's two), whose grids give its cellids'
     widths. Inherited by its children (an exchange's GNC, MVR, OBS)."""
+
+    chunks: Chunks | None = attrs.field(default=None, validator=_check_chunks)
+    """Whether to load arrays lazily, as dask arrays, and how to chunk
+    them. Unset, every array is read as it's loaded. "auto" gives a chunk
+    per layer, split if bigger than dask's ``array.chunk-size``;
+    ``{"layer": n}`` gives n layers per chunk (-1, all of them).
+
+    Lazy are griddata and period arrays, of a layer's cells or more, with
+    an OPEN/CLOSE record, all their layers if any layer has one. Their
+    files are read when their values are first used, each time they are,
+    so must stay as they were: one changed since raises. Of a binary file
+    only the chunk is read. A text file is read whole, so one holding
+    every layer is a single chunk."""
 
     def resolve(self, path: str | PathLike) -> Path:
         """A path as written in an input file, resolved against the

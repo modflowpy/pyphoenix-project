@@ -1,6 +1,7 @@
 import warnings
 from abc import ABC
 from collections.abc import Callable, Mapping
+from itertools import islice, takewhile
 from pathlib import Path
 from typing import Any, cast, get_args, get_origin
 
@@ -36,6 +37,7 @@ from flopy4.mf6.item import (
     sized_by,
 )
 from flopy4.mf6.item_table import ItemTable, list_tokens, read_rows
+from flopy4.mf6.lazy_load import ArrayFile, LoadedArray, from_file_index, loaded_array
 from flopy4.mf6.load_context import LoadContext
 from flopy4.mf6.package import Package
 from flopy4.mf6.period_arrays import is_grid_package
@@ -149,14 +151,18 @@ def _strip_quotes(fname: str) -> str:
     return fname
 
 
-def _read_open_close_values(vrow: list, context: LoadContext, dtype, length: int) -> np.ndarray:
+def _read_open_close_values(
+    vrow: list, context: LoadContext, dtype, length: int, lazy: bool = False
+) -> "np.ndarray | ArrayFile":
     """The first ``length`` values of an ``OPEN/CLOSE`` control record's
-    file. FACTOR is applied by the caller."""
+    file, or if `lazy` the file. FACTOR is applied by the caller."""
     tokens = [str(t) for t in vrow[1:]]
     if not tokens:
         raise ValueError("OPEN/CLOSE control record missing a filename")
     path = context.resolve(_strip_quotes(tokens[0]))
     binary = any(t.upper() in ("BINARY", "(BINARY)") for t in tokens[1:])
+    if lazy:
+        return ArrayFile.of(path, dtype, length, binary)
     return read_array_file(path, dtype, length, binary=binary)
 
 
@@ -320,7 +326,7 @@ def _factor(vrow: list, dtype) -> "int | float | None":
     return None
 
 
-def _control_io(vrow: list, values: np.ndarray) -> ArrayIO:
+def _control_io(vrow: list, values: "np.ndarray | ArrayFile") -> ArrayIO:
     """How a control record wrote its array, to write it back the same
     way: its kind, as an `ArrayFormat`, and ``IPRN <n>``; an OPEN/CLOSE
     record's file, as written (relative to the simulation directory), and
@@ -347,7 +353,7 @@ def _control_io(vrow: list, values: np.ndarray) -> ArrayIO:
         iprn=iprn,
         path=Path(_strip_quotes(tokens[0])),
         format="binary" if binary else "open/close",
-        hash=array_hash(values),
+        hash=values.hash if isinstance(values, ArrayFile) else array_hash(values),
     )
 
 
@@ -375,8 +381,14 @@ def _record_array_io(
 
 
 def _read_control_record(
-    rows: list, i: int, context: LoadContext, dtype, length: int, name: str = ""
-) -> "tuple[np.ndarray, ArrayIO, int]":
+    rows: list,
+    i: int,
+    context: LoadContext,
+    dtype,
+    length: int,
+    name: str = "",
+    lazy: bool = False,
+) -> "tuple[np.ndarray | ArrayFile, ArrayIO, int]":
     """Read one CONSTANT/INTERNAL/OPEN-CLOSE array control record starting
     at ``rows[i]`` (a block's `parts`), for `_read_array`.
 
@@ -389,17 +401,21 @@ def _read_control_record(
     commonly wrap across multiple physical lines for a large array -- each
     is one row here -- so both keep consuming rows until ``length`` values
     are collected, rather than assuming exactly one row. Too few raises;
-    ``name`` prefixes errors.
+    ``name`` prefixes errors. If `lazy`, an OPEN/CLOSE record's file is
+    returned unread, and a CONSTANT's value is 0-d.
     """
     vrow = rows[i]
     kind = _leading_word(vrow)
     if kind == "CONSTANT":
         v = from_text(vrow[1], int if dtype == np.int64 else float)
-        return np.full(length, v, dtype=dtype), ArrayIO(format="constant"), i + 1
+        shape = () if lazy else length
+        return np.full(shape, v, dtype=dtype), ArrayIO(format="constant"), i + 1
     factor = _factor(vrow, dtype)
     if kind == "OPEN/CLOSE":
         # read only the values the array needs; a file may hold more
-        array = _read_open_close_values(vrow, context, dtype, length)
+        array = _read_open_close_values(vrow, context, dtype, length, lazy)
+        if isinstance(array, ArrayFile):
+            return (array := attrs.evolve(array, factor=factor)), _control_io(vrow, array), i + 1
         j = i + 1
     else:
         j = i + 1 if kind == "INTERNAL" else i
@@ -430,10 +446,17 @@ def _read_control_record(
     return array, _control_io(vrow, array), j
 
 
-def _from_file_index(value: np.ndarray) -> np.ndarray:
-    """1-based file values to 0-based. A negative value is allowed (DISU's
-    ja marks each cell's own entry that way) and means the same as positive."""
-    return np.abs(value) - 1
+def _is_lazy_array(rows: list, i: int, f: Any, context: LoadContext, layered: bool) -> bool:
+    """Whether to load the array field `f`, with control record(s) from
+    ``rows[i]`` on, lazily (see `LoadContext.chunks`): if any of them is
+    OPEN/CLOSE, for an array of a layer's cells or more."""
+    if context.chunks is None or f is None:
+        return False
+    shape = (f.metadata.get("shape") or ("",))[-1]
+    if shape not in ("nodes", "nja") and (shape != "ncpl" or layered):
+        return False
+    words = map(_leading_word, takewhile(_is_record, rows[i:]))
+    return "OPEN/CLOSE" in (words if layered else islice(words, 1))
 
 
 @attrs.frozen
@@ -476,17 +499,21 @@ def _read_array(
     context: LoadContext,
     layered: bool,
     name: str = "",
-) -> "tuple[np.ndarray | None, list[ArrayIO], int]":
+) -> "tuple[np.ndarray | LoadedArray | None, list[ArrayIO], int]":
     """Read the array field `f`'s control record(s) from ``rows[i]`` (a
     block's `parts`) on: one, or with `layered` (its name row said
     LAYERED), one per layer. Returns the array, flat and as long as the
     field's shape says (see `_Grid.size`), or None if there's no record;
     how each record wrote it; and the next row index. `f` is None for an
     unknown field, whose records are read only to skip them. `name`
-    prefixes errors."""
+    prefixes errors. A lazy array (see `_is_lazy_array`) is returned as
+    what reads it."""
     dtype = np.int64 if f is not None and to_field_type(f.type) == "integer" else np.float64
     size = grid.size(f)
+    index = f is not None and bool(f.metadata.get("index"))
+    lazy = _is_lazy_array(rows, i, f, context, layered)
     ios: list[ArrayIO] = []
+    values: Any
     if layered:
         # Read as many per-layer control records as are actually there,
         # rather than assuming exactly `nlay` -- some real-world files
@@ -502,13 +529,15 @@ def _read_array(
         # subsequent lines (including the next field's own name row) it
         # takes to reach ncpl values.
         record = min(grid.ncpl, size)
-        layers = []
+        layers: list[Any] = []
         while i < len(rows) and _leading_word(rows[i]) in _CONTROL_KINDS:
-            value, io, i = _read_control_record(rows, i, context, dtype, record, name)
+            value, io, i = _read_control_record(rows, i, context, dtype, record, name, lazy)
             layers.append(value)
             ios.append(io)
         if not layers:
             return None, ios, i
+        if lazy:
+            return loaded_array(layers, size, dtype, index), ios, i
         # fewer records than layers repeat, to fill the field
         values = np.concatenate(layers).astype(dtype)
         if values.size and values.size < size and size % values.size == 0:
@@ -516,10 +545,12 @@ def _read_array(
     else:
         if i >= len(rows):
             return None, ios, i
-        values, io, i = _read_control_record(rows, i, context, dtype, size, name)
+        values, io, i = _read_control_record(rows, i, context, dtype, size, name, lazy)
         ios.append(io)
-    if f is not None and f.metadata.get("index"):
-        values = _from_file_index(values)
+        if lazy:
+            return loaded_array([values], size, dtype, index), ios, i
+    if index:
+        values = from_file_index(values)
     return values, ios, i
 
 
@@ -1134,7 +1165,10 @@ class _Load(ComponentLoad):
                 _record_array_io(self.array_ios, key, ios, layered=layered)
             if value is None:
                 return
-            if header is not None:
+            if isinstance(value, LoadedArray):
+                assert self.context.chunks is not None
+                value = value.to_dask(self.context.chunks, grid.ncpl)
+            elif header is not None:
                 value = _period_array(value, ios, f, grid, layered)
         if aux_name is None:
             values[f] = value
@@ -1191,7 +1225,8 @@ class _Load(ComponentLoad):
             item_cls = blocks.parts()[2]
             return self.parse_list(self.from_files(rows, item_cls), item_cls)
         if _is_grid_array(f) and (grid := _Grid.of(self.dims)) is not None:
-            value, _, _ = _read_array(parts(rows), 0, f, grid, self.context, False, f.name)
+            context = attrs.evolve(self.context, chunks=None)
+            value, _, _ = _read_array(parts(rows), 0, f, grid, context, False, f.name)
             return value
         if f.metadata.get("type") == "string" and rows and rows[0]:
             return str(rows[0][0])

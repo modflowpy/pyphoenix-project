@@ -123,6 +123,20 @@ def test_slabs_of_another_lazy_array(size, computed):
         assert "".join(array2text(lazy)) == "".join(array2text(values))
 
 
+def test_skipped_chunks_are_in_no_slab():
+    """A chunk holding only skipped indices isn't computed, nor joins its
+    neighbors in a slab; a skipped index read anyway is computed alone."""
+    values = np.arange(30.0).reshape(5, 2, 3)
+    lazy = _Lazy(values, ((1, 1, 1, 1, 1), (2,), (3,)))
+    with dask.config.set({"array.chunk-size": "1MiB"}):
+        layers = Slabs(lazy, skip={1, 3})
+        for k in (0, 2, 4):
+            np.testing.assert_array_equal(layers[k], values[k])
+        assert lazy.computed == [(1, 2, 3)] * 3
+        np.testing.assert_array_equal(layers[3], values[3])
+        assert lazy.computed == [(1, 2, 3)] * 4
+
+
 def test_lazy_scalar_is_written():
     """A lazy array of one value has it after its INTERNAL record."""
     text = dumps({"griddata": {"k": xr.DataArray(da.from_array(np.array(2.5)))}})

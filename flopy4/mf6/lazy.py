@@ -1,6 +1,6 @@
 """Lazy arrays, like dask's: computed on request, so read a few chunks at a time."""
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from math import prod
@@ -25,6 +25,62 @@ def _slab_bytes() -> int:
     return parse_bytes(dask.config.get("array.chunk-size"))
 
 
+LOADED = "mf6-file-"
+"""What the dask name of an array read from files on request (see
+`lazy_load.LoadedArray`) starts with."""
+
+
+def _readers(data: Any) -> dict[str, Any]:
+    """The `LoadedArray`s in a lazy array's dask graph, by dask name:
+    those it, or the arrays it's computed from, read their files with."""
+    graph = data.__dask_graph__() if hasattr(data, "__dask_graph__") else None
+    found = {}
+    for layer in getattr(graph, "layers", {}).values():
+        # dask keeps what an array reads from under this key
+        for key in layer if len(layer) == 1 else ():
+            if isinstance(key, str) and key.startswith("original-" + LOADED):
+                found[key.removeprefix("original-")] = layer[key]
+    return found
+
+
+def source_files(data: Any) -> list[Any]:
+    """The files (see `lazy_load.ArrayFile`) a lazy array reads when it's
+    computed."""
+    readers = _readers(data).values() if is_lazy(data) else ()
+    return [p for r in readers for p in r.parts if not isinstance(p, np.ndarray)]
+
+
+def loaded_files(data: Any) -> tuple[Any, ...]:
+    """The file each control record of an array was in, None for one with
+    none, if the array is as loaded from them on request; empty if it isn't."""
+    reader = _readers(data).get(getattr(data, "name", "")) if is_lazy(data) else None
+    if reader is None:
+        return ()
+    return tuple(None if isinstance(p, np.ndarray) else p for p in reader.parts)
+
+
+def same_values(a: Any, b: Any) -> bool:
+    """Whether two arrays have the same shape and values. Lazy ones are
+    compared a few chunks at a time, unless they're the same by name."""
+    if a.shape != b.shape:
+        return False
+    if not is_lazy(a):
+        a, b = b, a
+    if not is_lazy(a):
+        return bool(np.array_equal(a, b))
+    if is_lazy(b) and getattr(a, "name", a) == getattr(b, "name", b):
+        return True
+    start = 0
+    for slab in Slabs(a):
+        if not a.ndim:
+            return bool(np.array_equal(slab, np.asarray(b)))
+        stop = start + len(slab)
+        if not np.array_equal(slab, np.asarray(b[start:stop])):
+            return False
+        start = stop
+    return True
+
+
 class Slabs:
     """
     Read an array along its first axis (layers, say) a slab at a time.
@@ -47,11 +103,17 @@ class Slabs:
 
     An array chunked only along its other axes (rows, say) is one slab, and
     is computed whole. So is a numpy array, which is already in memory.
+
+    Pass `skip` with indices of the first axis that won't be read, e.g.
+    layers kept in files of their own. A chunk holding only those isn't put
+    in any slab, so it's not computed when the others are. Iterating leaves
+    it out, and indexing one computes it on its own.
     """
 
-    def __init__(self, data: Any) -> None:
+    def __init__(self, data: Any, skip: Collection[int] = ()) -> None:
         self._data = data
         self._lazy = is_lazy(data)
+        self._skip = frozenset(skip)
         self._start = self._stop = 0
         self._slab: np.ndarray | None = None
 
@@ -64,6 +126,11 @@ class Slabs:
         limit = _slab_bytes()
         start = stop = 0
         for n in self._data.chunks[0]:
+            if self._skip.issuperset(range(stop, stop + n)):
+                if stop > start:
+                    yield start, stop
+                start = stop = stop + n
+                continue
             if stop > start and (stop + n - start) * size > limit:
                 yield start, stop
                 start = stop
@@ -83,7 +150,10 @@ class Slabs:
             return np.asarray(self._data[index])
         if self._slab is None or not self._start <= index < self._stop:
             self._slab = None
-            self._start, self._stop = next(s for s in self._spans() if s[0] <= index < s[1])
+            span = next((s for s in self._spans() if s[0] <= index < s[1]), None)
+            if span is None:  # skipped, but read after all
+                return self._read(index, index + 1)[0]
+            self._start, self._stop = span
             self._slab = self._read(self._start, self._stop)
         values = self._slab[index - self._start]
         if index == self._stop - 1:

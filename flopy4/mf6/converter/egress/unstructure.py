@@ -17,7 +17,7 @@ from flopy4.mf6.converter.ingress.structure import _init_key, _per_header
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
 from flopy4.mf6.item import Item, conditional_fields, dim_lookup, item_list_type, sized_by
 from flopy4.mf6.item_table import ItemTable, Rows
-from flopy4.mf6.lazy import derived
+from flopy4.mf6.lazy import derived, loaded_files
 from flopy4.mf6.package import Package
 from flopy4.mf6.period_arrays import is_cleared, is_grid_package
 from flopy4.mf6.record import Record, record_type
@@ -77,6 +77,13 @@ def _mark_netcdf(da: xr.DataArray, meta: Mapping) -> xr.DataArray:
     return da
 
 
+def _mark_files(da: xr.DataArray, value: Any) -> xr.DataArray:
+    """Mark an array with the files its field's `value` was loaded from
+    lazily, if it's as loaded, so writing it needn't read them."""
+    files = loaded_files(value)
+    return da.assign_attrs(files=files) if files else da
+
+
 def _grid_shaped(value: Any, meta: Mapping, nlay: int, layer: tuple[int, ...]) -> xr.DataArray:
     """A per-cell array shaped like the grid (see `_grid_dims`), since MF6
     reads a structured grid's layer a row per line: each layer (nrow, ncol).
@@ -103,11 +110,12 @@ def _period_dataarray(
         return (name.upper(), "TIMEARRAYSERIES", value.name)
     if not hasattr(value, "shape"):
         value = np.asarray(value)
+    given = value
     if meta.get("index"):
         value = _to_file_index(value)
     shaped = _grid_shaped(value, meta, nlay, layer)
     derived(shaped.data, value)
-    return _mark_netcdf(shaped, meta)
+    return _mark_files(_mark_netcdf(shaped, meta), given)
 
 
 def materialize(data: Any) -> Any:
@@ -367,9 +375,12 @@ class _Unstructure:
                 return value.to_tokens()
             case "array" if meta.get("shape"):
                 # a grid array, shaped like the package's grid
+                given = value
                 if meta.get("index"):
                     value = _to_file_index(value)
-                return _mark_netcdf(_grid_shaped(value, meta, *self.grid_dims), meta)
+                return _mark_files(
+                    _mark_netcdf(_grid_shaped(value, meta, *self.grid_dims), meta), given
+                )
             case "array":
                 # inline (AUXILIARY's names): one line
                 return (key.upper(), *map(str, value)) if len(value) else None
