@@ -87,7 +87,7 @@ def dis_model_output(function_tmpdir):
     return _dis_model_output(function_tmpdir)
 
 
-def _disv_model_output(function_tmpdir, **dis_kwargs):
+def _disv_model_output(function_tmpdir, nlay=2, **dis_kwargs):
     sim_name = "disv_test"
     gwf_name = "gwf_disv"
 
@@ -104,12 +104,11 @@ def _disv_model_output(function_tmpdir, **dis_kwargs):
     )
     sim = Simulation(tdis=time, workspace=function_tmpdir, name=sim_name, solutiongroup=[ims])
 
-    nlay = 2
     ncpl = 9
     nvert = 16
 
     top = np.ones(ncpl, dtype=float) * 10.0
-    botm = np.stack([np.full(ncpl, 0.0), np.full(ncpl, -10.0)])
+    botm = np.stack([np.full(ncpl, -10.0 * k) for k in range(nlay)])
 
     # 3x3 grid of quads
     cells = [
@@ -268,6 +267,14 @@ def test_open_cbc_disv(disv_model_output):
         # horizontal flows are on the mesh's edges, the rest on its cells
         loc = edge_dim if name.startswith("flow-horizontal-face") else "cell"
         assert cbc[name].dims == ("time", "layer", loc), name
+
+
+def test_open_cbc_disv_one_layer(function_tmpdir):
+    """With one layer, no flow crosses a lower face."""
+    paths = _disv_model_output(function_tmpdir, nlay=1)
+    cbc = open_cbc(paths["cbc"], paths["grb"])
+    assert (cbc["flow-lower-face"].values == 0.0).all()
+    assert float(np.abs(cbc["flow-horizontal-face"]).max()) > 0.0
 
 
 def test_open_cbc_disv_flowja(disv_model_output):

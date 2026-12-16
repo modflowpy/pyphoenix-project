@@ -844,7 +844,7 @@ def mf6_csr_to_coo(ia: np.ndarray, ja: np.ndarray) -> tuple[np.ndarray, np.ndarr
 def alt_cumsum(a):
     """Alternative cumsum, start 0 and omit the last value."""
     out = np.empty(a.size, a.dtype)
-    out[0] = 0
+    out[:1] = 0
     np.cumsum(a[:-1], out=out[1:])
     return out
 
