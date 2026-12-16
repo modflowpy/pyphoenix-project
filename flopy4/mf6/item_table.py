@@ -40,6 +40,7 @@ from flopy4.mf6.item import (
     is_cellid,
     number_kind,
 )
+from flopy4.mf6.number_text import Columns
 from flopy4.mf6.write_context import list_hash
 from flopy4.spec import is_array
 from flopy4.utils import parse_number
@@ -743,6 +744,16 @@ class Rows(Sequence):
     def __iter__(self) -> Iterator:
         for batch, widths in self._batches():
             yield from list_tokens(batch, widths)
+
+    def batches(self) -> Iterator[list | Columns]:
+        """The rows' tokens, up to `ROW_BATCH` rows at a time: by column if
+        they're all numbers but for a boundname, else by row."""
+        for batch, widths in self._batches():
+            if isinstance(batch, ItemTable) and (numbers := batch.token_columns()):
+                names = batch.columns.get("boundname")
+                yield Columns(numbers, None if names is None else names.tolist())
+            else:
+                yield list_tokens(batch, widths)
 
     def arrays(self) -> Iterator[np.ndarray | None]:
         """The rows' tokens as 2D arrays of floats, up to `ROW_BATCH` rows

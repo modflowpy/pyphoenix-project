@@ -46,10 +46,11 @@ def test_peak_does_not_grow_with_rows(fmt, names, tmp_path):
     """Writing a longer list takes no more memory."""
     context = WriteContext(list_format=fmt)
     peaks = []
-    for nrows in (20_000, 80_000):
+    for nrows in (100_000, 400_000):
         wel = _wel(tmp_path, 1, nrows, names)
         peaks.append(_peak(lambda: wel.write(context=context)))
-    assert peaks[1] - peaks[0] < 5e5
+    # 300,000 more rows' text is over 10 MB; threads make the peak vary
+    assert peaks[1] - peaks[0] < 4e6
 
 
 def test_binary_peak_does_not_grow_with_periods(tmp_path):

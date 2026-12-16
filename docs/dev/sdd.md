@@ -208,6 +208,7 @@ The writer handles several MF6-specific concerns:
 - **Layered arrays**: an array on layers is written a layer at a time for `LAYERED` array input
 - **Lazy arrays**: a chunked array, e.g. dask's, is computed a slab at a time as it's written, whole layers as many chunks as fit in dask's chunk size, each chunk once (see `flopy4.mf6.lazy.Slabs`)
 - **Long lists**: a list's rows are made and written up to 10,000 at a time
+- **Numbers**: lossless numbers are formatted by pyarrow on a few threads if it's installed, else by `repr`, with the same text either way (see `flopy4.mf6.number_text`)
 - **External files**: Large arrays can reference external files via `OPEN/CLOSE`
 - **NetCDF output**: Array control records can specify `NETCDF` for array output
 - **Fill values**: Sparse data representation elides cells with fill value `DNODATA`
