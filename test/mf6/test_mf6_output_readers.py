@@ -87,7 +87,7 @@ def dis_model_output(function_tmpdir):
     return _dis_model_output(function_tmpdir)
 
 
-def _disv_model_output(function_tmpdir, nlay=2, **dis_kwargs):
+def _disv_model_output(function_tmpdir, nlay=2, idomain=1, **dis_kwargs):
     sim_name = "disv_test"
     gwf_name = "gwf_disv"
 
@@ -145,7 +145,7 @@ def _disv_model_output(function_tmpdir, nlay=2, **dis_kwargs):
         nvert=nvert,
         top=top,
         botm=botm,
-        idomain=1,
+        idomain=idomain,
         vertices=dict(iv=np.arange(nvert, dtype=int), xv=xv, yv=yv),
         cell2d=cell2d,
         **dis_kwargs,
@@ -269,11 +269,16 @@ def test_open_cbc_disv(disv_model_output):
         assert cbc[name].dims == ("time", "layer", loc), name
 
 
-def test_open_cbc_disv_one_layer(function_tmpdir):
-    """With one layer, no flow crosses a lower face."""
-    paths = _disv_model_output(function_tmpdir, nlay=1)
+@pytest.mark.parametrize(
+    "nlay, idomain",
+    [(1, 1), (2, np.stack([np.ones(9, dtype=int), np.zeros(9, dtype=int)]))],
+    ids=["one-layer", "lower-layer-inactive"],
+)
+def test_open_cbc_disv_no_vertical_connections(function_tmpdir, nlay, idomain):
+    """With no connections between layers, no flow crosses a lower face."""
+    paths = _disv_model_output(function_tmpdir, nlay=nlay, idomain=idomain)
     cbc = open_cbc(paths["cbc"], paths["grb"])
-    assert (cbc["flow-lower-face"].values == 0.0).all()
+    assert (cbc["flow-lower-face"].fillna(0.0) == 0.0).all()
     assert float(np.abs(cbc["flow-horizontal-face"]).max()) > 0.0
 
 
