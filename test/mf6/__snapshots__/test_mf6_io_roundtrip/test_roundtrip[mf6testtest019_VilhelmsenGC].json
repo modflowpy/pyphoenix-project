@@ -106,13 +106,56 @@
     " ICELLTYPE",
     " CONSTANT 0",
     "",
-    " K",
-    " INTERNAL IPRN -1",
-    "<161407 chars 700582538751be0d>",
-    " K33",
-    " INTERNAL IPRN -1",
-    "<161407 chars 700582538751be0d>",
+    " K LAYERED",
+    "",
+    " OPEN/CLOSE parent.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk9.ref IPRN -1",
+    " K33 LAYERED",
+    "",
+    " OPEN/CLOSE parent.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE parent.npf.hk9.ref IPRN -1",
     "END GRIDDATA"
+  ],
+  "parent.npf.hk1.ref": [
+    "<61 data lines 472f435fd5fe57a4>"
+  ],
+  "parent.npf.hk2.ref": [
+    "<61 data lines 472f435fd5fe57a4>"
+  ],
+  "parent.npf.hk3.ref": [
+    "<61 data lines 0b87ddd10a8e1afd>"
+  ],
+  "parent.npf.hk4.ref": [
+    "<61 data lines 80de3d22bf8912f7>"
+  ],
+  "parent.npf.hk5.ref": [
+    "<61 data lines 7f9ecc06022e4c2f>"
+  ],
+  "parent.npf.hk6.ref": [
+    "<61 data lines e52e5d380a7c88a7>"
+  ],
+  "parent.npf.hk7.ref": [
+    "<61 data lines b24017338dfb250a>"
+  ],
+  "parent.npf.hk8.ref": [
+    "<61 data lines b83a3613d9173701>"
+  ],
+  "parent.npf.hk9.ref": [
+    "<61 data lines bac976fff1fa9d70>"
   ],
   "parent.oc": [
     "BEGIN OPTIONS",

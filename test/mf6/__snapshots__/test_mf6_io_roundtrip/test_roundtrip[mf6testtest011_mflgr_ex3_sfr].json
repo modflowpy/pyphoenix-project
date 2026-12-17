@@ -54,9 +54,14 @@
     "END OPTIONS",
     "",
     "BEGIN GRIDDATA",
-    " ICELLTYPE",
-    " INTERNAL",
-    "<3241 chars 99d5f3c587abdf8d>",
+    " ICELLTYPE LAYERED",
+    "",
+    " CONSTANT 1",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " CONSTANT 0",
     " K",
     " CONSTANT 1.0",
     "",
@@ -171,9 +176,11 @@
   ],
   "ex3_parent.ic": [
     "BEGIN GRIDDATA",
-    " STRT",
-    " INTERNAL IPRN -1",
-    "<4051 chars ea69b1f5ab796514>",
+    " STRT LAYERED",
+    "",
+    " OPEN/CLOSE ex3_parent.shd IPRN -1",
+    " OPEN/CLOSE ex3_parent.shd IPRN -1",
+    " OPEN/CLOSE ex3_parent.shd IPRN -1",
     "END GRIDDATA"
   ],
   "ex3_parent.idomain": [
@@ -220,15 +227,21 @@
     "END OPTIONS",
     "",
     "BEGIN GRIDDATA",
-    " ICELLTYPE",
-    " INTERNAL",
-    "<1351 chars 9dbcf82fac0a6c26>",
-    " K",
-    " CONSTANT 1.0",
+    " ICELLTYPE LAYERED",
     "",
-    " K33",
-    " CONSTANT 1.0",
+    " CONSTANT 1",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " K LAYERED",
     "",
+    " CONSTANT 1.0",
+    " CONSTANT 1.0",
+    " CONSTANT 1.0",
+    " K33 LAYERED",
+    "",
+    " CONSTANT 1.0",
+    " CONSTANT 1.0",
+    " CONSTANT 1.0",
     "END GRIDDATA"
   ],
   "ex3_parent.oc": [
@@ -267,6 +280,9 @@
     "BEGIN PERIOD 1",
     "<72 data lines 060138ac22681125>",
     "END PERIOD 1"
+  ],
+  "ex3_parent.shd": [
+    "<15 data lines 5277690fb8501a38>"
   ],
   "ex3_parent.top": [
     "<15 data lines 3c91a23808eb4473>"

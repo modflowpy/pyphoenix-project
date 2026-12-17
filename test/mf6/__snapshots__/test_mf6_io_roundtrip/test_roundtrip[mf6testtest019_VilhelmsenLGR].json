@@ -83,13 +83,136 @@
     " ICELLTYPE",
     " CONSTANT 0",
     "",
-    " K",
-    " INTERNAL IPRN -1",
-    "<1053001 chars a723c1f6e7dfa44d>",
-    " K33",
-    " INTERNAL IPRN -1",
-    "<1053001 chars a723c1f6e7dfa44d>",
+    " K LAYERED",
+    "",
+    " OPEN/CLOSE Child_GN.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk9.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk10.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk11.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk12.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk13.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk14.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk15.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk16.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk17.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk18.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk19.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk20.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk21.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk22.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk23.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk24.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk25.ref IPRN -1",
+    " K33 LAYERED",
+    "",
+    " OPEN/CLOSE Child_GN.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk9.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk10.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk11.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk12.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk13.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk14.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk15.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk16.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk17.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk18.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk19.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk20.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk21.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk22.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk23.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk24.ref IPRN -1",
+    " OPEN/CLOSE Child_GN.npf.hk25.ref IPRN -1",
     "END GRIDDATA"
+  ],
+  "Child_GN.npf.hk1.ref": [
+    "<90 data lines 1ffaae7871ffed85>"
+  ],
+  "Child_GN.npf.hk10.ref": [
+    "<90 data lines 1ad35dbed423b69d>"
+  ],
+  "Child_GN.npf.hk11.ref": [
+    "<90 data lines 5bdf3e78f1f7aa67>"
+  ],
+  "Child_GN.npf.hk12.ref": [
+    "<90 data lines 63f82206ecb778da>"
+  ],
+  "Child_GN.npf.hk13.ref": [
+    "<90 data lines 5131a6e4c4824ec0>"
+  ],
+  "Child_GN.npf.hk14.ref": [
+    "<90 data lines ed2a21b40313a825>"
+  ],
+  "Child_GN.npf.hk15.ref": [
+    "<90 data lines 3ff931bdcb54ed3c>"
+  ],
+  "Child_GN.npf.hk16.ref": [
+    "<90 data lines f23333d0bbbcfac0>"
+  ],
+  "Child_GN.npf.hk17.ref": [
+    "<90 data lines 2ea841dd9d9bf37c>"
+  ],
+  "Child_GN.npf.hk18.ref": [
+    "<90 data lines 8090078fe5e7c110>"
+  ],
+  "Child_GN.npf.hk19.ref": [
+    "<90 data lines 4e873db0e2d178c7>"
+  ],
+  "Child_GN.npf.hk2.ref": [
+    "<90 data lines 1ffaae7871ffed85>"
+  ],
+  "Child_GN.npf.hk20.ref": [
+    "<90 data lines 6dfef7ad951cfe35>"
+  ],
+  "Child_GN.npf.hk21.ref": [
+    "<90 data lines 5c8056c770e0327d>"
+  ],
+  "Child_GN.npf.hk22.ref": [
+    "<90 data lines 688d68f51dfa88a3>"
+  ],
+  "Child_GN.npf.hk23.ref": [
+    "<90 data lines 5cb9437af0270e49>"
+  ],
+  "Child_GN.npf.hk24.ref": [
+    "<90 data lines ca28ab4b97cad86c>"
+  ],
+  "Child_GN.npf.hk25.ref": [
+    "<90 data lines 6426924278149f89>"
+  ],
+  "Child_GN.npf.hk3.ref": [
+    "<90 data lines 1ffaae7871ffed85>"
+  ],
+  "Child_GN.npf.hk4.ref": [
+    "<90 data lines 1ffaae7871ffed85>"
+  ],
+  "Child_GN.npf.hk5.ref": [
+    "<90 data lines f31b1b2cf2ece4cd>"
+  ],
+  "Child_GN.npf.hk6.ref": [
+    "<90 data lines 96f4b222aef1bdfa>"
+  ],
+  "Child_GN.npf.hk7.ref": [
+    "<90 data lines cdeae1decd7797bb>"
+  ],
+  "Child_GN.npf.hk8.ref": [
+    "<90 data lines fd1cc3e71ccfb999>"
+  ],
+  "Child_GN.npf.hk9.ref": [
+    "<90 data lines 2e8dd8b53dd9ccfb>"
   ],
   "Child_GN.oc": [
     "BEGIN OPTIONS",
@@ -227,13 +350,56 @@
     " ICELLTYPE",
     " CONSTANT 0",
     "",
-    " K",
-    " INTERNAL IPRN -1",
-    "<161407 chars 700582538751be0d>",
-    " K33",
-    " INTERNAL IPRN -1",
-    "<161407 chars 700582538751be0d>",
+    " K LAYERED",
+    "",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk9.ref IPRN -1",
+    " K33 LAYERED",
+    "",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE TM9_parent_GN.npf.hk9.ref IPRN -1",
     "END GRIDDATA"
+  ],
+  "TM9_parent_GN.npf.hk1.ref": [
+    "<61 data lines 472f435fd5fe57a4>"
+  ],
+  "TM9_parent_GN.npf.hk2.ref": [
+    "<61 data lines 472f435fd5fe57a4>"
+  ],
+  "TM9_parent_GN.npf.hk3.ref": [
+    "<61 data lines 0b87ddd10a8e1afd>"
+  ],
+  "TM9_parent_GN.npf.hk4.ref": [
+    "<61 data lines 80de3d22bf8912f7>"
+  ],
+  "TM9_parent_GN.npf.hk5.ref": [
+    "<61 data lines 7f9ecc06022e4c2f>"
+  ],
+  "TM9_parent_GN.npf.hk6.ref": [
+    "<61 data lines e52e5d380a7c88a7>"
+  ],
+  "TM9_parent_GN.npf.hk7.ref": [
+    "<61 data lines b24017338dfb250a>"
+  ],
+  "TM9_parent_GN.npf.hk8.ref": [
+    "<61 data lines b83a3613d9173701>"
+  ],
+  "TM9_parent_GN.npf.hk9.ref": [
+    "<61 data lines bac976fff1fa9d70>"
   ],
   "TM9_parent_GN.oc": [
     "BEGIN OPTIONS",
