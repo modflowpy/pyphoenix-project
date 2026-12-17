@@ -476,6 +476,17 @@ def test_flopy3_export(tmp_path):
     # dis3.export(f=nc_ppth)
 
 
+def test_flopy3_layer_arrays():
+    """A value per cell of a layer takes the shape of the grid's layer."""
+    from flopy.datbase import DataType
+
+    gwf = Gwf(name="m", dis=Dis(nlay=2, nrow=2, ncol=3))
+    top = Flopy3Model(gwf).get_package("dis").top
+    assert top.array.shape == (2, 3)
+    assert top.data_type == DataType.array2d
+    assert Flopy3Model(_vertex_model(disu=False)).get_package("disv").top.array.shape == (6,)
+
+
 def _vertex_model(disu: bool) -> Gwf:
     """Two layers of two rows of three cells, on DISV or on DISU with
     vertices."""
@@ -582,4 +593,4 @@ def test_flopy3_package_constant_outside_a_model():
         botm=np.zeros((1, 2, 3)),
     )
     top = Flopy3Package(dis, modelgrid=grid).top
-    assert np.asarray(top.array).tolist() == [7.0] * 6
+    assert np.asarray(top.array).tolist() == [[7.0] * 3] * 2
