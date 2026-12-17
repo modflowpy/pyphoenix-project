@@ -400,6 +400,8 @@ class Flopy3Data(DataInterface):
                     if self._data.ndim == 1:
                         if "nodes" in self._data.dims:
                             return DataType.array3d
+                        if "ncpl" in self._data.dims:
+                            return DataType.array2d
                     if self._data.ndim == 2:
                         return DataType.array2d
                     if self._data.ndim == 3:
@@ -429,13 +431,11 @@ class Flopy3Data(DataInterface):
                         self._grid.nnodes,
                     )
                 else:
-                    shape = (
-                        self._grid.nlay,
-                        self._grid.nrow,
-                        self._grid.ncol,
-                    )
-
+                    shape = self._grid.shape
                 return self._data.data.reshape(shape)
+            elif "ncpl" in self._data.dims and self._grid.grid_type != "unstructured":
+                # a value per cell of a layer, as the grid has a layer
+                return self._data.data.reshape((*self._data.shape[:-1], *self._grid.shape[1:]))
             else:
                 return self._data.data
         return None
