@@ -18,10 +18,16 @@ class Solution(Package, ABC):
     objects or names. The simulation owns its models; a solution only
     refers to them. If a simulation has one solution and it lists no
     models, it solves them all. A solution given no parent joins its
-    models' simulation, if they have one."""
+    models' simulation, if they have one. Solutions are in solution
+    group 1 unless their `group` says otherwise."""
 
     if TYPE_CHECKING:
         slnmnames: "list[Model | str]"
+
+    group: int = attrs.field(default=1, converter=int, validator=attrs.validators.ge(1))
+    """The solution group (SOLUTIONGROUP block) the solution is in. MF6
+    solves each group in turn, its solutions together, up to the group's
+    MXITER (`Simulation.mxiter`, by group) times."""
 
     @property
     def models(self) -> "list[Model | str]":

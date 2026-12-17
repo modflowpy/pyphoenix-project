@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -269,6 +271,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "test001e_noUZF.ims",
+    "group": 1,
     "inner_dvclose": "1e-09",
     "inner_maximum": 30,
     "linear_acceleration": "bicgstab",

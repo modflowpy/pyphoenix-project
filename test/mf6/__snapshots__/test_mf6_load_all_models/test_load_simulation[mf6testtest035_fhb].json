@@ -8,7 +8,9 @@
     "models": [
       "<Gwf fhb2015>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -338,6 +340,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "fhb2015.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

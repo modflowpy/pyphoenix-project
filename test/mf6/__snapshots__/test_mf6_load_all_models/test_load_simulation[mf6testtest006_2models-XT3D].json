@@ -391,6 +391,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "simulation.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 1000,
     "linear_acceleration": "bicgstab",

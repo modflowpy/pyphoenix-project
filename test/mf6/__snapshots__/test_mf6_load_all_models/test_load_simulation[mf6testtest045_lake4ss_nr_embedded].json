@@ -8,7 +8,9 @@
     "models": [
       "<Gwf lakeex4>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "lakeex4.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",

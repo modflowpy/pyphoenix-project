@@ -1414,7 +1414,8 @@ END SOLUTIONGROUP
     assert sim.continue_ and sim.nocheck and sim.print_input
     assert sim.memory_print_option == "summary"
     assert sim.maxerrors == 5
-    assert sim.mxiter == 3
+    # a value per solution group; the file's is the first group's
+    assert sim.mxiter == {1: 3}
 
     out = dumps(unstructure_component(sim))
     for line in ("CONTINUE", "NOCHECK", "MEMORY_PRINT_OPTION summary", "MAXERRORS 5", "MXITER 3"):

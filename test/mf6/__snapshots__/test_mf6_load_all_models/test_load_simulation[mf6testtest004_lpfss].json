@@ -8,7 +8,9 @@
     "models": [
       "<Gwf test004_lpfss>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -24,6 +26,7 @@
     "csv_outer_output_file": "lpfss.outer.ims.csv",
     "dims": {},
     "filename": "test004_lpfss.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 20,
     "linear_acceleration": "cg",

@@ -381,6 +381,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "fig4_base.ims",
+    "group": 1,
     "inner_dvclose": "1e-09",
     "inner_maximum": 300,
     "linear_acceleration": "bicgstab",

@@ -11,7 +11,9 @@
       "<Gwf PARENT>",
       "<Gwf CHILD>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -680,6 +682,7 @@
     "csv_outer_output_file": "tm9.outer.ims.csv",
     "dims": {},
     "filename": "TM9_global.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 200,
     "linear_acceleration": "bicgstab",

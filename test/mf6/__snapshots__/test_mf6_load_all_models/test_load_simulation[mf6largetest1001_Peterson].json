@@ -8,7 +8,9 @@
     "models": [
       "<Gwf v6>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "moderate",
     "dims": {},
     "filename": "v6.ims",
+    "group": 1,
     "inner_dvclose": "0.00050000004",
     "inner_maximum": 200,
     "linear_acceleration": "bicgstab",

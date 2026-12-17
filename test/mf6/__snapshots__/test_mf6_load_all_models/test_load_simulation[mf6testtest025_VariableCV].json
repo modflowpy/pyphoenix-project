@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -222,6 +224,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "0.001",
     "inner_maximum": 30,
     "linear_acceleration": "cg",

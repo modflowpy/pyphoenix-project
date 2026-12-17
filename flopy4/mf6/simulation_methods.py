@@ -56,7 +56,8 @@ class SimulationMethods:
         by name resolved (see `Component._resolved`). The only solution,
         listing no models, solves them all. With `check`, raise if a model
         is solved by no solution or more than one, or the only solution
-        can't solve one it solves by listing none. (`write` checks that the
+        can't solve one it solves by listing none, or the solution groups
+        aren't as MF6 needs (see `_group_errors`). (`write` checks that the
         models listed are the simulation's, and of types the solutions
         solve, as it does any reference.)"""
         self._children  # names any unnamed models
@@ -81,9 +82,31 @@ class SimulationMethods:
                 errors.extend(
                     f"{sln.name} {problem}" for m in models if (problem := sln._cant_solve(m))
                 )
+        errors.extend(self._group_errors())
         if errors:
             raise ValueError("Invalid solution group: " + "; ".join(errors))
         return pairs
+
+    def _group_errors(self: "Simulation") -> list[str]:  # type: ignore[misc]
+        """What MF6 rejects in the solution groups: groups not numbered 1
+        to N, a group with an MXITER but no solution, and an MXITER above 1
+        in a group of one solution."""
+        groups: dict[int, int] = {}
+        for sln in self.solutiongroup:
+            groups[sln.group] = groups.get(sln.group, 0) + 1
+        mxiter = self.mxiter or {}
+        errors = [
+            f"solution group {g} has an MXITER but no solution" for g in mxiter if g not in groups
+        ]
+        numbers = sorted(set(groups) | set(mxiter))
+        if numbers != list(range(1, len(numbers) + 1)):
+            errors.append(f"solution groups must be numbered 1 to N, got {numbers}")
+        errors += [
+            f"MXITER is {n} but solution group {g} has one solution"
+            for g, n in mxiter.items()
+            if n is not None and n > 1 and groups.get(g) == 1
+        ]
+        return errors
 
     @property
     def time(self: "Simulation") -> "Time":  # type: ignore[misc]

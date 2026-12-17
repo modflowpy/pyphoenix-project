@@ -375,6 +375,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "flow15.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 30,
     "linear_acceleration": "cg",

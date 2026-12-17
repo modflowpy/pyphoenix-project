@@ -1692,6 +1692,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "flow.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 30,
     "linear_acceleration": "cg",
