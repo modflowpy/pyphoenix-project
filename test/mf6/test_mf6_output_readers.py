@@ -732,7 +732,7 @@ def test_open_cbc_package_name_contains_gwf(request, output):
 
 @pytest.mark.parametrize("output", ["dis_model_output", "disv_model_output"])
 def test_open_cbc_advanced_package_budget(request, output):
-    """The model's budget has a MAW's flows by cell. The MAW's own budget
+    """The model's budget has a MAW's flows by cell. The MAW's budget
     file is by well, which has no one cell, so it raises."""
     paths = request.getfixturevalue(output)
     gwf = paths["gwf"]

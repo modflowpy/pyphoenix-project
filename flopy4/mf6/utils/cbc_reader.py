@@ -125,7 +125,7 @@ def open_cbc(
     Raises
     ------
     ValueError
-        If the file is an advanced package's or a mover's own budget.
+        If the file is an advanced package's or a mover's budget.
 
     Examples
     --------
@@ -308,7 +308,7 @@ def _open_cbc_disv(
 def check_model_budget(
     cbc_path: Path, headers: dict[str, list[Imeth1Header | Imeth6Header]]
 ) -> None:
-    """Raise if the file is a package's own budget, whose flows aren't by cell."""
+    """Raise if the file is a package's budget, whose flows aren't by cell."""
     # only an advanced package's budget has a `gwf` term, its exchange with the aquifer
     kinds = {"gwf": "an advanced package's", "mover-flow": "a mover's"}
     for header_list in headers.values():
