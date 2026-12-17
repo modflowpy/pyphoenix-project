@@ -21,6 +21,7 @@ from flopy4.mf6.component import Component, WorkspaceComponent
 from flopy4.mf6.converter import unstructure
 from flopy4.mf6.enums import NetCDFFormat
 from flopy4.mf6.load_context import LoadContext
+from flopy4.mf6.model import Model
 from flopy4.mf6.netcdf import NetCDFModel
 from flopy4.uio import DEFAULT_REGISTRY
 
@@ -130,6 +131,9 @@ def _load_mf6(
     from flopy4.mf6.converter.ingress.structure import structure_component
 
     path = Path(path)
+    # a model loaded on its own is named for its name file
+    if name is None and issubclass(cls, Model):
+        name = path.stem
     context = context or LoadContext(workspace=path.parent)
     assert context.workspace is not None
     with open(path, "r") as fp:
