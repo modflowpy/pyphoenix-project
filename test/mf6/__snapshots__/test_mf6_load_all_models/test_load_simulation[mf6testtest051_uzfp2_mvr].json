@@ -101,14 +101,6 @@
   },
   "simulation/uzfp2_mvr/SFR_1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[145] 3c23a39afefd23c8",
-        "n": 145,
-        "sfrsetting": "6468 chars 40cea7d4554e1c8f"
-      }
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -163,11 +155,18 @@
     "print_stage": true,
     "save_flows": false,
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[145] 3c23a39afefd23c8",
+        "n": 145,
+        "sfrsetting": "6468 chars 40cea7d4554e1c8f"
+      }
+    },
     "ts": []
   },
   "simulation/uzfp2_mvr/UZF_1": {
     "__type__": "Uzf",
-    "_stress_period_data": "5066 chars 5f189b01dcaa3fd9",
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -205,6 +204,7 @@
     "simulate_et": true,
     "simulate_gwseep": true,
     "square_gwet": false,
+    "stress_period_data": "5066 chars 5f189b01dcaa3fd9",
     "ts": [],
     "unsat_etae": false,
     "unsat_etwc": false
@@ -229,20 +229,6 @@
   },
   "simulation/uzfp2_mvr/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] 5c05b40737dca5f1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 14be008d94fb5fbc",
-        "cond": "float64[2] b9c8dcff41172651",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -258,6 +244,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] 5c05b40737dca5f1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 14be008d94fb5fbc",
+        "cond": "float64[2] b9c8dcff41172651",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/uzfp2_mvr/ic": {
@@ -278,20 +278,6 @@
   },
   "simulation/uzfp2_mvr/mvr": {
     "__type__": "Mvr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "id1": "int64[116] f103951c1567c165",
-        "id2": "int64[116] 240740fedddc775a",
-        "mname1": "696 chars 0ec7f83c2d7a9629",
-        "mname2": "696 chars 0ec7f83c2d7a9629",
-        "mvrtype": "1160 chars 90958b0a1c63c15b",
-        "n": 116,
-        "pname1": "1044 chars 705c449942c6070e",
-        "pname2": "1044 chars cf946a8ddf68609c",
-        "value": "float64[116] c092d4acdb4469a2"
-      }
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 10,
@@ -318,7 +304,21 @@
       ]
     },
     "print_flows": true,
-    "print_input": true
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "id1": "int64[116] f103951c1567c165",
+        "id2": "int64[116] 240740fedddc775a",
+        "mname1": "696 chars 0ec7f83c2d7a9629",
+        "mname2": "696 chars 0ec7f83c2d7a9629",
+        "mvrtype": "1160 chars 90958b0a1c63c15b",
+        "n": 116,
+        "pname1": "1044 chars 705c449942c6070e",
+        "pname2": "1044 chars cf946a8ddf68609c",
+        "value": "float64[116] c092d4acdb4469a2"
+      }
+    }
   },
   "simulation/uzfp2_mvr/npf": {
     "__type__": "Npf",
@@ -353,7 +353,29 @@
   },
   "simulation/uzfp2_mvr/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "uzfp2_mvr.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "uzfp2_mvr.oc",
+    "head_file": "uzfp2_mvr.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -398,29 +420,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "uzfp2_mvr.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "uzfp2_mvr.oc",
-    "head_file": "uzfp2_mvr.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/uzfp2_mvr/sto": {
     "__type__": "Sto",
@@ -449,7 +449,23 @@
   },
   "simulation/uzfp2_mvr/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "uzfp2_mvr.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -597,22 +613,6 @@
         "q": []
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "uzfp2_mvr.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   }
 }

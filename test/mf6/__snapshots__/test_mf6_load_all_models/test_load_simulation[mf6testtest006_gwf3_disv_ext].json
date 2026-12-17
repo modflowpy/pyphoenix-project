@@ -50,7 +50,20 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 121,
+      "nlay": 1,
+      "nodes": 121,
+      "nvert": 148
+    },
+    "filename": "flow.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[14, 0] da39a3ee5e6b4b0d",
@@ -75,19 +88,6 @@
         "n": 14
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 121,
-      "nlay": 1,
-      "nodes": 121,
-      "nvert": 148
-    },
-    "filename": "flow.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/disv": {
@@ -189,7 +189,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow.cbc",
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 121,
+      "nlay": 1,
+      "nodes": 121,
+      "nvert": 148
+    },
+    "filename": "flow.oc",
+    "head_file": "flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -212,8 +223,11 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "flow.cbc",
+    }
+  },
+  "simulation/GWF_1/rch-1": {
+    "__type__": "Rch",
+    "boundnames": false,
     "dims": {
       "ncelldim": 2,
       "ncpl": 121,
@@ -221,13 +235,13 @@
       "nodes": 121,
       "nvert": 148
     },
-    "filename": "flow.oc",
-    "head_file": "flow.hds",
-    "name": "oc"
-  },
-  "simulation/GWF_1/rch-1": {
-    "__type__": "Rch",
-    "_stress_period_data": {
+    "filename": "flow.rch",
+    "fixed_cell": true,
+    "name": "rch-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -248,20 +262,6 @@
         "recharge": "float64[10] 8fc36a50d0ba5aab"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 121,
-      "nlay": 1,
-      "nodes": 121,
-      "nvert": 148
-    },
-    "filename": "flow.rch",
-    "fixed_cell": true,
-    "name": "rch-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": false,
     "ts": []
   },
   "simulation/ims-1": {

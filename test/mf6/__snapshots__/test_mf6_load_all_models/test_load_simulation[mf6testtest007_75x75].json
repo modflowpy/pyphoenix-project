@@ -80,16 +80,6 @@
   },
   "simulation/mf6/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[150, 0] da39a3ee5e6b4b0d",
-        "boundname": "900 chars dadc720a94af07cd",
-        "cellid": "int64[150, 3] 3d1f4ed1a4085831",
-        "head": "float64[150] b5f4dc74e25efdbb",
-        "n": 150
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -104,6 +94,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[150, 0] da39a3ee5e6b4b0d",
+        "boundname": "900 chars dadc720a94af07cd",
+        "cellid": "int64[150, 3] 3d1f4ed1a4085831",
+        "head": "float64[150] b5f4dc74e25efdbb",
+        "n": 150
+      }
+    },
     "ts": []
   },
   "simulation/mf6/dis": {
@@ -169,7 +169,29 @@
   },
   "simulation/mf6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "mf6.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 75,
+      "ncpl": 5625,
+      "nlay": 1,
+      "nodes": 5625,
+      "nrow": 75
+    },
+    "filename": "mf6.oc",
+    "head_file": "mf6.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -221,29 +243,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "mf6.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 75,
-      "ncpl": 5625,
-      "nlay": 1,
-      "nodes": 5625,
-      "nrow": 75
-    },
-    "filename": "mf6.oc",
-    "head_file": "mf6.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/mf6/sto": {
     "__type__": "Sto",
@@ -273,7 +273,23 @@
   },
   "simulation/mf6/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 75,
+      "ncpl": 5625,
+      "nlay": 1,
+      "nodes": 5625,
+      "nrow": 75
+    },
+    "filename": "mf6.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[1, 0] da39a3ee5e6b4b0d",
@@ -295,22 +311,6 @@
         "q": "float64[1] 6b6821364cdcaac9"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 75,
-      "ncpl": 5625,
-      "nlay": 1,
-      "nodes": 5625,
-      "nrow": 75
-    },
-    "filename": "mf6.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/tdis": {

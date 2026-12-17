@@ -90,17 +90,6 @@
   },
   "simulation/GWF_1/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[36, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[36] a47b33a0a40b8ec6",
-        "boundname": "216 chars 36ca99dfb649a830",
-        "cellid": "int64[36, 1] ec30dfe3d49f6825",
-        "cond": "float64[36] 06f6e34875b444e1",
-        "n": 36
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -114,6 +103,17 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[36, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[36] a47b33a0a40b8ec6",
+        "boundname": "216 chars 36ca99dfb649a830",
+        "cellid": "int64[36, 1] ec30dfe3d49f6825",
+        "cond": "float64[36] 06f6e34875b444e1",
+        "n": 36
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/gnc": {
@@ -181,7 +181,17 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "keating.cbb",
+    "dims": {
+      "ncelldim": 1,
+      "nja": 222360,
+      "nodes": 32040,
+      "nvert": 1602
+    },
+    "filename": "keating.oc",
+    "head_file": "keating.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -204,21 +214,24 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "keating.cbb",
+    }
+  },
+  "simulation/GWF_1/rch-1": {
+    "__type__": "Rch",
+    "boundnames": false,
     "dims": {
       "ncelldim": 1,
       "nja": 222360,
       "nodes": 32040,
       "nvert": 1602
     },
-    "filename": "keating.oc",
-    "head_file": "keating.hds",
-    "name": "oc"
-  },
-  "simulation/GWF_1/rch-1": {
-    "__type__": "Rch",
-    "_stress_period_data": {
+    "filename": "keating.rch",
+    "fixed_cell": false,
+    "name": "rch-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[24, 0] da39a3ee5e6b4b0d",
@@ -253,19 +266,6 @@
         "recharge": "float64[24] 0804ba725a9322b4"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 1,
-      "nja": 222360,
-      "nodes": 32040,
-      "nvert": 1602
-    },
-    "filename": "keating.rch",
-    "fixed_cell": false,
-    "name": "rch-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": false,
     "ts": []
   },
   "simulation/ims-1": {

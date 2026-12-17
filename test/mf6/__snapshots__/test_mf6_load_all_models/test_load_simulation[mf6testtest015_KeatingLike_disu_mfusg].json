@@ -53,7 +53,18 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 1,
+      "nja": 166,
+      "nodes": 38
+    },
+    "filename": "keatinglike.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": false,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[3, 0] da39a3ee5e6b4b0d",
@@ -67,17 +78,6 @@
         "n": 3
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 1,
-      "nja": 166,
-      "nodes": 38
-    },
-    "filename": "keatinglike.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": false,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/disu": {
@@ -138,7 +138,16 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "keatinglike.cbb",
+    "dims": {
+      "ncelldim": 1,
+      "nja": 166,
+      "nodes": 38
+    },
+    "filename": "keatinglike.oc",
+    "head_file": "keatinglike.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -161,31 +170,10 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "keatinglike.cbb",
-    "dims": {
-      "ncelldim": 1,
-      "nja": 166,
-      "nodes": 38
-    },
-    "filename": "keatinglike.oc",
-    "head_file": "keatinglike.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rch",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null
-        ],
-        "cellid": "int64[1, 1] b0aa4b549f325cca",
-        "n": 1,
-        "recharge": "float64[1] 11dd9361ef57e426"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -198,6 +186,18 @@
     "print_flows": false,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null
+        ],
+        "cellid": "int64[1, 1] b0aa4b549f325cca",
+        "n": 1,
+        "recharge": "float64[1] 11dd9361ef57e426"
+      }
+    },
     "ts": []
   },
   "simulation/ims-1": {

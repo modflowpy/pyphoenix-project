@@ -114,7 +114,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "model.cbb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 1,
+      "ncpl": 1,
+      "nlay": 4,
+      "nodes": 4,
+      "nrow": 1
+    },
+    "filename": "model.oc",
+    "head_file": "model.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -137,19 +149,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "model.cbb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 1,
-      "ncpl": 1,
-      "nlay": 4,
-      "nodes": 4,
-      "nrow": 1
-    },
-    "filename": "model.oc",
-    "head_file": "model.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -174,7 +174,23 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 1,
+      "ncpl": 1,
+      "nlay": 4,
+      "nodes": 4,
+      "nrow": 1
+    },
+    "filename": "model.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[1, 0] da39a3ee5e6b4b0d",
@@ -196,22 +212,6 @@
         "q": "float64[1] 78e7013ffb07fc54"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 1,
-      "ncpl": 1,
-      "nlay": 4,
-      "nodes": 4,
-      "nrow": 1
-    },
-    "filename": "model.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": false,
     "ts": []
   },
   "simulation/ims-1": {

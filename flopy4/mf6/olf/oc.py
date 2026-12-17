@@ -100,8 +100,7 @@ class Oc(Package):
         converter=Qoutflowprint.convert,
         block="options",
     )
-    _stress_period_data: Optional[dict[int, list[_StressPeriodDataItem]]] = list_(
-        alias="stress_period_data",
+    stress_period_data: Optional[dict[int, list[_StressPeriodDataItem]]] = list_(
         default=None,
         repr=False,
         block="period",

@@ -54,8 +54,7 @@ class Tvs(Package):
     ts: list[Ts] = child(
         block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
-    _stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
-        alias="stress_period_data",
+    stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,
         repr=False,
         block="period",

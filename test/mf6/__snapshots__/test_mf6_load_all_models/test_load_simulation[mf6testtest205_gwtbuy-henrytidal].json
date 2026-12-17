@@ -107,7 +107,6 @@
   },
   "simulation/gwf_henry/drn-1": {
     "__type__": "Drn",
-    "_stress_period_data": "280764 chars 252fa3d80715f79c",
     "auxiliary": [
       "CONCENTRATION"
     ],
@@ -126,11 +125,11 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": "280764 chars 252fa3d80715f79c",
     "ts": []
   },
   "simulation/gwf_henry/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": "335609 chars 45b6b0f7db21250a",
     "auxiliary": [
       "CONCENTRATION",
       "DENSITY"
@@ -150,6 +149,7 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": "335609 chars 45b6b0f7db21250a",
     "ts": []
   },
   "simulation/gwf_henry/ic": {
@@ -196,7 +196,29 @@
   },
   "simulation/gwf_henry/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "gwf_henry.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 80,
+      "ncpl": 80,
+      "nlay": 40,
+      "nodes": 3200,
+      "nrow": 1
+    },
+    "filename": "gwf_henry.oc",
+    "head_file": "gwf_henry.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -219,29 +241,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "gwf_henry.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 80,
-      "ncpl": 80,
-      "nlay": 40,
-      "nodes": 3200,
-      "nrow": 1
-    },
-    "filename": "gwf_henry.oc",
-    "head_file": "gwf_henry.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/gwf_henry/sto": {
     "__type__": "Sto",
@@ -269,16 +269,6 @@
   },
   "simulation/gwf_henry/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[40, 1] 1aa0cb9b7917d445",
-        "boundname": "240 chars 65361fa17dffc6e6",
-        "cellid": "int64[40, 3] 6cbd93e97319537a",
-        "n": 40,
-        "q": "float64[40] 2c52d3ba784d4ba9"
-      }
-    },
     "auxiliary": [
       "CONCENTRATION"
     ],
@@ -298,6 +288,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[40, 1] 1aa0cb9b7917d445",
+        "boundname": "240 chars 65361fa17dffc6e6",
+        "cellid": "int64[40, 3] 6cbd93e97319537a",
+        "n": 40,
+        "q": "float64[40] 2c52d3ba784d4ba9"
+      }
+    },
     "ts": []
   },
   "simulation/gwfgwt-1": {
@@ -436,25 +436,6 @@
   },
   "simulation/gwt_henry/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "CONCENTRATION"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "LAST",
-          "rtype": "CONCENTRATION"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        }
-      ]
-    },
     "budget_file": "gwt_henry.cbc",
     "concentration_file": "gwt_henry.ucn",
     "concentrationprint": {
@@ -476,7 +457,26 @@
       "nrow": 1
     },
     "filename": "gwt_henry.oc",
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "CONCENTRATION"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "LAST",
+          "rtype": "CONCENTRATION"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        }
+      ]
+    }
   },
   "simulation/gwt_henry/ssm": {
     "__type__": "Ssm",

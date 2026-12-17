@@ -83,18 +83,6 @@
   },
   "simulation/mf6/SFR_1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "n": 1,
-        "sfrsetting": {
-          "__table__": "Inflow",
-          "inflow": "float64[1] bcf6b779281b4953",
-          "n": 1
-        }
-      }
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -161,6 +149,18 @@
     "print_stage": true,
     "save_flows": true,
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "n": 1,
+        "sfrsetting": {
+          "__table__": "Inflow",
+          "inflow": "float64[1] bcf6b779281b4953",
+          "n": 1
+        }
+      }
+    },
     "time_conversion": "86400.0",
     "ts": []
   },
@@ -354,7 +354,29 @@
   },
   "simulation/mf6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "mf6.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 21,
+      "ncpl": 21,
+      "nlay": 3,
+      "nodes": 63,
+      "nrow": 1
+    },
+    "filename": "mf6.oc6",
+    "head_file": "mf6.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -389,29 +411,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "mf6.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 21,
-      "ncpl": 21,
-      "nlay": 3,
-      "nodes": 63,
-      "nrow": 1
-    },
-    "filename": "mf6.oc6",
-    "head_file": "mf6.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/mf6/sto": {
     "__type__": "Sto",

@@ -59,7 +59,7 @@ Kind = Literal["float", "int", "object"]
 
 
 def period_list_field(cls: type) -> Optional[attrs.Attribute]:
-    """A package's period list field (``_stress_period_data``), if any."""
+    """A package's period list field (``stress_period_data``), if any."""
     return next(
         (
             f

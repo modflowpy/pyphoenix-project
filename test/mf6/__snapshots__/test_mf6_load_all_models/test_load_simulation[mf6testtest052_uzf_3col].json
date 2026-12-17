@@ -80,19 +80,6 @@
   },
   "simulation/mf6/CHD-IB": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 3f97f65677066738",
-        "head": "float64[2] cd01b3e39400da33",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -107,25 +94,23 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 3f97f65677066738",
+        "head": "float64[2] cd01b3e39400da33",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/mf6/UZF_1": {
     "__type__": "Uzf",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "extdp": "float64[1] 05fe405753166f12",
-        "extwc": "float64[1] 05fe405753166f12",
-        "finf": "float64[1] 3eafb06982d26cb8",
-        "ha": "float64[1] 05fe405753166f12",
-        "hroot": "float64[1] 05fe405753166f12",
-        "ifno": "int64[1] 05fe405753166f12",
-        "n": 1,
-        "pet": "float64[1] 05fe405753166f12",
-        "rootact": "float64[1] 05fe405753166f12"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -167,6 +152,21 @@
     "simulate_et": true,
     "simulate_gwseep": false,
     "square_gwet": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "extdp": "float64[1] 05fe405753166f12",
+        "extwc": "float64[1] 05fe405753166f12",
+        "finf": "float64[1] 3eafb06982d26cb8",
+        "ha": "float64[1] 05fe405753166f12",
+        "hroot": "float64[1] 05fe405753166f12",
+        "ifno": "int64[1] 05fe405753166f12",
+        "n": 1,
+        "pet": "float64[1] 05fe405753166f12",
+        "rootact": "float64[1] 05fe405753166f12"
+      }
+    },
     "ts": [],
     "unsat_etae": false,
     "unsat_etwc": false
@@ -237,25 +237,6 @@
   },
   "simulation/mf6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "budget_file": "mf6_uzf3col.cbb",
     "dims": {
       "ncelldim": 3,
@@ -277,7 +258,26 @@
         "width": 11
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/mf6/sto": {
     "__type__": "Sto",

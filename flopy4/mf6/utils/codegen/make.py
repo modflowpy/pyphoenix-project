@@ -1949,12 +1949,10 @@ def build_component_spec(
                 _spd_meta["dim_required"] = True
         period_specs.append(
             FieldSpec(
-                dfn_name="_stress_period_data",
-                py_name="_stress_period_data",
+                dfn_name="stress_period_data",
+                py_name="stress_period_data",
                 type_annotation=f"Optional[dict[int, list[{_period_item}]]]",
-                spec_call=_ml_field(
-                    "list_", alias="stress_period_data", repr_=False, metadata=_spd_meta
-                ),
+                spec_call=_ml_field("list_", repr_=False, metadata=_spd_meta),
                 generatable=True,
             )
         )

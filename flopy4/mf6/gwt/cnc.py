@@ -83,8 +83,7 @@ class Cnc(Package):
         block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
-    _stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
-        alias="stress_period_data",
+    stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,
         repr=False,
         block="period",

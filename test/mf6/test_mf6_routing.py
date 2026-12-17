@@ -58,12 +58,12 @@ def test_alias():
 
 
 def test_untagged():
-    assert spec.block_keys(Chd, "period").untagged.name == "_stress_period_data"
+    assert spec.block_keys(Chd, "period").untagged.name == "stress_period_data"
     assert spec.block_keys(Sto, "period").untagged.name == "stress_period_data"
     assert spec.block_keys(Tas, "time").untagged.name == "tas_array"
     # rows that lead with a value, whatever keyword follows it
     lak = spec.block_keys(Lak, "period")
-    assert lak.untagged.name == "_stress_period_data"
+    assert lak.untagged.name == "stress_period_data"
     assert not lak.tagged
 
 

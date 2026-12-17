@@ -53,7 +53,83 @@
   },
   "simulation/GWF_1/MAW-NT_Well": {
     "__type__": "Maw",
-    "_stress_period_data": {
+    "auxiliary": [
+      "aux1",
+      "aux2"
+    ],
+    "boundnames": true,
+    "connectiondata": {
+      "__table__": "Connectiondata",
+      "cellid": "int64[4, 3] de78e57c03ed2de9",
+      "hk_skin": "float64[4] 3d2950a6fd535d00",
+      "icon": "int64[4] 70e44613040e1c15",
+      "ifno": "int64[4] 593a42b05d60259e",
+      "n": 4,
+      "radius_skin": "float64[4] de8a847bff8c343d",
+      "scrn_bot": "float64[4] 8f4234cf12d82f1c",
+      "scrn_top": "float64[4] 124c422009b263ec"
+    },
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 2,
+      "nodes": 20402,
+      "nrow": 101
+    },
+    "filename": "NT_Transient.maw",
+    "flow_correction": false,
+    "flowing_wells": false,
+    "mover": false,
+    "name": "MAW-NT_Well",
+    "nmawwells": 2,
+    "no_well_storage": true,
+    "non_vertical_wells": false,
+    "obs": "<Obs obs>",
+    "packagedata": {
+      "__table__": "Packagedata",
+      "aux": [
+        [
+          {
+            "__type__": "TimeSeriesRef",
+            "name": "aux1"
+          },
+          {
+            "__type__": "TimeSeriesRef",
+            "name": "aux2"
+          }
+        ],
+        [
+          {
+            "__type__": "TimeSeriesRef",
+            "name": "aux2"
+          },
+          {
+            "__type__": "TimeSeriesRef",
+            "name": "aux1"
+          }
+        ]
+      ],
+      "bottom": "float64[2] ded71c81501c799a",
+      "boundname": [
+        "pw",
+        "pw"
+      ],
+      "condeqn": [
+        "SPECIFIED",
+        "SPECIFIED"
+      ],
+      "ifno": "int64[2] 031ee8071545c35f",
+      "n": 2,
+      "ngwfnodes": "int64[2] 21fdd1ec71ba268f",
+      "radius": "float64[2] 47142a2f981d6fe6",
+      "strt": "float64[2] 5e4810cbb5ccbc2a"
+    },
+    "print_flows": true,
+    "print_head": false,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "ifno": "int64[6] 09bbad0f697a2e15",
@@ -141,82 +217,6 @@
         "n": 2
       }
     },
-    "auxiliary": [
-      "aux1",
-      "aux2"
-    ],
-    "boundnames": true,
-    "connectiondata": {
-      "__table__": "Connectiondata",
-      "cellid": "int64[4, 3] de78e57c03ed2de9",
-      "hk_skin": "float64[4] 3d2950a6fd535d00",
-      "icon": "int64[4] 70e44613040e1c15",
-      "ifno": "int64[4] 593a42b05d60259e",
-      "n": 4,
-      "radius_skin": "float64[4] de8a847bff8c343d",
-      "scrn_bot": "float64[4] 8f4234cf12d82f1c",
-      "scrn_top": "float64[4] 124c422009b263ec"
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 2,
-      "nodes": 20402,
-      "nrow": 101
-    },
-    "filename": "NT_Transient.maw",
-    "flow_correction": false,
-    "flowing_wells": false,
-    "mover": false,
-    "name": "MAW-NT_Well",
-    "nmawwells": 2,
-    "no_well_storage": true,
-    "non_vertical_wells": false,
-    "obs": "<Obs obs>",
-    "packagedata": {
-      "__table__": "Packagedata",
-      "aux": [
-        [
-          {
-            "__type__": "TimeSeriesRef",
-            "name": "aux1"
-          },
-          {
-            "__type__": "TimeSeriesRef",
-            "name": "aux2"
-          }
-        ],
-        [
-          {
-            "__type__": "TimeSeriesRef",
-            "name": "aux2"
-          },
-          {
-            "__type__": "TimeSeriesRef",
-            "name": "aux1"
-          }
-        ]
-      ],
-      "bottom": "float64[2] ded71c81501c799a",
-      "boundname": [
-        "pw",
-        "pw"
-      ],
-      "condeqn": [
-        "SPECIFIED",
-        "SPECIFIED"
-      ],
-      "ifno": "int64[2] 031ee8071545c35f",
-      "n": 2,
-      "ngwfnodes": "int64[2] 21fdd1ec71ba268f",
-      "radius": "float64[2] 47142a2f981d6fe6",
-      "strt": "float64[2] 5e4810cbb5ccbc2a"
-    },
-    "print_flows": true,
-    "print_head": false,
-    "print_input": true,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -484,7 +484,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "NT_Transient.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 2,
+      "nodes": 20402,
+      "nrow": 101
+    },
+    "filename": "NT_Transient.oc",
+    "head_file": "NT_Transient.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -563,19 +575,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "NT_Transient.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 2,
-      "nodes": 20402,
-      "nrow": 101
-    },
-    "filename": "NT_Transient.oc",
-    "head_file": "NT_Transient.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",

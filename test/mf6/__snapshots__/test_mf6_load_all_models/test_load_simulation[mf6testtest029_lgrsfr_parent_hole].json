@@ -81,14 +81,6 @@
   },
   "simulation/sfr_hole/SFR_1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[432] f3f619d195a30a00",
-        "n": 432,
-        "sfrsetting": "19224 chars c844420adf1bbfa4"
-      }
-    },
     "boundnames": false,
     "budget_file": "sfr_hole.sfr.bud",
     "connectiondata": {
@@ -133,20 +125,18 @@
     "print_stage": true,
     "save_flows": true,
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[432] f3f619d195a30a00",
+        "n": 432,
+        "sfrsetting": "19224 chars c844420adf1bbfa4"
+      }
+    },
     "ts": []
   },
   "simulation/sfr_hole/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] ee1787ddd2f53bba",
-        "head": "float64[100] 83a9fae6f8f3948e",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -161,6 +151,16 @@
     "print_flows": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] ee1787ddd2f53bba",
+        "head": "float64[100] 83a9fae6f8f3948e",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/sfr_hole/dis": {
@@ -230,7 +230,29 @@
   },
   "simulation/sfr_hole/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "sfr_hole.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 108,
+      "ncpl": 5400,
+      "nlay": 1,
+      "nodes": 5400,
+      "nrow": 50
+    },
+    "filename": "sfr_hole.oc",
+    "head_file": "sfr_hole.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -253,44 +275,10 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "sfr_hole.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 108,
-      "ncpl": 5400,
-      "nlay": 1,
-      "nodes": 5400,
-      "nrow": 50
-    },
-    "filename": "sfr_hole.oc",
-    "head_file": "sfr_hole.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/sfr_hole/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null
-        ],
-        "cellid": "int64[1, 3] cda05a88f59aea0a",
-        "n": 1,
-        "q": "float64[1] 54ed0897267656cc"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -307,6 +295,18 @@
     "print_flows": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null
+        ],
+        "cellid": "int64[1, 3] cda05a88f59aea0a",
+        "n": 1,
+        "q": "float64[1] 54ed0897267656cc"
+      }
+    },
     "ts": []
   },
   "simulation/tdis": {

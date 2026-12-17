@@ -60,21 +60,6 @@
   },
   "simulation/GWF_1/EVT": {
     "__type__": "Evt",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[150, 0] da39a3ee5e6b4b0d",
-        "boundname": "900 chars dadc720a94af07cd",
-        "cellid": "int64[150, 3] 682f58cd913c7892",
-        "depth": "float64[150] 097fff99729da30d",
-        "n": 150,
-        "petm": "float64[150, 2] b83b19556869637b",
-        "petm0": "900 chars dadc720a94af07cd",
-        "pxdp": "float64[150, 2] 1c2131b9e6082359",
-        "rate": "float64[150] dad9eec0ea41fa25",
-        "surface": "float64[150] 227b8ed184ae2346"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -91,26 +76,26 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[150, 0] da39a3ee5e6b4b0d",
+        "boundname": "900 chars dadc720a94af07cd",
+        "cellid": "int64[150, 3] 682f58cd913c7892",
+        "depth": "float64[150] 097fff99729da30d",
+        "n": 150,
+        "petm": "float64[150, 2] b83b19556869637b",
+        "petm0": "900 chars dadc720a94af07cd",
+        "pxdp": "float64[150, 2] 1c2131b9e6082359",
+        "rate": "float64[150] dad9eec0ea41fa25",
+        "surface": "float64[150] 227b8ed184ae2346"
+      }
+    },
     "surf_rate_specified": false,
     "ts": []
   },
   "simulation/GWF_1/GHB-TIDAL": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[30, 0] da39a3ee5e6b4b0d",
-        "bhead": {
-          "__table__": "TimeSeriesRef",
-          "n": 30,
-          "name": "270 chars f9610687eb4da577"
-        },
-        "boundname": "420 chars 7b775882cf831410",
-        "cellid": "int64[30, 3] 039fa4d07a6ca244",
-        "cond": "float64[30] 58bb29110cf80a58",
-        "n": 30
-      }
-    },
     "boundnames": true,
     "dims": {
       "ncelldim": 3,
@@ -127,6 +112,21 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[30, 0] da39a3ee5e6b4b0d",
+        "bhead": {
+          "__table__": "TimeSeriesRef",
+          "n": 30,
+          "name": "270 chars f9610687eb4da577"
+        },
+        "boundname": "420 chars 7b775882cf831410",
+        "cellid": "int64[30, 3] 039fa4d07a6ca244",
+        "cond": "float64[30] 58bb29110cf80a58",
+        "n": 30
+      }
+    },
     "ts": [
       "<Ts ts-1>"
     ]
@@ -229,20 +229,6 @@
   },
   "simulation/GWF_1/RCH-ZONE_1": {
     "__type__": "Rch",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[84, 1] 2fd8c8204a745a8a",
-        "boundname": "519 chars ef8d6e62e7fe88d5",
-        "cellid": "int64[84, 3] e36a580a2cb5ecc8",
-        "n": 84,
-        "recharge": {
-          "__table__": "TimeSeriesRef",
-          "n": 84,
-          "name": "756 chars 9206f3aa3208e27d"
-        }
-      }
-    },
     "auxiliary": [
       "MULTIPLIER"
     ],
@@ -262,6 +248,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[84, 1] 2fd8c8204a745a8a",
+        "boundname": "519 chars ef8d6e62e7fe88d5",
+        "cellid": "int64[84, 3] e36a580a2cb5ecc8",
+        "n": 84,
+        "recharge": {
+          "__table__": "TimeSeriesRef",
+          "n": 84,
+          "name": "756 chars 9206f3aa3208e27d"
+        }
+      }
+    },
     "ts": [
       "<Ts ts-1>"
     ]
@@ -299,7 +299,26 @@
   },
   "simulation/GWF_1/RCH-ZONE_2": {
     "__type__": "Rch",
-    "_stress_period_data": {
+    "auxiliary": [
+      "MULTIPLIER"
+    ],
+    "auxmultname": "MULTIPLIER",
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 3,
+      "nodes": 450,
+      "nrow": 15
+    },
+    "filename": "AdvGW_tidal_2.rch",
+    "fixed_cell": true,
+    "name": "RCH-ZONE_2",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[20, 1] 9dc3ae7e6232a6ef",
@@ -355,25 +374,6 @@
         }
       }
     },
-    "auxiliary": [
-      "MULTIPLIER"
-    ],
-    "auxmultname": "MULTIPLIER",
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 3,
-      "nodes": 450,
-      "nrow": 15
-    },
-    "filename": "AdvGW_tidal_2.rch",
-    "fixed_cell": true,
-    "name": "RCH-ZONE_2",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -411,20 +411,6 @@
   },
   "simulation/GWF_1/RCH-ZONE_3": {
     "__type__": "Rch",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[54, 1] 83371e6a8740e19c",
-        "boundname": "324 chars 8642ba1b5ea57b28",
-        "cellid": "int64[54, 3] f96bb4e037db5c49",
-        "n": 54,
-        "recharge": {
-          "__table__": "TimeSeriesRef",
-          "n": 54,
-          "name": "486 chars 85c8f78b40b1802d"
-        }
-      }
-    },
     "auxiliary": [
       "MULTIPLIER"
     ],
@@ -444,6 +430,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[54, 1] 83371e6a8740e19c",
+        "boundname": "324 chars 8642ba1b5ea57b28",
+        "cellid": "int64[54, 3] f96bb4e037db5c49",
+        "n": 54,
+        "recharge": {
+          "__table__": "TimeSeriesRef",
+          "n": 54,
+          "name": "486 chars 85c8f78b40b1802d"
+        }
+      }
+    },
     "ts": [
       "<Ts ts-1>"
     ]
@@ -481,7 +481,23 @@
   },
   "simulation/GWF_1/RIV": {
     "__type__": "Riv",
-    "_stress_period_data": {
+    "boundnames": true,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 3,
+      "nodes": 450,
+      "nrow": 15
+    },
+    "filename": "AdvGW_tidal.riv",
+    "mover": false,
+    "name": "RIV",
+    "obs": "<Obs obs>",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[20, 0] da39a3ee5e6b4b0d",
@@ -518,22 +534,6 @@
         }
       }
     },
-    "boundnames": true,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 3,
-      "nodes": 450,
-      "nrow": 15
-    },
-    "filename": "AdvGW_tidal.riv",
-    "mover": false,
-    "name": "RIV",
-    "obs": "<Obs obs>",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -688,7 +688,28 @@
   },
   "simulation/GWF_1/WEL": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "auxiliary": [
+      "var1",
+      "var2",
+      "var3"
+    ],
+    "boundnames": true,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 3,
+      "nodes": 450,
+      "nrow": 15
+    },
+    "filename": "AdvGW_tidal.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "WEL",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "1": {
         "__table__": "StressPeriodData",
         "aux": "float64[3, 3] bf0885c47eb4ae12",
@@ -756,27 +777,6 @@
         ]
       }
     },
-    "auxiliary": [
-      "var1",
-      "var2",
-      "var3"
-    ],
-    "boundnames": true,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 3,
-      "nodes": 450,
-      "nrow": 15
-    },
-    "filename": "AdvGW_tidal.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "WEL",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -956,7 +956,29 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "AdvGW_tidal.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 3,
+      "nodes": 450,
+      "nrow": 15
+    },
+    "filename": "AdvGW_tidal.oc",
+    "head_file": "AdvGW_tidal.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -984,29 +1006,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "AdvGW_tidal.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 3,
-      "nodes": 450,
-      "nrow": 15
-    },
-    "filename": "AdvGW_tidal.oc",
-    "head_file": "AdvGW_tidal.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",

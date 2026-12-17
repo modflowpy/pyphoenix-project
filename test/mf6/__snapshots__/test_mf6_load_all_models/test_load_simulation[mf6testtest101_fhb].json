@@ -97,7 +97,21 @@
   },
   "simulation/test_fhb/CHD-HEAD(FHB)": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 30,
+      "nlay": 1,
+      "nodes": 30,
+      "nrow": 3
+    },
+    "filename": "test_fhb.fhb.chd",
+    "name": "CHD-HEAD(FHB)",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[3, 0] da39a3ee5e6b4b0d",
@@ -119,20 +133,6 @@
         "n": 3
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 30,
-      "nlay": 1,
-      "nodes": 30,
-      "nrow": 3
-    },
-    "filename": "test_fhb.fhb.chd",
-    "name": "CHD-HEAD(FHB)",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -174,7 +174,23 @@
   },
   "simulation/test_fhb/WEL-FLOWS(FHB)": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 30,
+      "nlay": 1,
+      "nodes": 30,
+      "nrow": 3
+    },
+    "filename": "test_fhb.fhb.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "WEL-FLOWS(FHB)",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[1, 0] da39a3ee5e6b4b0d",
@@ -192,22 +208,6 @@
         }
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 30,
-      "nlay": 1,
-      "nodes": 30,
-      "nrow": 3
-    },
-    "filename": "test_fhb.fhb.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "WEL-FLOWS(FHB)",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -264,20 +264,6 @@
   },
   "simulation/test_fhb/drn-1": {
     "__type__": "Drn",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          "drain_r1",
-          "drain_r3"
-        ],
-        "cellid": "int64[2, 3] 4aad3e2472ca11c5",
-        "cond": "float64[2] ff9f1f5ade82fd6a",
-        "elev": "float64[2] bdd2510035a0b398",
-        "n": 2
-      }
-    },
     "boundnames": true,
     "dims": {
       "ncelldim": 3,
@@ -294,6 +280,20 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          "drain_r1",
+          "drain_r3"
+        ],
+        "cellid": "int64[2, 3] 4aad3e2472ca11c5",
+        "cond": "float64[2] ff9f1f5ade82fd6a",
+        "elev": "float64[2] bdd2510035a0b398",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/test_fhb/drn-1/obs": {
@@ -390,25 +390,6 @@
   },
   "simulation/test_fhb/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 10,
@@ -429,7 +410,26 @@
         "width": 5
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/test_fhb/sto": {
     "__type__": "Sto",

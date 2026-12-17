@@ -57,16 +57,6 @@
   },
   "simulation/Biscayne/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[3536, 0] da39a3ee5e6b4b0d",
-        "boundname": "21216 chars ca6cbcc81e1d47a7",
-        "cellid": "int64[3536, 1] 0dee1e2119ebea66",
-        "head": "float64[3536] a94196bfed271de5",
-        "n": 3536
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -78,6 +68,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[3536, 0] da39a3ee5e6b4b0d",
+        "boundname": "21216 chars ca6cbcc81e1d47a7",
+        "cellid": "int64[3536, 1] 0dee1e2119ebea66",
+        "head": "float64[3536] a94196bfed271de5",
+        "n": 3536
+      }
+    },
     "ts": []
   },
   "simulation/Biscayne/disu": {
@@ -101,7 +101,6 @@
   },
   "simulation/Biscayne/evt-1": {
     "__type__": "Evt",
-    "_stress_period_data": "46490 chars 34afe9cce5fb16d6",
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -114,6 +113,7 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": "46490 chars 34afe9cce5fb16d6",
     "surf_rate_specified": false,
     "ts": []
   },
@@ -179,7 +179,16 @@
   },
   "simulation/Biscayne/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "biscayne.cbb",
+    "dims": {
+      "ncelldim": 1,
+      "nja": 559955,
+      "nodes": 106257
+    },
+    "filename": "biscayne.oc",
+    "head_file": "biscayne.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -224,20 +233,10 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "biscayne.cbb",
-    "dims": {
-      "ncelldim": 1,
-      "nja": 559955,
-      "nodes": 106257
-    },
-    "filename": "biscayne.oc",
-    "head_file": "biscayne.hds",
-    "name": "oc"
+    }
   },
   "simulation/Biscayne/rch-1": {
     "__type__": "Rch",
-    "_stress_period_data": "13488 chars 93cd309fc6823898",
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -250,11 +249,11 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": "13488 chars 93cd309fc6823898",
     "ts": []
   },
   "simulation/Biscayne/riv-1": {
     "__type__": "Riv",
-    "_stress_period_data": "31890 chars 038fa56fb318e987",
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -267,6 +266,7 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": "31890 chars 038fa56fb318e987",
     "ts": []
   },
   "simulation/Biscayne/sto": {
@@ -289,7 +289,6 @@
   },
   "simulation/Biscayne/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": "21890 chars 33bc58c23050b4d5",
     "boundnames": false,
     "dims": {
       "ncelldim": 1,
@@ -303,6 +302,7 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": "21890 chars 33bc58c23050b4d5",
     "ts": []
   },
   "simulation/ims-1": {

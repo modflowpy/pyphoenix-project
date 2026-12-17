@@ -55,18 +55,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null
-        ],
-        "cellid": "int64[1, 3] 6ce1ec8c4ec17136",
-        "head": "float64[1] 38cf6f0535e71031",
-        "n": 1
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -81,6 +69,18 @@
     "print_flows": true,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null
+        ],
+        "cellid": "int64[1, 3] 6ce1ec8c4ec17136",
+        "head": "float64[1] 38cf6f0535e71031",
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -192,7 +192,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "test001e_UZF_TS.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 3,
+      "ncpl": 3,
+      "nlay": 3,
+      "nodes": 9,
+      "nrow": 1
+    },
+    "filename": "test001e_UZF_TS.oc",
+    "head_file": "test001e_UZF_TS.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -215,19 +227,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "test001e_UZF_TS.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 3,
-      "ncpl": 3,
-      "nlay": 3,
-      "nodes": 9,
-      "nrow": 1
-    },
-    "filename": "test001e_UZF_TS.oc",
-    "head_file": "test001e_UZF_TS.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -256,7 +256,69 @@
   },
   "simulation/GWF_1/uzf-1": {
     "__type__": "Uzf",
-    "_stress_period_data": {
+    "auxiliary": [
+      "mult"
+    ],
+    "auxmultname": "mult",
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 3,
+      "ncpl": 3,
+      "nlay": 3,
+      "nodes": 9,
+      "nrow": 1
+    },
+    "filename": "test001e_UZF_TS.uzf",
+    "linear_gwet": true,
+    "mover": false,
+    "name": "uzf-1",
+    "ntrailwaves": 10,
+    "nuzfcells": 9,
+    "nwavesets": 40,
+    "obs": "<Obs obs>",
+    "packagedata": {
+      "__table__": "Packagedata",
+      "boundname": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "cellid": "int64[9, 3] fc634eb290da1b51",
+      "eps": "float64[9] 4de7d7d46a1f1338",
+      "ifno": "int64[9] 2c20f0b4a4a0dabe",
+      "ivertcon": [
+        2,
+        3,
+        4,
+        5,
+        null,
+        null,
+        7,
+        8,
+        null
+      ],
+      "landflag": "int64[9] 9b96d75905924027",
+      "n": 9,
+      "surfdep": "float64[9] b4673fb8d4b35fc1",
+      "thti": "float64[9] 34e44217044cc520",
+      "thtr": "float64[9] 34e44217044cc520",
+      "thts": "float64[9] c4c01548eef56894",
+      "vks": "float64[9] b4673fb8d4b35fc1"
+    },
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "simulate_et": true,
+    "simulate_gwseep": true,
+    "square_gwet": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": [
@@ -512,68 +574,6 @@
         }
       }
     },
-    "auxiliary": [
-      "mult"
-    ],
-    "auxmultname": "mult",
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 3,
-      "ncpl": 3,
-      "nlay": 3,
-      "nodes": 9,
-      "nrow": 1
-    },
-    "filename": "test001e_UZF_TS.uzf",
-    "linear_gwet": true,
-    "mover": false,
-    "name": "uzf-1",
-    "ntrailwaves": 10,
-    "nuzfcells": 9,
-    "nwavesets": 40,
-    "obs": "<Obs obs>",
-    "packagedata": {
-      "__table__": "Packagedata",
-      "boundname": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "cellid": "int64[9, 3] fc634eb290da1b51",
-      "eps": "float64[9] 4de7d7d46a1f1338",
-      "ifno": "int64[9] 2c20f0b4a4a0dabe",
-      "ivertcon": [
-        2,
-        3,
-        4,
-        5,
-        null,
-        null,
-        7,
-        8,
-        null
-      ],
-      "landflag": "int64[9] 9b96d75905924027",
-      "n": 9,
-      "surfdep": "float64[9] b4673fb8d4b35fc1",
-      "thti": "float64[9] 34e44217044cc520",
-      "thtr": "float64[9] 34e44217044cc520",
-      "thts": "float64[9] c4c01548eef56894",
-      "vks": "float64[9] b4673fb8d4b35fc1"
-    },
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
-    "simulate_et": true,
-    "simulate_gwseep": true,
-    "square_gwet": false,
     "ts": [
       "<Ts ts-1>"
     ],
