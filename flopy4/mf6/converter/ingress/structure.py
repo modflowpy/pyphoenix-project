@@ -624,11 +624,12 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
     read as its field's ``row`` says (see `converter.binding`). Its
     references (an exchange's models) resolve among the models loaded so
     far, from the models block, which comes first (field order), and go
-    in the child's context as well."""
+    in the child's context as well. Rows come with their block's header,
+    which is a solution's group."""
     kwargs: dict[str, Any] = {}
     for block_name, field_specs in binding_fields(cls).items():
         targets = []
-        for row in rows_by_block.get(block_name) or []:
+        for header, row in rows_by_block.get(block_name) or []:
             if not row:
                 continue
             if (target := _binding_target(row, field_specs, context)) is None:
@@ -640,11 +641,11 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
                     stacklevel=2,
                 )
                 continue
-            targets.append((row, *target))
-        targets.sort(key=lambda t: not issubclass(t[3], DimensionProvider))
+            targets.append((header, row, *target))
+        targets.sort(key=lambda t: not issubclass(t[4], DimensionProvider))
 
         child_context = attrs.evolve(context, dims={}, parent=None)
-        for row, f, kind, target_cls in targets:
+        for header, row, f, kind, target_cls in targets:
             values = read_row(row, f.metadata["row"], target_cls, kwargs.get("models", []))
             fname = str(values.pop("filename"))
             name = values.pop("name", None)
@@ -656,6 +657,8 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
             child.filename = Path(fname)
             for attr, value in values.items():
                 setattr(child, attr, value)
+            if header is not None and hasattr(child, "group"):
+                child.group = header
             if isinstance(child, DimensionProvider):
                 dims = {**child_context.dims, **child.get_dims()}
                 child_context = attrs.evolve(child_context, dims=dims)
@@ -837,9 +840,8 @@ class ComponentLoad:
         # `ListKey`, for the instance's write_context
         self.array_ios: dict = {}
         self.list_ios: dict = {}
+        # each binding row with its block's header (a solution's group)
         self.bindings: dict[str, list] = {}
-        # each binding row's block header (a solution's group), or None
-        self.binding_headers: dict[str, list] = {}
         self._children: dict[Path, Any] = {}
         self._union_arm = _union_arm(context.parent)
         self._union_forms = _union_forms(context.parent)
@@ -859,7 +861,6 @@ class ComponentLoad:
         kwargs = self.kwargs
         if self.context.workspace and self.bindings:
             kwargs.update(_resolve_bindings(self.cls, self.bindings, self.context))
-            self.set_groups(kwargs)
         if name is not None:
             kwargs["name"] = name
         if self.array_ios or self.list_ios:
@@ -867,34 +868,9 @@ class ComponentLoad:
         return self.cls(**kwargs)
 
     def bind(self, name: str, rows: list, header: Any) -> None:
-        """Keep the rows of the block `name` naming children, for
-        `_resolve_bindings`, with the block's header."""
-        self.bindings.setdefault(name, []).extend(rows)
-        self.binding_headers.setdefault(name, []).extend([header] * len(rows))
-
-    def set_groups(self, kwargs: dict) -> None:
-        """Set the group of each child named in a repeating block (a
-        solution's SOLUTIONGROUP number) to the block's header, matching
-        the child by the file its row names."""
-        for name, rows in self.bindings.items():
-            headers = self.binding_headers.get(name, [])
-            if all(h is None for h in headers):
-                continue
-            for f, *_ in self.binding_blocks.get(name, ()):
-                col = f.metadata["row"].index("filename")
-                by_file = {
-                    str(Path(str(row[col]))): h
-                    for row, h in zip(rows, headers)
-                    if h is not None and len(row) > col
-                }
-                children = kwargs.get(f.name)
-                if not isinstance(children, list):
-                    children = [] if children is None else [children]
-                for child in children:
-                    if (h := by_file.get(str(getattr(child, "filename", None)))) is not None and (
-                        hasattr(child, "group")
-                    ):
-                        child.group = h
+        """Keep the rows of the block `name` naming children, each with
+        the block's header, for `_resolve_bindings`."""
+        self.bindings.setdefault(name, []).extend((header, row) for row in rows)
 
     def read_blocks(
         self,
