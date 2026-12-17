@@ -53,7 +53,60 @@
   },
   "simulation/GWF_1/MAW-NT_Well": {
     "__type__": "Maw",
-    "_stress_period_data": {
+    "auxiliary": [
+      "aux1",
+      "aux2"
+    ],
+    "boundnames": true,
+    "connectiondata": {
+      "__table__": "Connectiondata",
+      "cellid": "int64[2, 3] a9b415ad8dc44eef",
+      "hk_skin": "float64[2] c802ed7de10d43e3",
+      "icon": "int64[2] 031ee8071545c35f",
+      "ifno": "int64[2] e129f27c5103bc5c",
+      "n": 2,
+      "radius_skin": "float64[2] e129f27c5103bc5c",
+      "scrn_bot": "float64[2] ded71c81501c799a",
+      "scrn_top": "float64[2] 511635225ba01242"
+    },
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 2,
+      "nodes": 20402,
+      "nrow": 101
+    },
+    "filename": "NT_Transient.maw",
+    "flow_correction": false,
+    "flowing_wells": false,
+    "mover": false,
+    "name": "MAW-NT_Well",
+    "nmawwells": 1,
+    "no_well_storage": true,
+    "non_vertical_wells": false,
+    "obs": "<Obs obs>",
+    "packagedata": {
+      "__table__": "Packagedata",
+      "aux": "float64[1, 2] e2290bcb417fcbca",
+      "bottom": "float64[1] 8cfd0ea4e76701be",
+      "boundname": [
+        "ntwell"
+      ],
+      "condeqn": [
+        "SPECIFIED"
+      ],
+      "ifno": "int64[1] 05fe405753166f12",
+      "n": 1,
+      "ngwfnodes": "int64[1] b0aa4b549f325cca",
+      "radius": "float64[1] 9efa2c34b883f508",
+      "strt": "float64[1] 615b3ec84f41b14b"
+    },
+    "print_flows": true,
+    "print_head": false,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "ifno": "int64[1] 05fe405753166f12",
@@ -114,59 +167,6 @@
         "n": 1
       }
     },
-    "auxiliary": [
-      "aux1",
-      "aux2"
-    ],
-    "boundnames": true,
-    "connectiondata": {
-      "__table__": "Connectiondata",
-      "cellid": "int64[2, 3] a9b415ad8dc44eef",
-      "hk_skin": "float64[2] c802ed7de10d43e3",
-      "icon": "int64[2] 031ee8071545c35f",
-      "ifno": "int64[2] e129f27c5103bc5c",
-      "n": 2,
-      "radius_skin": "float64[2] e129f27c5103bc5c",
-      "scrn_bot": "float64[2] ded71c81501c799a",
-      "scrn_top": "float64[2] 511635225ba01242"
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 2,
-      "nodes": 20402,
-      "nrow": 101
-    },
-    "filename": "NT_Transient.maw",
-    "flow_correction": false,
-    "flowing_wells": false,
-    "mover": false,
-    "name": "MAW-NT_Well",
-    "nmawwells": 1,
-    "no_well_storage": true,
-    "non_vertical_wells": false,
-    "obs": "<Obs obs>",
-    "packagedata": {
-      "__table__": "Packagedata",
-      "aux": "float64[1, 2] e2290bcb417fcbca",
-      "bottom": "float64[1] 8cfd0ea4e76701be",
-      "boundname": [
-        "ntwell"
-      ],
-      "condeqn": [
-        "SPECIFIED"
-      ],
-      "ifno": "int64[1] 05fe405753166f12",
-      "n": 1,
-      "ngwfnodes": "int64[1] b0aa4b549f325cca",
-      "radius": "float64[1] 9efa2c34b883f508",
-      "strt": "float64[1] 615b3ec84f41b14b"
-    },
-    "print_flows": true,
-    "print_head": false,
-    "print_input": true,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -387,7 +387,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "NT_Transient.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 2,
+      "nodes": 20402,
+      "nrow": 101
+    },
+    "filename": "NT_Transient.oc",
+    "head_file": "NT_Transient.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -414,19 +426,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "NT_Transient.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 2,
-      "nodes": 20402,
-      "nrow": 101
-    },
-    "filename": "NT_Transient.oc",
-    "head_file": "NT_Transient.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",

@@ -239,11 +239,6 @@ def _list_io(
     )
 
 
-def _list_key(f: attrs.Attribute) -> str:
-    """A list field's name in a `ListKey`, as the writer names it."""
-    return f.alias if (f.alias and f.name.startswith("_")) else f.name
-
-
 _CONTROL_KINDS = frozenset({"CONSTANT", "INTERNAL", "OPEN/CLOSE"})
 
 
@@ -712,9 +707,8 @@ def _load_file_child(field: Any, path: Path, context: LoadContext) -> Any:
 
 
 def _init_key(f: attrs.Attribute) -> str:
-    """The `__init__` argument setting the field `f`: its alias (a private
-    field's name without the underscore, as ``stress_period_data``), else
-    its name."""
+    """The `__init__` argument setting the field `f`: its alias, else its
+    name."""
     return f.alias or f.name
 
 
@@ -1173,8 +1167,7 @@ class _Load(ComponentLoad):
         `f`, if to a file, in `list_ios` by `ListKey`."""
         context = attrs.evolve(self.context, dims=self.dims)
         if (io := _list_io(rows, value, item_cls, context)) is not None:
-            key = _list_key(f)
-            self.list_ios[key if header is None else (key, header)] = io
+            self.list_ios[f.name if header is None else (f.name, header)] = io
 
     def untagged(self, f: Any, rows: list, header: Any = None) -> Any:
         """The value of a block's untagged field from its rows: a list's

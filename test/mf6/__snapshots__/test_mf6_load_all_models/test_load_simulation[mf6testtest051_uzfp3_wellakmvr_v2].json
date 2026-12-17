@@ -104,50 +104,6 @@
   },
   "simulation/uzfp3_lakmvr/LAK-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Rainfall",
-          "lakeno": 0,
-          "rainfall": "5e-08"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "1e-08",
-          "lakeno": 0
-        },
-        {
-          "__type__": "Runoff",
-          "lakeno": 0,
-          "runoff": "1.5"
-        },
-        {
-          "__type__": "Withdrawal",
-          "lakeno": 0,
-          "withdrawal": "0.0"
-        },
-        {
-          "__type__": "Rainfall",
-          "lakeno": 1,
-          "rainfall": "1.2e-08"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "1.1e-08",
-          "lakeno": 1
-        },
-        {
-          "__type__": "Runoff",
-          "lakeno": 1,
-          "runoff": "3.0"
-        },
-        {
-          "__type__": "Withdrawal",
-          "lakeno": 1,
-          "withdrawal": "0.12"
-        }
-      ]
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -212,6 +168,50 @@
     "print_input": true,
     "print_stage": false,
     "save_flows": true,
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Rainfall",
+          "lakeno": 0,
+          "rainfall": "5e-08"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "1e-08",
+          "lakeno": 0
+        },
+        {
+          "__type__": "Runoff",
+          "lakeno": 0,
+          "runoff": "1.5"
+        },
+        {
+          "__type__": "Withdrawal",
+          "lakeno": 0,
+          "withdrawal": "0.0"
+        },
+        {
+          "__type__": "Rainfall",
+          "lakeno": 1,
+          "rainfall": "1.2e-08"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "1.1e-08",
+          "lakeno": 1
+        },
+        {
+          "__type__": "Runoff",
+          "lakeno": 1,
+          "runoff": "3.0"
+        },
+        {
+          "__type__": "Withdrawal",
+          "lakeno": 1,
+          "withdrawal": "0.12"
+        }
+      ]
+    },
     "ts": []
   },
   "simulation/uzfp3_lakmvr/LAK-1/obs": {
@@ -274,14 +274,6 @@
   },
   "simulation/uzfp3_lakmvr/SFR-1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[125] 7fe61607eba9945c",
-        "n": 125,
-        "sfrsetting": "5578 chars 395dbece313511c3"
-      }
-    },
     "boundnames": true,
     "budget_file": "sfr.cbc",
     "connectiondata": {
@@ -338,6 +330,14 @@
     "print_stage": true,
     "save_flows": true,
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[125] 7fe61607eba9945c",
+        "n": 125,
+        "sfrsetting": "5578 chars 395dbece313511c3"
+      }
+    },
     "ts": []
   },
   "simulation/uzfp3_lakmvr/SFR-1/obs": {
@@ -567,7 +567,6 @@
   },
   "simulation/uzfp3_lakmvr/UZF-1": {
     "__type__": "Uzf",
-    "_stress_period_data": "10142 chars c1b65f59cfe75884",
     "boundnames": true,
     "budget_file": "uzf.cbc",
     "dims": {
@@ -607,6 +606,7 @@
     "simulate_et": true,
     "simulate_gwseep": true,
     "square_gwet": false,
+    "stress_period_data": "10142 chars c1b65f59cfe75884",
     "ts": [],
     "unsat_etae": false,
     "unsat_etwc": false
@@ -685,7 +685,23 @@
   },
   "simulation/uzfp3_lakmvr/WEL-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 2,
+      "nodes": 300,
+      "nrow": 15
+    },
+    "filename": "uzfp3_lakmvr_v2.wel",
+    "flow_reduction_length": false,
+    "mover": true,
+    "name": "WEL-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -833,22 +849,6 @@
         "q": []
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 2,
-      "nodes": 300,
-      "nrow": 15
-    },
-    "filename": "uzfp3_lakmvr_v2.wel",
-    "flow_reduction_length": false,
-    "mover": true,
-    "name": "WEL-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/uzfp3_lakmvr/dis": {
@@ -871,20 +871,6 @@
   },
   "simulation/uzfp3_lakmvr/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] 5c05b40737dca5f1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 14be008d94fb5fbc",
-        "cond": "float64[2] b9c8dcff41172651",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -900,6 +886,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] 5c05b40737dca5f1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 14be008d94fb5fbc",
+        "cond": "float64[2] b9c8dcff41172651",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/uzfp3_lakmvr/ic": {
@@ -920,20 +920,6 @@
   },
   "simulation/uzfp3_lakmvr/mvr": {
     "__type__": "Mvr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "id1": "int64[114] c5e20e1adf65ed73",
-        "id2": "int64[114] 601bbf474d1b2f6d",
-        "mname1": "684 chars 4d42695ad710d98d",
-        "mname2": "684 chars 4d42695ad710d98d",
-        "mvrtype": "1140 chars 9df74964cfa379fd",
-        "n": 114,
-        "pname1": "1026 chars d1ebc329406b9bd2",
-        "pname2": "1026 chars 5ad5eab684b867a6",
-        "value": "float64[114] 952ee5f45dbe9d22"
-      }
-    },
     "budget_file": "mvr.cbc",
     "dims": {
       "ncelldim": 3,
@@ -965,7 +951,21 @@
       ]
     },
     "print_flows": true,
-    "print_input": true
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "id1": "int64[114] c5e20e1adf65ed73",
+        "id2": "int64[114] 601bbf474d1b2f6d",
+        "mname1": "684 chars 4d42695ad710d98d",
+        "mname2": "684 chars 4d42695ad710d98d",
+        "mvrtype": "1140 chars 9df74964cfa379fd",
+        "n": 114,
+        "pname1": "1026 chars d1ebc329406b9bd2",
+        "pname2": "1026 chars 5ad5eab684b867a6",
+        "value": "float64[114] 952ee5f45dbe9d22"
+      }
+    }
   },
   "simulation/uzfp3_lakmvr/npf": {
     "__type__": "Npf",
@@ -1043,7 +1043,29 @@
   },
   "simulation/uzfp3_lakmvr/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "uzfp3_lakmvr.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 2,
+      "nodes": 300,
+      "nrow": 15
+    },
+    "filename": "uzfp3_lakmvr_v2.oc",
+    "head_file": "uzfp3_lakmvr.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -1088,29 +1110,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "uzfp3_lakmvr.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 2,
-      "nodes": 300,
-      "nrow": 15
-    },
-    "filename": "uzfp3_lakmvr_v2.oc",
-    "head_file": "uzfp3_lakmvr.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/uzfp3_lakmvr/sto": {
     "__type__": "Sto",

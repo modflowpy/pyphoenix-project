@@ -261,11 +261,6 @@ class Package(Component, ABC):
         `dim` times. A `dim_required` dim (SPC's `maxbound`) defaults to 0
         with no rows, else raises instead of defaulting (see
         `_set_dim_from_rows`). A computed `maxbound` isn't set here.
-
-        Reads/writes the field's real attribute name (f.name) always --
-        aliases (e.g. _stress_period_data's "stress_period_data") only name
-        the __init__ parameter; the instance attribute (and __dict__ key
-        object.__setattr__ writes to) is still the real name.
         """
         for f in fields:
             if not f.metadata.get("block") or item_list_type(f.type) is None:
@@ -464,7 +459,7 @@ class Package(Component, ABC):
         stress_by_name: dict[str, dict[int, Any]] = {}
         named: list = []
         for f in fields:
-            if not f.metadata.get("fill_forward") or item_list_type(f.type) is not None:
+            if not (f.metadata.get("fill_forward") and is_array(f)):
                 continue
             if (value := self.__dict__.get(f.name)) is None:
                 continue
@@ -769,7 +764,7 @@ class Package(Component, ABC):
         for f in attrs.fields(type(self)):  # type: ignore[arg-type]
             if not f.metadata.get("fill_forward"):
                 continue
-            for kper in self.__dict__.get(f.name) or {}:
+            for kper in getattr(self, f.name) or {}:
                 where = f"{type(self).__name__}.{f.name.lstrip('_')}: period {kper!r}"
                 if isinstance(kper, bool) or not isinstance(kper, (int, np.integer)):
                     raise ValueError(f"{where} isn't an integer (0-based) period index")
@@ -979,17 +974,16 @@ class Package(Component, ABC):
             block = f.metadata.get("block")
             if not block:
                 continue
-            key = f.alias if (f.alias and f.name.startswith("_")) else f.name
-            val = getattr(self, key, None)
+            val = getattr(self, f.name, None)
             if blocks:
-                result.setdefault(block, {})[key] = val
+                result.setdefault(block, {})[f.name] = val
             else:
-                result[key] = val
+                result[f.name] = val
         return result
 
     def to_dataframe(self) -> pd.DataFrame:
         """Return stress period data as a tidy DataFrame. Zero cost if not called."""
-        _spd = self.__dict__.get("_stress_period_data")
+        _spd = self.__dict__.get("stress_period_data")
         if not _spd:
             return pd.DataFrame()
         union = isinstance(item_list_type(self._period_item_field().type), tuple)
@@ -1039,21 +1033,12 @@ class Package(Component, ABC):
                 return f
         raise ValueError(f"{type(self).__name__} has no period Item-list field")
 
-    @property
-    def stress_period_data(self):  # type: ignore[override]
-        """Stress period data as ``dict[int, list[Item]]`` keyed by 0-based kper."""
-        return self.__dict__.get("_stress_period_data")
-
-    @stress_period_data.setter  # type: ignore[attr-defined, no-redef]
-    def stress_period_data(self, value) -> None:  # type: ignore[override]
-        setattr(self, "_stress_period_data", value)
-
     def _period_array_fields(self) -> list:
-        """Period array fields (not list ones): READARRAY packages' q, recharge, aux, ..."""
+        """Period array fields: READARRAY packages' q, recharge, aux, ..."""
         return [
             f
             for f in attrs.fields(type(self))  # type: ignore[arg-type]
-            if f.metadata.get("fill_forward") and item_list_type(f.type) is None
+            if f.metadata.get("fill_forward") and is_array(f)
         ]
 
     def _period_dict(self, f) -> Optional[dict]:

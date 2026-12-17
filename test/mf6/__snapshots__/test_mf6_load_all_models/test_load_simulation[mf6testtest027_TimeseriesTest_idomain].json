@@ -71,7 +71,22 @@
   },
   "simulation/GWF_1/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 51,
+      "ncpl": 2601,
+      "nlay": 2,
+      "nodes": 5202,
+      "nrow": 51
+    },
+    "filename": "timeseriestest.ghb",
+    "mover": false,
+    "name": "ghb-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[102, 0] da39a3ee5e6b4b0d",
@@ -90,21 +105,6 @@
         "n": 102
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 51,
-      "ncpl": 2601,
-      "nlay": 2,
-      "nodes": 5202,
-      "nrow": 51
-    },
-    "filename": "timeseriestest.ghb",
-    "mover": false,
-    "name": "ghb-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -237,7 +237,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 51,
+      "ncpl": 2601,
+      "nlay": 2,
+      "nodes": 5202,
+      "nrow": 51
+    },
+    "filename": "timeseriestest.oc",
+    "head_file": "timeseriestest.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -264,18 +275,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 51,
-      "ncpl": 2601,
-      "nlay": 2,
-      "nodes": 5202,
-      "nrow": 51
-    },
-    "filename": "timeseriestest.oc",
-    "head_file": "timeseriestest.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -371,7 +371,30 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "auxiliary": [
+      "Aux1",
+      "Aux2",
+      "MyMult"
+    ],
+    "auxmultname": "MyMult",
+    "boundnames": true,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 51,
+      "ncpl": 2601,
+      "nlay": 2,
+      "nodes": 5202,
+      "nrow": 51
+    },
+    "filename": "timeseriestest.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "obs": "<Obs obs>",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[1, 3] 13fe6b83ce302f3b",
@@ -415,29 +438,6 @@
         }
       }
     },
-    "auxiliary": [
-      "Aux1",
-      "Aux2",
-      "MyMult"
-    ],
-    "auxmultname": "MyMult",
-    "boundnames": true,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 51,
-      "ncpl": 2601,
-      "nlay": 2,
-      "nodes": 5202,
-      "nrow": 51
-    },
-    "filename": "timeseriestest.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "obs": "<Obs obs>",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]

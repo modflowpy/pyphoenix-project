@@ -172,8 +172,7 @@ class Mwt(Package):
         tagged=False,
         write_if_empty=True,
     )
-    _stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
-        alias="stress_period_data",
+    stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,
         repr=False,
         block="period",

@@ -311,17 +311,11 @@ class Flopy3Package(PackageInterface):
 
     @property
     def has_stress_period_data(self):
-        # Stress-period recarray packages (CHD, DRN, etc.)
-        if getattr(self._package, "_stress_period_data", None) is not None:
-            return True
-        # Any other fill-forward (period) field (covers OC's own
-        # _stress_period_data too, redundantly with the check above -- kept
-        # as a generic fallback for any period field shape).
+        # any fill-forward (period) field
         try:
             for f in attrs.fields(type(self._package)):
                 if f.metadata.get("fill_forward"):
-                    attr_name = f.alias if (f.alias and f.name.startswith("_")) else f.name
-                    if getattr(self._package, attr_name, None) is not None:
+                    if getattr(self._package, f.name, None) is not None:
                         return True
         except attrs.exceptions.NotAnAttrsClassError:
             pass
@@ -512,8 +506,9 @@ class Flopy3ListData(DataInterface, DataListInterface):
         self._package = package
         self._nper = nper
         pkg = package._package
-        item_cls = item_list_type(pkg._period_item_field().type)
-        self._kpers = sorted(pkg.stress_period_data)
+        field = pkg._period_item_field()
+        item_cls = item_list_type(field.type)
+        self._kpers = sorted(getattr(pkg, field.name))
         self._dtype, flat = _flatten(pkg.to_dataframe(), item_cls, pkg)
         self._data = {}
         for kper in self._kpers:
@@ -721,7 +716,7 @@ def _nper(package: "Flopy3Package") -> int:
     pkg = package._package
     if nper := pkg.resolve_dims("nper").get("nper"):
         return int(nper)
-    return max(pkg.stress_period_data) + 1
+    return max(getattr(pkg, pkg._period_item_field().name)) + 1
 
 
 def _flatten(df, item_cls, pkg) -> "tuple[np.dtype, Any]":

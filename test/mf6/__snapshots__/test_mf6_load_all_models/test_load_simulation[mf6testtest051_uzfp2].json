@@ -103,14 +103,6 @@
   },
   "simulation/uzfp2/SFR_1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[145] a7e128fdbd870a91",
-        "n": 145,
-        "sfrsetting": "6468 chars aea9e0115b6e5036"
-      }
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -165,11 +157,18 @@
     "print_stage": true,
     "save_flows": true,
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[145] a7e128fdbd870a91",
+        "n": 145,
+        "sfrsetting": "6468 chars aea9e0115b6e5036"
+      }
+    },
     "ts": []
   },
   "simulation/uzfp2/UZF_1": {
     "__type__": "Uzf",
-    "_stress_period_data": "5066 chars dc207a40e01b463d",
     "boundnames": true,
     "budget_file": "uzf.cbc",
     "dims": {
@@ -209,6 +208,7 @@
     "simulate_et": true,
     "simulate_gwseep": true,
     "square_gwet": false,
+    "stress_period_data": "5066 chars dc207a40e01b463d",
     "ts": [],
     "unsat_etae": false,
     "unsat_etwc": false
@@ -314,20 +314,6 @@
   },
   "simulation/uzfp2/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] 5c05b40737dca5f1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 14be008d94fb5fbc",
-        "cond": "float64[2] b9c8dcff41172651",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -343,6 +329,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] 5c05b40737dca5f1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 14be008d94fb5fbc",
+        "cond": "float64[2] b9c8dcff41172651",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/uzfp2/ic": {
@@ -394,7 +394,29 @@
   },
   "simulation/uzfp2/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "uzfp2.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "uzfp2.oc",
+    "head_file": "uzfp2.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -439,29 +461,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "uzfp2.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "uzfp2.oc",
-    "head_file": "uzfp2.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/uzfp2/sto": {
     "__type__": "Sto",
@@ -490,7 +490,23 @@
   },
   "simulation/uzfp2/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "uzfp2.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -638,22 +654,6 @@
         "q": []
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "uzfp2.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   }
 }

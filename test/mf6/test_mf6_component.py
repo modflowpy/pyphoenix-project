@@ -663,6 +663,34 @@ def test_period_key_past_nper_warns_on_write(function_tmpdir):
         sim.write()
 
 
+@pytest.mark.parametrize(
+    "kper, match",
+    [
+        (-1, "period -1 is negative"),
+        (np.datetime64("2000-01-01"), r"period np.datetime64\('2000-01-01'\) isn't an integer"),
+    ],
+)
+def test_bad_period_word_key_raises_on_write(function_tmpdir, kper, match):
+    """The keys of a word per period (STO's) are checked as a list's are."""
+    from flopy4.mf6.gwf import Sto
+
+    sim = _wel_sim(function_tmpdir, [])
+    sim["model"].sto = Sto(stress_period_data={kper: "steady-state"})
+    with pytest.raises(ValueError, match=f"Sto.stress_period_data: {match}"):
+        sim.write()
+
+
+def test_period_word_past_nper_warns_on_write(function_tmpdir):
+    from flopy4.mf6.gwf import Sto
+
+    sim = _wel_sim(function_tmpdir, [])
+    sim["model"].sto = Sto(stress_period_data={0: "steady-state", 1: "transient"})
+    with pytest.warns(
+        UserWarning, match=r"Sto.stress_period_data: MF6 period 2 is past NPER \(1\)"
+    ):
+        sim.write()
+
+
 def test_period_array_past_nper_warns_on_write(function_tmpdir):
     from flopy4.mf6.gwf import Rcha
 

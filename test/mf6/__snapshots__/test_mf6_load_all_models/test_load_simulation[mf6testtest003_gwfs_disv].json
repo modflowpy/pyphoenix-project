@@ -48,7 +48,20 @@
   },
   "simulation/GWF_1/CHD_LEFT": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 100,
+      "nlay": 4,
+      "nodes": 400,
+      "nvert": 121
+    },
+    "filename": "model_left.chd",
+    "name": "CHD_LEFT",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -69,6 +82,10 @@
         "n": 10
       }
     },
+    "ts": []
+  },
+  "simulation/GWF_1/CHD_RIGHT": {
+    "__type__": "Chd",
     "boundnames": false,
     "dims": {
       "ncelldim": 2,
@@ -77,16 +94,12 @@
       "nodes": 400,
       "nvert": 121
     },
-    "filename": "model_left.chd",
-    "name": "CHD_LEFT",
+    "filename": "model_right.chd",
+    "name": "CHD_RIGHT",
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
-    "ts": []
-  },
-  "simulation/GWF_1/CHD_RIGHT": {
-    "__type__": "Chd",
-    "_stress_period_data": {
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -107,19 +120,6 @@
         "n": 10
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 100,
-      "nlay": 4,
-      "nodes": 400,
-      "nvert": 121
-    },
-    "filename": "model_right.chd",
-    "name": "CHD_RIGHT",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/disv": {
@@ -200,7 +200,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "model.cbc",
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 100,
+      "nlay": 4,
+      "nodes": 400,
+      "nvert": 121
+    },
+    "filename": "model.oc",
+    "head_file": "model.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -223,18 +234,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "model.cbc",
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 100,
-      "nlay": 4,
-      "nodes": 400,
-      "nvert": 121
-    },
-    "filename": "model.oc",
-    "head_file": "model.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",

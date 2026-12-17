@@ -62,16 +62,6 @@
   },
   "simulation/model/chd_0": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[4212, 0] da39a3ee5e6b4b0d",
-        "boundname": "25272 chars 50dc3fe0f08dad7c",
-        "cellid": "int64[4212, 2] 7cf35b0512ca4da3",
-        "head": "float64[4212] 1a93c31812830b35",
-        "n": 4212
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 2,
@@ -85,6 +75,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[4212, 0] da39a3ee5e6b4b0d",
+        "boundname": "25272 chars 50dc3fe0f08dad7c",
+        "cellid": "int64[4212, 2] 7cf35b0512ca4da3",
+        "head": "float64[4212] 1a93c31812830b35",
+        "n": 4212
+      }
+    },
     "ts": []
   },
   "simulation/model/disv": {
@@ -164,7 +164,18 @@
   },
   "simulation/model/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "mv.bud",
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 9463,
+      "nlay": 5,
+      "nodes": 47315,
+      "nvert": 10000
+    },
+    "filename": "model.oc",
+    "head_file": "mv.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -187,18 +198,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "mv.bud",
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 9463,
-      "nlay": 5,
-      "nodes": 47315,
-      "nvert": 10000
-    },
-    "filename": "model.oc",
-    "head_file": "mv.hds",
-    "name": "oc"
+    }
   },
   "simulation/model/rcha": {
     "__type__": "Rcha",
@@ -224,18 +224,6 @@
   },
   "simulation/model/riv_0": {
     "__type__": "Riv",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[288, 0] da39a3ee5e6b4b0d",
-        "boundname": "1728 chars 5adfdf746e461827",
-        "cellid": "int64[288, 2] 948779055e9e06b5",
-        "cond": "float64[288] f20cfdf465554900",
-        "n": 288,
-        "rbot": "float64[288] fa096fa3fb13c53e",
-        "stage": "float64[288] e6f10b24c290ddee"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 2,
@@ -250,6 +238,18 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[288, 0] da39a3ee5e6b4b0d",
+        "boundname": "1728 chars 5adfdf746e461827",
+        "cellid": "int64[288, 2] 948779055e9e06b5",
+        "cond": "float64[288] f20cfdf465554900",
+        "n": 288,
+        "rbot": "float64[288] fa096fa3fb13c53e",
+        "stage": "float64[288] e6f10b24c290ddee"
+      }
+    },
     "ts": []
   },
   "simulation/tdis": {

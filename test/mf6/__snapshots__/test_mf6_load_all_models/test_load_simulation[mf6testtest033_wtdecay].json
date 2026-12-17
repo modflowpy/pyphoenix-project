@@ -70,17 +70,6 @@
   },
   "simulation/GWF_1/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[600, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[600] 649e168b3d527f80",
-        "boundname": "3600 chars f4f1fbf26fdfd458",
-        "cellid": "int64[600, 3] 2dd01bce2559e394",
-        "cond": "float64[600] 677bde9cfc0ad162",
-        "n": 600
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -96,6 +85,17 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[600, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[600] 649e168b3d527f80",
+        "boundname": "3600 chars f4f1fbf26fdfd458",
+        "cellid": "int64[600, 3] 2dd01bce2559e394",
+        "cond": "float64[600] 677bde9cfc0ad162",
+        "n": 600
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/ic": {
@@ -143,7 +143,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 151,
+      "ncpl": 22801,
+      "nlay": 1,
+      "nodes": 22801,
+      "nrow": 151
+    },
+    "filename": "test033.oc",
+    "head_file": "test033.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -162,18 +173,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 151,
-      "ncpl": 22801,
-      "nlay": 1,
-      "nodes": 22801,
-      "nrow": 151
-    },
-    "filename": "test033.oc",
-    "head_file": "test033.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",

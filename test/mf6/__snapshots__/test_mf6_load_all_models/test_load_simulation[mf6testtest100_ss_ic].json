@@ -98,14 +98,6 @@
   },
   "simulation/test1ss_ic/SFR_1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[145] a7e128fdbd870a91",
-        "n": 145,
-        "sfrsetting": "6468 chars aea9e0115b6e5036"
-      }
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -160,6 +152,14 @@
     "print_stage": true,
     "save_flows": true,
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[145] a7e128fdbd870a91",
+        "n": 145,
+        "sfrsetting": "6468 chars aea9e0115b6e5036"
+      }
+    },
     "ts": []
   },
   "simulation/test1ss_ic/dis": {
@@ -211,20 +211,6 @@
   },
   "simulation/test1ss_ic/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] 5c05b40737dca5f1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 14be008d94fb5fbc",
-        "cond": "float64[2] b9c8dcff41172651",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -240,6 +226,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] 5c05b40737dca5f1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 14be008d94fb5fbc",
+        "cond": "float64[2] b9c8dcff41172651",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/test1ss_ic/ic": {
@@ -291,7 +291,29 @@
   },
   "simulation/test1ss_ic/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "test1ss_ic_test1ss_ic1.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "test1ss_ic.oc",
+    "head_file": "test1ss_ic_test1ss_ic1.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 15,
+        "digits": 2,
+        "format_": "FIXED",
+        "width": 7
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -314,29 +336,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "test1ss_ic_test1ss_ic1.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "test1ss_ic.oc",
-    "head_file": "test1ss_ic_test1ss_ic1.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 15,
-        "digits": 2,
-        "format_": "FIXED",
-        "width": 7
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/test1ss_ic/rch-1": {
     "__type__": "Rcha",

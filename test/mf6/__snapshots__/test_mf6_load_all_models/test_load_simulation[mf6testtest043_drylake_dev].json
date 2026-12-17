@@ -79,7 +79,21 @@
   },
   "simulation/ls/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 5,
+      "ncpl": 25,
+      "nlay": 2,
+      "nodes": 50,
+      "nrow": 5
+    },
+    "filename": "drylake.chd",
+    "name": "chd-1",
+    "print_flows": false,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[16, 0] da39a3ee5e6b4b0d",
@@ -106,20 +120,6 @@
         "n": 16
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 5,
-      "ncpl": 25,
-      "nlay": 2,
-      "nodes": 50,
-      "nrow": 5
-    },
-    "filename": "drylake.chd",
-    "name": "chd-1",
-    "print_flows": false,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/ls/dis": {
@@ -158,20 +158,6 @@
   },
   "simulation/ls/lak-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Rainfall",
-          "lakeno": 0,
-          "rainfall": "0.001"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "0.0",
-          "lakeno": 0
-        }
-      ]
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -222,6 +208,20 @@
     "print_input": true,
     "print_stage": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Rainfall",
+          "lakeno": 0,
+          "rainfall": "0.001"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "0.0",
+          "lakeno": 0
+        }
+      ]
+    },
     "ts": []
   },
   "simulation/ls/lak-1/obs": {
@@ -321,7 +321,29 @@
   },
   "simulation/ls/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "drylake.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 5,
+      "ncpl": 25,
+      "nlay": 2,
+      "nodes": 50,
+      "nrow": 5
+    },
+    "filename": "drylake.oc",
+    "head_file": "drylake.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -344,29 +366,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "drylake.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 5,
-      "ncpl": 25,
-      "nlay": 2,
-      "nodes": 50,
-      "nrow": 5
-    },
-    "filename": "drylake.oc",
-    "head_file": "drylake.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/tdis": {
     "__type__": "Tdis",

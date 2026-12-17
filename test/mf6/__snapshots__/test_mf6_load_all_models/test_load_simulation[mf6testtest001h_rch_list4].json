@@ -49,19 +49,6 @@
   },
   "simulation/flow15/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] cbff2d659cdc467f",
-        "head": "float64[2] dabb286bd5f9d77a",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -76,6 +63,19 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] cbff2d659cdc467f",
+        "head": "float64[2] dabb286bd5f9d77a",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/flow15/dis": {
@@ -139,7 +139,19 @@
   },
   "simulation/flow15/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow15_flow.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow15.oc",
+    "head_file": "flow15_flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -162,8 +174,15 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow15_flow.cbc",
+    }
+  },
+  "simulation/flow15/rch-1": {
+    "__type__": "Rch",
+    "auxiliary": [
+      "MYRCHMULT"
+    ],
+    "auxmultname": "MYRCHMULT",
+    "boundnames": false,
     "dims": {
       "ncelldim": 3,
       "ncol": 10,
@@ -172,13 +191,13 @@
       "nodes": 10,
       "nrow": 1
     },
-    "filename": "flow15.oc",
-    "head_file": "flow15_flow.hds",
-    "name": "oc"
-  },
-  "simulation/flow15/rch-1": {
-    "__type__": "Rch",
-    "_stress_period_data": {
+    "filename": "flow15.rch",
+    "fixed_cell": true,
+    "name": "rch-1",
+    "print_flows": true,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": [
@@ -397,25 +416,6 @@
         "recharge": "float64[10] baa8d5d3d03d8400"
       }
     },
-    "auxiliary": [
-      "MYRCHMULT"
-    ],
-    "auxmultname": "MYRCHMULT",
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow15.rch",
-    "fixed_cell": true,
-    "name": "rch-1",
-    "print_flows": true,
-    "print_input": false,
-    "save_flows": false,
     "ts": [
       "<Ts ts-1>"
     ]

@@ -55,19 +55,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 22784a9d2c1c1d81",
-        "head": "float64[2] 7db03da1a066b03b",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -82,6 +69,19 @@
     "print_flows": true,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 22784a9d2c1c1d81",
+        "head": "float64[2] 7db03da1a066b03b",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -194,7 +194,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "test001e_UZF_3lay.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 3,
+      "nodes": 30,
+      "nrow": 1
+    },
+    "filename": "test001e_UZF_3lay.oc",
+    "head_file": "test001e_UZF_3lay.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -217,19 +229,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "test001e_UZF_3lay.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 3,
-      "nodes": 30,
-      "nrow": 1
-    },
-    "filename": "test001e_UZF_3lay.oc",
-    "head_file": "test001e_UZF_3lay.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -258,7 +258,6 @@
   },
   "simulation/GWF_1/uzf-1": {
     "__type__": "Uzf",
-    "_stress_period_data": "6048 chars 8216feaa0a7b8213",
     "auxiliary": [
       "mult",
       "conc"
@@ -352,6 +351,7 @@
     "simulate_et": true,
     "simulate_gwseep": true,
     "square_gwet": false,
+    "stress_period_data": "6048 chars 8216feaa0a7b8213",
     "ts": [
       "<Ts ts-1>"
     ],

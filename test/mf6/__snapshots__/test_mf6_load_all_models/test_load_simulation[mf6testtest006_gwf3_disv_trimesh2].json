@@ -47,7 +47,20 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 218,
+      "nlay": 1,
+      "nodes": 218,
+      "nvert": 156
+    },
+    "filename": "flow.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[14, 0] da39a3ee5e6b4b0d",
@@ -72,19 +85,6 @@
         "n": 14
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 218,
-      "nlay": 1,
-      "nodes": 218,
-      "nvert": 156
-    },
-    "filename": "flow.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/disv": {
@@ -161,7 +161,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow.cbc",
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 218,
+      "nlay": 1,
+      "nodes": 218,
+      "nvert": 156
+    },
+    "filename": "flow.oc",
+    "head_file": "flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -184,18 +195,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "flow.cbc",
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 218,
-      "nlay": 1,
-      "nodes": 218,
-      "nvert": 156
-    },
-    "filename": "flow.oc",
-    "head_file": "flow.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",

@@ -86,7 +86,62 @@
   },
   "simulation/mf6/SFR_1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
+    "boundnames": false,
+    "connectiondata": {
+      "__table__": "Connectiondata",
+      "ic": "1152 chars bb9ce1f82ee8a1ed",
+      "ifno": "int64[36] 51a96655666ba753",
+      "n": 36
+    },
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "diversions": {
+      "__table__": "Diversions",
+      "cprior": [
+        "UPTO"
+      ],
+      "iconr": "int64[1] a5bbebbdf11c537a",
+      "idv": "int64[1] 05fe405753166f12",
+      "ifno": "int64[1] ef4862c8fb031cd5",
+      "n": 1
+    },
+    "filename": "mf6.sfr6",
+    "length_conversion": "3.28081",
+    "maximum_depth_change": "0.0001",
+    "mover": false,
+    "name": "SFR_1",
+    "nreaches": 36,
+    "obs": "<Obs obs>",
+    "packagedata": {
+      "__table__": "Packagedata",
+      "aux": "float64[36, 0] da39a3ee5e6b4b0d",
+      "boundname": "216 chars 36ca99dfb649a830",
+      "cellid": "int64[36, 3] f78c3655719ecbf4",
+      "ifno": "int64[36] 51a96655666ba753",
+      "man": "float64[36] 277ae1344048b9be",
+      "n": 36,
+      "ncon": "int64[36] 2d643d7c4e0d2dcf",
+      "ndv": "int64[36] 98f30492528b2aad",
+      "rbth": "float64[36] 452b15d44bbcff17",
+      "rgrd": "float64[36] 19c27683b7b06489",
+      "rhk": "float64[36] f16d52a22ba6e2f5",
+      "rlen": "float64[36] 8e4055b7094fbe91",
+      "rtp": "float64[36] 60f5c6b9d32bdc97",
+      "rwid": "float64[36] 950e3dd51e1182dd",
+      "ustrf": "float64[36] 345629e61073e84b"
+    },
+    "print_flows": true,
+    "print_input": false,
+    "print_stage": true,
+    "save_flows": false,
+    "storage": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "ifno": "int64[16] 53adecf90f64da2c",
@@ -160,61 +215,6 @@
         ]
       }
     },
-    "boundnames": false,
-    "connectiondata": {
-      "__table__": "Connectiondata",
-      "ic": "1152 chars bb9ce1f82ee8a1ed",
-      "ifno": "int64[36] 51a96655666ba753",
-      "n": 36
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "diversions": {
-      "__table__": "Diversions",
-      "cprior": [
-        "UPTO"
-      ],
-      "iconr": "int64[1] a5bbebbdf11c537a",
-      "idv": "int64[1] 05fe405753166f12",
-      "ifno": "int64[1] ef4862c8fb031cd5",
-      "n": 1
-    },
-    "filename": "mf6.sfr6",
-    "length_conversion": "3.28081",
-    "maximum_depth_change": "0.0001",
-    "mover": false,
-    "name": "SFR_1",
-    "nreaches": 36,
-    "obs": "<Obs obs>",
-    "packagedata": {
-      "__table__": "Packagedata",
-      "aux": "float64[36, 0] da39a3ee5e6b4b0d",
-      "boundname": "216 chars 36ca99dfb649a830",
-      "cellid": "int64[36, 3] f78c3655719ecbf4",
-      "ifno": "int64[36] 51a96655666ba753",
-      "man": "float64[36] 277ae1344048b9be",
-      "n": 36,
-      "ncon": "int64[36] 2d643d7c4e0d2dcf",
-      "ndv": "int64[36] 98f30492528b2aad",
-      "rbth": "float64[36] 452b15d44bbcff17",
-      "rgrd": "float64[36] 19c27683b7b06489",
-      "rhk": "float64[36] f16d52a22ba6e2f5",
-      "rlen": "float64[36] 8e4055b7094fbe91",
-      "rtp": "float64[36] 60f5c6b9d32bdc97",
-      "rwid": "float64[36] 950e3dd51e1182dd",
-      "ustrf": "float64[36] 345629e61073e84b"
-    },
-    "print_flows": true,
-    "print_input": false,
-    "print_stage": true,
-    "save_flows": false,
-    "storage": false,
     "ts": []
   },
   "simulation/mf6/SFR_1/obs": {
@@ -333,20 +333,6 @@
   },
   "simulation/mf6/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] 5c05b40737dca5f1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 14be008d94fb5fbc",
-        "cond": "float64[2] b9c8dcff41172651",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -362,6 +348,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] 5c05b40737dca5f1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 14be008d94fb5fbc",
+        "cond": "float64[2] b9c8dcff41172651",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/mf6/ic": {
@@ -412,7 +412,29 @@
   },
   "simulation/mf6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "mf6.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "mf6.oc6",
+    "head_file": "mf6.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 15,
+        "digits": 2,
+        "format_": "FIXED",
+        "width": 7
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -481,29 +503,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "mf6.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "mf6.oc6",
-    "head_file": "mf6.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 15,
-        "digits": 2,
-        "format_": "FIXED",
-        "width": 7
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/mf6/rch-1": {
     "__type__": "Rcha",
@@ -551,7 +551,23 @@
   },
   "simulation/mf6/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "mf6.wel6",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -580,22 +596,6 @@
         "q": []
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "mf6.wel6",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/tdis": {

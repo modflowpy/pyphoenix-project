@@ -83,16 +83,6 @@
   },
   "simulation/gwf_henry/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[40, 1] b9838cbae6f2cf78",
-        "boundname": "240 chars 65361fa17dffc6e6",
-        "cellid": "int64[40, 3] 149568cd2fa52a6a",
-        "head": "float64[40] ddbd774456e1d0a7",
-        "n": 40
-      }
-    },
     "auxiliary": [
       "CONCENTRATION"
     ],
@@ -110,6 +100,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[40, 1] b9838cbae6f2cf78",
+        "boundname": "240 chars 65361fa17dffc6e6",
+        "cellid": "int64[40, 3] 149568cd2fa52a6a",
+        "head": "float64[40] ddbd774456e1d0a7",
+        "n": 40
+      }
+    },
     "ts": []
   },
   "simulation/gwf_henry/dis": {
@@ -172,7 +172,29 @@
   },
   "simulation/gwf_henry/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "gwf_henry.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 80,
+      "ncpl": 80,
+      "nlay": 40,
+      "nodes": 3200,
+      "nrow": 1
+    },
+    "filename": "gwf_henry.oc",
+    "head_file": "gwf_henry.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -195,42 +217,10 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "gwf_henry.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 80,
-      "ncpl": 80,
-      "nlay": 40,
-      "nodes": 3200,
-      "nrow": 1
-    },
-    "filename": "gwf_henry.oc",
-    "head_file": "gwf_henry.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/gwf_henry/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[40, 1] 1aa0cb9b7917d445",
-        "boundname": "240 chars 65361fa17dffc6e6",
-        "cellid": "int64[40, 3] 6cbd93e97319537a",
-        "n": 40,
-        "q": "float64[40] 651c1ab34ffcd794"
-      }
-    },
     "auxiliary": [
       "CONCENTRATION"
     ],
@@ -250,6 +240,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[40, 1] 1aa0cb9b7917d445",
+        "boundname": "240 chars 65361fa17dffc6e6",
+        "cellid": "int64[40, 3] 6cbd93e97319537a",
+        "n": 40,
+        "q": "float64[40] 651c1ab34ffcd794"
+      }
+    },
     "ts": []
   },
   "simulation/gwfgwt-1": {
@@ -304,16 +304,6 @@
   },
   "simulation/gwt_henry/cnc": {
     "__type__": "Cnc",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[40, 0] da39a3ee5e6b4b0d",
-        "boundname": "240 chars 65361fa17dffc6e6",
-        "cellid": "int64[40, 3] 149568cd2fa52a6a",
-        "conc": "float64[40] b9838cbae6f2cf78",
-        "n": 40
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -328,6 +318,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[40, 0] da39a3ee5e6b4b0d",
+        "boundname": "240 chars 65361fa17dffc6e6",
+        "cellid": "int64[40, 3] 149568cd2fa52a6a",
+        "conc": "float64[40] b9838cbae6f2cf78",
+        "n": 40
+      }
+    },
     "ts": []
   },
   "simulation/gwt_henry/dis": {
@@ -401,25 +401,6 @@
   },
   "simulation/gwt_henry/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "CONCENTRATION"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "LAST",
-          "rtype": "CONCENTRATION"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "LAST",
-          "rtype": "BUDGET"
-        }
-      ]
-    },
     "budget_file": "gwt_henry.cbc",
     "concentration_file": "gwt_henry.ucn",
     "concentrationprint": {
@@ -441,7 +422,26 @@
       "nrow": 1
     },
     "filename": "gwt_henry.oc",
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "CONCENTRATION"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "LAST",
+          "rtype": "CONCENTRATION"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "LAST",
+          "rtype": "BUDGET"
+        }
+      ]
+    }
   },
   "simulation/gwt_henry/ssm": {
     "__type__": "Ssm",

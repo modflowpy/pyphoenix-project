@@ -91,7 +91,21 @@
   },
   "simulation/twrihfb2015/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 5,
+      "nodes": 1125,
+      "nrow": 15
+    },
+    "filename": "twrihfb2015_constant.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[30, 0] da39a3ee5e6b4b0d",
@@ -132,20 +146,6 @@
         "n": 30
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 5,
-      "nodes": 1125,
-      "nrow": 15
-    },
-    "filename": "twrihfb2015_constant.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": false,
-    "save_flows": false,
     "ts": []
   },
   "simulation/twrihfb2015/dis": {
@@ -167,7 +167,22 @@
   },
   "simulation/twrihfb2015/drn-1": {
     "__type__": "Drn",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 5,
+      "nodes": 1125,
+      "nrow": 15
+    },
+    "filename": "twrihfb2015.drn",
+    "mover": false,
+    "name": "drn-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[9, 0] da39a3ee5e6b4b0d",
@@ -188,34 +203,10 @@
         "n": 9
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 5,
-      "nodes": 1125,
-      "nrow": 15
-    },
-    "filename": "twrihfb2015.drn",
-    "mover": false,
-    "name": "drn-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": false,
     "ts": []
   },
   "simulation/twrihfb2015/hfb": {
     "__type__": "Hfb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "cellid1": "int64[8, 3] 02dceaba8b46f882",
-        "cellid2": "int64[8, 3] 72e6bd24c0aff195",
-        "hydchr": "float64[8] 0b5723e83d65ca4a",
-        "n": 8
-      }
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 15,
@@ -227,7 +218,16 @@
     "filename": "twrihfb2015.hfb",
     "maxhfb": 8,
     "name": "hfb",
-    "print_input": true
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "cellid1": "int64[8, 3] 02dceaba8b46f882",
+        "cellid2": "int64[8, 3] 72e6bd24c0aff195",
+        "hydchr": "float64[8] 0b5723e83d65ca4a",
+        "n": 8
+      }
+    }
   },
   "simulation/twrihfb2015/ic": {
     "__type__": "Ic",
@@ -274,25 +274,6 @@
   },
   "simulation/twrihfb2015/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 15,
@@ -313,7 +294,26 @@
         "width": 11
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/twrihfb2015/rch-1": {
     "__type__": "Rcha",
@@ -340,7 +340,23 @@
   },
   "simulation/twrihfb2015/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 5,
+      "nodes": 1125,
+      "nrow": 15
+    },
+    "filename": "twrihfb2015.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[15, 0] da39a3ee5e6b4b0d",
@@ -366,22 +382,6 @@
         "q": "float64[15] 26321494944b09e7"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 5,
-      "nodes": 1125,
-      "nrow": 15
-    },
-    "filename": "twrihfb2015.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": false,
     "ts": []
   }
 }

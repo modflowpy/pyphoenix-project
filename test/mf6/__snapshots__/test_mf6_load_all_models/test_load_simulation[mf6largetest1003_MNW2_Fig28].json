@@ -55,38 +55,6 @@
   },
   "simulation/GWF_1/MAW-NT_Well": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Rate",
-          "n": 1,
-          "rate": "float64[1] 05fe405753166f12"
-        },
-        "n": 1
-      },
-      "1": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[3] d3399b7262fb56cb",
-        "mawsetting": [
-          {
-            "__type__": "HeadLimit",
-            "head_limit": "-7.5"
-          },
-          {
-            "__type__": "Shutoff",
-            "maxrate": "1500.0",
-            "minrate": "1000.0"
-          },
-          {
-            "__type__": "Rate",
-            "rate": "-10000.0"
-          }
-        ],
-        "n": 3
-      }
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -136,6 +104,38 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Rate",
+          "n": 1,
+          "rate": "float64[1] 05fe405753166f12"
+        },
+        "n": 1
+      },
+      "1": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[3] d3399b7262fb56cb",
+        "mawsetting": [
+          {
+            "__type__": "HeadLimit",
+            "head_limit": "-7.5"
+          },
+          {
+            "__type__": "Shutoff",
+            "maxrate": "1500.0",
+            "minrate": "1000.0"
+          },
+          {
+            "__type__": "Rate",
+            "rate": "-10000.0"
+          }
+        ],
+        "n": 3
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/MAW-NT_Well/obs": {
@@ -186,7 +186,21 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 272,
+      "ncpl": 8160,
+      "nlay": 41,
+      "nodes": 334560,
+      "nrow": 30
+    },
+    "filename": "MNW2-Fig28.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[30, 0] da39a3ee5e6b4b0d",
@@ -227,20 +241,6 @@
         "n": 30
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 272,
-      "ncpl": 8160,
-      "nlay": 41,
-      "nodes": 334560,
-      "nrow": 30
-    },
-    "filename": "MNW2-Fig28.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -343,7 +343,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 272,
+      "ncpl": 8160,
+      "nlay": 41,
+      "nodes": 334560,
+      "nrow": 30
+    },
+    "filename": "MNW2-Fig28.oc",
+    "head_file": "MNW2-Fig28.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": {
         "__table__": "Print",
         "n": 1,
@@ -366,18 +377,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 272,
-      "ncpl": 8160,
-      "nlay": 41,
-      "nodes": 334560,
-      "nrow": 30
-    },
-    "filename": "MNW2-Fig28.oc",
-    "head_file": "MNW2-Fig28.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -429,7 +429,23 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 272,
+      "ncpl": 8160,
+      "nlay": 41,
+      "nodes": 334560,
+      "nrow": 30
+    },
+    "filename": "MNW2-Fig28.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "1": {
         "__table__": "StressPeriodData",
         "aux": "float64[3, 0] da39a3ee5e6b4b0d",
@@ -451,22 +467,6 @@
         "q": []
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 272,
-      "ncpl": 8160,
-      "nlay": 41,
-      "nodes": 334560,
-      "nrow": 30
-    },
-    "filename": "MNW2-Fig28.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/ims-1": {

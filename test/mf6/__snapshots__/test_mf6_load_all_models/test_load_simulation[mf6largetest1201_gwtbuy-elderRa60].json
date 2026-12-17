@@ -142,7 +142,29 @@
   },
   "simulation/gwf_elder/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "gwf_elder.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 88,
+      "ncpl": 88,
+      "nlay": 52,
+      "nodes": 4576,
+      "nrow": 1
+    },
+    "filename": "gwf_elder.oc",
+    "head_file": "gwf_elder.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -199,29 +221,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "gwf_elder.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 88,
-      "ncpl": 88,
-      "nlay": 52,
-      "nodes": 4576,
-      "nrow": 1
-    },
-    "filename": "gwf_elder.oc",
-    "head_file": "gwf_elder.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/gwf_elder/sto": {
     "__type__": "Sto",
@@ -296,16 +296,6 @@
   },
   "simulation/gwt_elder/cnc": {
     "__type__": "Cnc",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[176, 0] da39a3ee5e6b4b0d",
-        "boundname": "1056 chars 8e496e98369d28cd",
-        "cellid": "int64[176, 3] 1ef70eb90893c0e2",
-        "conc": "float64[176] 318a9887ce9933a4",
-        "n": 176
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -320,6 +310,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[176, 0] da39a3ee5e6b4b0d",
+        "boundname": "1056 chars 8e496e98369d28cd",
+        "cellid": "int64[176, 3] 1ef70eb90893c0e2",
+        "conc": "float64[176] 318a9887ce9933a4",
+        "n": 176
+      }
+    },
     "ts": []
   },
   "simulation/gwt_elder/dis": {
@@ -440,7 +440,29 @@
   },
   "simulation/gwt_elder/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "gwt_elder.cbc",
+    "concentration_file": "gwt_elder.ucn",
+    "concentrationprint": {
+      "__type__": "Concentrationprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 88,
+      "ncpl": 88,
+      "nlay": 52,
+      "nodes": 4576,
+      "nrow": 1
+    },
+    "filename": "gwt_elder.oc",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -495,29 +517,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "gwt_elder.cbc",
-    "concentration_file": "gwt_elder.ucn",
-    "concentrationprint": {
-      "__type__": "Concentrationprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 88,
-      "ncpl": 88,
-      "nlay": 52,
-      "nodes": 4576,
-      "nrow": 1
-    },
-    "filename": "gwt_elder.oc",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",

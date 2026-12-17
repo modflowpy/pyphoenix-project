@@ -56,18 +56,6 @@
   },
   "simulation/GWF_1/MAW-NT_Well": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Rate",
-          "n": 1,
-          "rate": "float64[1] 05fe405753166f12"
-        },
-        "n": 1
-      }
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -117,6 +105,18 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Rate",
+          "n": 1,
+          "rate": "float64[1] 05fe405753166f12"
+        },
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/MAW-NT_Well/obs": {
@@ -200,16 +200,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1312, 0] da39a3ee5e6b4b0d",
-        "boundname": "7872 chars 12dedcbf3fab4584",
-        "cellid": "int64[1312, 3] cbdf645579523178",
-        "head": "float64[1312] e711a98bf445b6ac",
-        "n": 1312
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -224,6 +214,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1312, 0] da39a3ee5e6b4b0d",
+        "boundname": "7872 chars 12dedcbf3fab4584",
+        "cellid": "int64[1312, 3] cbdf645579523178",
+        "head": "float64[1312] e711a98bf445b6ac",
+        "n": 1312
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -365,7 +365,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 27,
+      "ncpl": 432,
+      "nlay": 41,
+      "nodes": 17712,
+      "nrow": 16
+    },
+    "filename": "Reilly.oc",
+    "head_file": "Reilly.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -378,18 +389,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 27,
-      "ncpl": 432,
-      "nlay": 41,
-      "nodes": 17712,
-      "nrow": 16
-    },
-    "filename": "Reilly.oc",
-    "head_file": "Reilly.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",

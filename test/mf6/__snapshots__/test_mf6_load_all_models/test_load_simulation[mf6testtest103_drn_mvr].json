@@ -53,18 +53,6 @@
   },
   "simulation/drnmvr/CHD-FROM-IBOUND": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null
-        ],
-        "cellid": "int64[1, 3] d3399b7262fb56cb",
-        "head": "float64[1] 05fe405753166f12",
-        "n": 1
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -79,6 +67,18 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null
+        ],
+        "cellid": "int64[1, 3] d3399b7262fb56cb",
+        "head": "float64[1] 05fe405753166f12",
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/drnmvr/dis": {
@@ -100,19 +100,6 @@
   },
   "simulation/drnmvr/drn-1": {
     "__type__": "Drn",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          "DRN1"
-        ],
-        "cellid": "int64[1, 3] b47665f03047974b",
-        "cond": "float64[1] 69d7849f2c39af0a",
-        "elev": "float64[1] d0e0cf6c2f869132",
-        "n": 1
-      }
-    },
     "boundnames": true,
     "dims": {
       "ncelldim": 3,
@@ -129,6 +116,19 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          "DRN1"
+        ],
+        "cellid": "int64[1, 3] b47665f03047974b",
+        "cond": "float64[1] 69d7849f2c39af0a",
+        "elev": "float64[1] d0e0cf6c2f869132",
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/drnmvr/drn-1/obs": {
@@ -206,9 +206,6 @@
   },
   "simulation/drnmvr/maw-1": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": []
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -263,34 +260,13 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": []
+    },
     "ts": []
   },
   "simulation/drnmvr/mvr": {
     "__type__": "Mvr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "id1": "int64[1] 05fe405753166f12",
-        "id2": "int64[1] ef4862c8fb031cd5",
-        "mname1": [
-          null
-        ],
-        "mname2": [
-          null
-        ],
-        "mvrtype": [
-          "FACTOR"
-        ],
-        "n": 1,
-        "pname1": [
-          "DRN-1"
-        ],
-        "pname2": [
-          "MAW-1"
-        ],
-        "value": "float64[1] 3eafb06982d26cb8"
-      }
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 20,
@@ -317,7 +293,31 @@
       ]
     },
     "print_flows": true,
-    "print_input": true
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "id1": "int64[1] 05fe405753166f12",
+        "id2": "int64[1] ef4862c8fb031cd5",
+        "mname1": [
+          null
+        ],
+        "mname2": [
+          null
+        ],
+        "mvrtype": [
+          "FACTOR"
+        ],
+        "n": 1,
+        "pname1": [
+          "DRN-1"
+        ],
+        "pname2": [
+          "MAW-1"
+        ],
+        "value": "float64[1] 3eafb06982d26cb8"
+      }
+    }
   },
   "simulation/drnmvr/npf": {
     "__type__": "Npf",
@@ -352,25 +352,6 @@
   },
   "simulation/drnmvr/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 20,
@@ -391,7 +372,26 @@
         "width": 5
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",

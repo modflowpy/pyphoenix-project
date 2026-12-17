@@ -112,25 +112,6 @@
   },
   "simulation/mv/lak-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Status",
-          "lakeno": 0,
-          "status": "active"
-        },
-        {
-          "__type__": "Rainfall",
-          "lakeno": 0,
-          "rainfall": "0.00821918"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "0.0062296",
-          "lakeno": 0
-        }
-      ]
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -176,6 +157,25 @@
     "print_stage": true,
     "save_flows": false,
     "stage_file": "lake_harbaugh.stage.bin",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Status",
+          "lakeno": 0,
+          "status": "active"
+        },
+        {
+          "__type__": "Rainfall",
+          "lakeno": 0,
+          "rainfall": "0.00821918"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "0.0062296",
+          "lakeno": 0
+        }
+      ]
+    },
     "ts": []
   },
   "simulation/mv/lak-1/obs": {
@@ -250,7 +250,29 @@
   },
   "simulation/mv/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "mv.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 25,
+      "ncpl": 1000,
+      "nlay": 5,
+      "nodes": 5000,
+      "nrow": 40
+    },
+    "filename": "mv.oc",
+    "head_file": "mv.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 25,
+        "digits": 2,
+        "format_": "FIXED",
+        "width": 7
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -311,29 +333,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "mv.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 25,
-      "ncpl": 1000,
-      "nlay": 5,
-      "nodes": 5000,
-      "nrow": 40
-    },
-    "filename": "mv.oc",
-    "head_file": "mv.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 25,
-        "digits": 2,
-        "format_": "FIXED",
-        "width": 7
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/mv/rch-1": {
     "__type__": "Rcha",
@@ -527,7 +527,23 @@
   },
   "simulation/mv/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 25,
+      "ncpl": 1000,
+      "nlay": 5,
+      "nodes": 5000,
+      "nrow": 40
+    },
+    "filename": "mv.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": false,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[3, 0] da39a3ee5e6b4b0d",
@@ -565,22 +581,6 @@
         "q": "float64[3] e82a36211bd4e4cb"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 25,
-      "ncpl": 1000,
-      "nlay": 5,
-      "nodes": 5000,
-      "nrow": 40
-    },
-    "filename": "mv.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": false,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/tdis": {
