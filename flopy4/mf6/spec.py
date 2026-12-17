@@ -429,6 +429,21 @@ def file(
     )
 
 
+def per_header(key=int):
+    """A converter for a value per header of a repeating block other than
+    a period (SOLUTIONGROUP's MXITER, by group number), its headers of type
+    `key`: a single value is the first header's."""
+
+    def convert(value):
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            value = {1: value}
+        return {key(h): v for h, v in value.items()}
+
+    return convert
+
+
 def to_signed_indexes(values):
     """Signed indexes (SFR's ic) as (0-based index, sign) pairs. Each value
     is such a pair, or an int as in the file: a 1-based index carrying its

@@ -1784,6 +1784,35 @@ def build_component_spec(
             generatable_field_objects.append((block_name, f))
             continue
 
+        # Scalar field whose own block repeats but isn't a period
+        # (SOLUTIONGROUP's MXITER): a value per header, keyed like the
+        # block's header; a single value is the first header's.
+        if filters.is_scalar(f) and block_name in _repeating_blocks:
+            if not isinstance(f, (Integer, Double)):
+                raise ValueError(
+                    f"{component.name}: {f.name}, a {type(f).__name__} per "
+                    f"{block_name} header, isn't supported"
+                )
+            spec = _build_field_spec(f, block_name, _linked_dims)
+            value_type = spec.type_annotation.removeprefix("Optional[").removesuffix("]")
+            data_specs.append(
+                FieldSpec(
+                    dfn_name=spec.dfn_name,
+                    py_name=spec.py_name,
+                    type_annotation=(
+                        f"Optional[dict[{_repeating_blocks[block_name]}, {value_type}]]"
+                    ),
+                    spec_call=_ml_field(
+                        filters.field_function(f),
+                        metadata=filters.field_metadata(f, block_name),
+                        converter=f"per_header({_repeating_blocks[block_name]})",
+                    ),
+                    generatable=True,
+                )
+            )
+            generatable_field_objects.append((block_name, f))
+            continue
+
         if block_name in ("options", "dimensions"):
             target = prefix_specs
         elif block_name in _fill_forward_blocks:

@@ -8,6 +8,7 @@ into npf's griddata shapes, chd's list-input round-tripped, and ims
 attached under the simulation's solutiongroup.
 """
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -714,3 +715,93 @@ def test_loads_olf_evp_stress_period_data(tmp_path):
     (row,) = loaded.models[0].evp[0].stress_period_data[0]
 
     assert (row.cellid, row.evaporation) == ((0, 0), 0.01)
+
+
+def _solution_groups(namefile):
+    """The (number, MXITER, solution model names) of each SOLUTIONGROUP
+    block."""
+    blocks = re.findall(
+        r"^BEGIN SOLUTIONGROUP\s+(\d+)\s*\n(.*?)^END SOLUTIONGROUP",
+        Path(namefile).read_text(),
+        flags=re.I | re.M | re.S,
+    )
+    groups = []
+    for num, body in blocks:
+        lines = [line.split() for line in body.splitlines() if line.split()]
+        mxiter = next((int(w[1]) for w in lines if w[0].upper() == "MXITER"), None)
+        models = [w[2:] for w in lines if w[0].upper() != "MXITER"]
+        groups.append((int(num), mxiter, models))
+    return groups
+
+
+def _two_models(sim, group2=1):
+    """Two GWF models, each solved by its own IMS, the second's in
+    solution group `group2`."""
+    for name, head, group in (("m1", 1.0, 1), ("m2", 2.0, group2)):
+        Ims(parent=sim, name=f"{name}_ims", models=[name], group=group)
+        gwf = Gwf(
+            parent=sim,
+            name=name,
+            dis=Dis(nlay=1, nrow=1, ncol=3, delr=1.0, delc=1.0, top=1.0, botm=0.0),
+        )
+        gwf.ic = Ic(strt=head)
+        gwf.npf = Npf()
+        Chd(parent=gwf, stress_period_data={0: [((0, 0, 0), head), ((0, 0, 2), 0.0)]})
+
+
+def test_load_write_two_solution_groups(tmp_path):
+    """Two solution groups, one solution each, are read and written as two
+    groups, each with its own MXITER: MF6 solves each group on its own, so
+    they can't be merged."""
+    sim = Simulation(name="sg", workspace=tmp_path, tdis=Time(perlen=[1.0], nstp=[1]))
+    _two_models(sim)
+    sim.write()
+
+    # put each solution in its own group, the second with its own MXITER
+    nam = tmp_path / "mfsim.nam"
+    text = nam.read_text()
+    start = text.index("BEGIN SOLUTIONGROUP")
+    nam.write_text(
+        text[:start]
+        + "BEGIN SOLUTIONGROUP 1\n IMS6 sg.m1_ims.ims m1\nEND SOLUTIONGROUP 1\n\n"
+        + "BEGIN SOLUTIONGROUP 2\n MXITER 1\n IMS6 sg.m2_ims.ims m2\n"
+        + "END SOLUTIONGROUP 2\n"
+    )
+    expected = [(1, None, [["m1"]]), (2, 1, [["m2"]])]
+    assert _solution_groups(nam) == expected
+
+    loaded = Simulation.load(nam)
+    assert [sln.group for sln in loaded.solutiongroup] == [1, 2]
+    assert loaded.mxiter == {2: 1}
+    loaded.write()
+
+    assert _solution_groups(nam) == expected
+
+
+def test_write_solution_groups(tmp_path):
+    """A solution's `group` puts it in that solution group; a single MXITER
+    is the first group's."""
+    sim = Simulation(name="sg", workspace=tmp_path, tdis=Time(perlen=[1.0], nstp=[1]), mxiter=1)
+    _two_models(sim, group2=2)
+    assert sim.mxiter == {1: 1}
+    sim.write()
+
+    assert _solution_groups(tmp_path / "mfsim.nam") == [(1, 1, [["m1"]]), (2, None, [["m2"]])]
+
+
+@pytest.mark.parametrize(
+    "group2, mxiter, error",
+    [
+        (3, None, r"numbered 1 to N, got \[1, 3\]"),
+        (1, {3: 2}, "group 3 has an MXITER but no solution"),
+        (2, {2: 5}, "MXITER is 5 but solution group 2 has one solution"),
+    ],
+)
+def test_write_invalid_solution_groups(tmp_path, group2, mxiter, error):
+    """Solution groups MF6 would reject are an error on write."""
+    sim = Simulation(
+        name="sg", workspace=tmp_path, tdis=Time(perlen=[1.0], nstp=[1]), mxiter=mxiter
+    )
+    _two_models(sim, group2=group2)
+    with pytest.raises(ValueError, match=error):
+        sim.write()

@@ -397,6 +397,19 @@ class _Unstructure:
             rows += [write_row(c, f.metadata["row"]) for c in children if c is not None]
         return rows or None
 
+    def grouped_bindings(self, name: str) -> dict[int, list[tuple[str, ...]]]:
+        """The rows naming the children of the repeating block `name`, by
+        the occurrence each goes in: the child's `group` (a solution's
+        SOLUTIONGROUP number), else the first."""
+        rows: dict[int, list[tuple[str, ...]]] = {}
+        for f, *_ in self.binding_blocks.get(name, ()):
+            child = getattr(self.value, f.name, None)
+            for c in child if isinstance(child, list) else [child]:
+                if c is not None:
+                    group = getattr(c, "group", 1)
+                    rows.setdefault(group, []).append(write_row(c, f.metadata["row"]))
+        return rows
+
     def list_kwargs(self, a: attrs.Attribute) -> dict[str, Any]:
         """A list field's `Rows` arguments, for writing it to a file."""
         return _list_kwargs(self.value, _init_key(a), a)  # type: ignore[arg-type]
@@ -436,11 +449,12 @@ class _Unstructure:
         1-based number), each its fields and whether it's written even if
         empty (a grid package's period clearing every boundary, a layer
         package's ending only series links). A field holding one value, not
-        one per header (the simulation's MXITER), is the first occurrence's
-        (``SOLUTIONGROUP 1``). A period's cleared grid array (None) is
-        written as DNODATA; a layer package's None, which ends a series
-        link, isn't written, and a link it carries into a written block is
-        written there again (`_repeat_series_links`)."""
+        one per header, is the first occurrence's; the simulation's MXITER
+        is per group, and a solution goes in its group's (``SOLUTIONGROUP
+        2``). A period's cleared grid array (None) is written as DNODATA; a
+        layer package's None, which ends a series link, isn't written, and a
+        link it carries into a written block is written there again
+        (`_repeat_series_links`)."""
         header = self.cls.headers[name]
         numbered = header.kind != "record"
         found: dict[Any, dict[str, Any]] = {}
@@ -450,6 +464,11 @@ class _Unstructure:
         # periods ending a layer package's series link (None)
         ended: set[Any] = set()
         for key, a in self.entries(name).items():
+            if a is None and key == name and name in self.binding_blocks:
+                # the rows naming children, each in its child's group
+                for group, rows in self.grouped_bindings(name).items():
+                    found.setdefault(group, {})[key] = rows
+                continue
             if a is None or not _per_header(a):
                 if (value := self.value_of(name, key, a)) is not None:
                     found.setdefault(1, {})[key] = value
@@ -493,6 +512,11 @@ class _Unstructure:
                 for time, arr in value.items():
                     arr = arr if hasattr(arr, "shape") or isinstance(arr, str) else np.asarray(arr)
                     found.setdefault(time, {})[tag] = _grid_shaped(arr, meta, *self.grid_dims)
+            elif meta.get("type") in ("keyword", "integer", "double"):
+                # a value per header (the simulation's MXITER, by group)
+                for h, v in value.items():
+                    if (written := self.field(key, a, v)) is not None:
+                        found.setdefault(h, {})[key] = written
             elif meta.get("type") == "string":
                 # a word per period (STO's steady-state or transient), untagged,
                 # written uppercase as keywords are

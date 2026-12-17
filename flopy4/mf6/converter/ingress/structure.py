@@ -79,6 +79,9 @@ def _tagged_value(f: Any, row: list) -> Any:
     if (inner_cls := _inner_class_type(f.type)) is not None:
         return inner_cls.from_tokens(row)
     t = unwrap_optional(f.type)
+    if get_origin(t) is dict:
+        # a value per header (the simulation's MXITER): this occurrence's
+        t = get_args(t)[-1]
     if t is bool:
         return True
     if get_origin(t) in (list, np.ndarray, npt.NDArray):
@@ -835,6 +838,8 @@ class ComponentLoad:
         self.array_ios: dict = {}
         self.list_ios: dict = {}
         self.bindings: dict[str, list] = {}
+        # each binding row's block header (a solution's group), or None
+        self.binding_headers: dict[str, list] = {}
         self._children: dict[Path, Any] = {}
         self._union_arm = _union_arm(context.parent)
         self._union_forms = _union_forms(context.parent)
@@ -854,11 +859,42 @@ class ComponentLoad:
         kwargs = self.kwargs
         if self.context.workspace and self.bindings:
             kwargs.update(_resolve_bindings(self.cls, self.bindings, self.context))
+            self.set_groups(kwargs)
         if name is not None:
             kwargs["name"] = name
         if self.array_ios or self.list_ios:
             kwargs["write_context"] = WriteContext(arrays=self.array_ios, lists=self.list_ios)
         return self.cls(**kwargs)
+
+    def bind(self, name: str, rows: list, header: Any) -> None:
+        """Keep the rows of the block `name` naming children, for
+        `_resolve_bindings`, with the block's header."""
+        self.bindings.setdefault(name, []).extend(rows)
+        self.binding_headers.setdefault(name, []).extend([header] * len(rows))
+
+    def set_groups(self, kwargs: dict) -> None:
+        """Set the group of each child named in a repeating block (a
+        solution's SOLUTIONGROUP number) to the block's header, matching
+        the child by the file its row names."""
+        for name, rows in self.bindings.items():
+            headers = self.binding_headers.get(name, [])
+            if all(h is None for h in headers):
+                continue
+            for f, *_ in self.binding_blocks.get(name, ()):
+                col = f.metadata["row"].index("filename")
+                by_file = {
+                    str(Path(str(row[col]))): h
+                    for row, h in zip(rows, headers)
+                    if h is not None and len(row) > col
+                }
+                children = kwargs.get(f.name)
+                if not isinstance(children, list):
+                    children = [] if children is None else [children]
+                for child in children:
+                    if (h := by_file.get(str(getattr(child, "filename", None)))) is not None and (
+                        hasattr(child, "group")
+                    ):
+                        child.group = h
 
     def read_blocks(
         self,
@@ -880,8 +916,7 @@ class ComponentLoad:
                 self.kwargs[_init_key(f)] = value
             return
         if len(found) > 1 and not any(_per_header(f) for f in fields):
-            # several solution groups, each with its own MXITER, would be
-            # merged into one, which MF6 runs differently
+            # occurrences with nothing to keep them apart would be merged
             names = ", ".join(f"{name.upper()} {h}" for h in found)
             raise ValueError(
                 f"{self.cls.__name__}: more than one {name} block ({names}); only one is supported"
@@ -1008,7 +1043,7 @@ class _Load(ComponentLoad):
         written = rows
         rows = _resolve_open_close_rows(rows, self.context)
         if not keyed:
-            self.bindings.setdefault(name, []).extend(rows)
+            self.bind(name, rows, header)
             return {}
 
         values: dict[attrs.Attribute, Any] = {}
@@ -1040,7 +1075,7 @@ class _Load(ComponentLoad):
                 values[a] = value
             self.record_list_io(a, written, value, item_cls, header)
         if binds:
-            self.bindings.setdefault(name, []).extend(rest)
+            self.bind(name, rest, header)
         elif untagged is not None and rest:
             if (value := self.untagged(untagged, rest, header)) is not None:
                 values[untagged] = value

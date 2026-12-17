@@ -784,8 +784,8 @@ def test_solution_models_empty_model_by_name():
 
 
 def test_load_several_solution_groups(function_tmpdir):
-    """Several solution groups aren't supported: loading them is an error,
-    rather than merging them into one, which MF6 would run differently."""
+    """Several solution groups load as they're written, each solution in
+    its own group, not merged into one, which MF6 would run differently."""
     _write_sim(
         function_tmpdir,
         [_small_gwf(name="a"), _small_gwf(name="b")],
@@ -798,8 +798,8 @@ def test_load_several_solution_groups(function_tmpdir):
     text += f"\nBEGIN SOLUTIONGROUP 2\n{second}\nEND SOLUTIONGROUP 2\n"
     nam.write_text(text)
 
-    with pytest.raises(ValueError, match="more than one solutiongroup block"):
-        Simulation.load(nam)
+    sim = Simulation.load(nam)
+    assert [(sln.group, sln.models[0].name) for sln in sim.solutiongroup] == [(1, "a"), (2, "b")]
 
 
 def test_solution_models_named_late(function_tmpdir):
