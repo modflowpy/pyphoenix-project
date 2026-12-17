@@ -11,7 +11,9 @@
       "<Gwf parent>",
       "<Gwf child>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -468,6 +470,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "simulation.ims",
+    "group": 1,
     "inner_dvclose": "1e-07",
     "inner_maximum": 500,
     "linear_acceleration": "bicgstab",

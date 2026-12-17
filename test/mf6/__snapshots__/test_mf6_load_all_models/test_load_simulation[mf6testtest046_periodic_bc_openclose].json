@@ -10,7 +10,9 @@
     "models": [
       "<Gwf pbc>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -51,6 +53,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "pbc.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 300,
     "linear_acceleration": "cg",

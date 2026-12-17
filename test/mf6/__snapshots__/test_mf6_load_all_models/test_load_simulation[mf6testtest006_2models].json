@@ -389,6 +389,7 @@
     "csv_outer_output_file": "2models.outer.ims.csv",
     "dims": {},
     "filename": "simulation.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

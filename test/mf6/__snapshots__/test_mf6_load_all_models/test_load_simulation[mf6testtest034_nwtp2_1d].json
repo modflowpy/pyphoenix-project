@@ -8,7 +8,9 @@
     "models": [
       "<Gwf test034_nwtp2>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -25,6 +27,7 @@
     "backtracking_tolerance": "1.5",
     "dims": {},
     "filename": "test034_nwtp2.ims",
+    "group": 1,
     "inner_dvclose": "1e-10",
     "inner_maximum": 50,
     "linear_acceleration": "bicgstab",

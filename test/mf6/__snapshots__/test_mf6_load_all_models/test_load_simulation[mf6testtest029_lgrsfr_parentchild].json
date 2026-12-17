@@ -11,7 +11,9 @@
       "<Gwf PARENT>",
       "<Gwf CHILD>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -607,6 +609,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "PARENT_CHILD.ims",
+    "group": 1,
     "inner_dvclose": "1e-10",
     "inner_maximum": 135,
     "linear_acceleration": "bicgstab",

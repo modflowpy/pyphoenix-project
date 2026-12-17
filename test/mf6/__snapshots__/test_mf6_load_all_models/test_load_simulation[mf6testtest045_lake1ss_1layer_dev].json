@@ -8,7 +8,9 @@
     "models": [
       "<Gwf lakeex1b_1layer>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "lakeex1b_1layer.ims",
+    "group": 1,
     "inner_dvclose": "1e-07",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

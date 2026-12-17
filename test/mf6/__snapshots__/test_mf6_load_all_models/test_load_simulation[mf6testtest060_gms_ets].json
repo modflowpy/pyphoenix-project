@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_Model>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -482,6 +484,7 @@
     "complexity": "moderate",
     "dims": {},
     "filename": "ets3_dis.ims",
+    "group": 1,
     "inner_dvclose": "1e-05",
     "name": "ims-1",
     "outer_dvclose": "1e-06",

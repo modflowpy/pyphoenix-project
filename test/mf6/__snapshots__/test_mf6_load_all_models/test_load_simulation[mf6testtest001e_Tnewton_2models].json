@@ -11,7 +11,9 @@
       "<Gwf Model_01>",
       "<Gwf Model_02>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -376,6 +378,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 30,
     "linear_acceleration": "bicgstab",

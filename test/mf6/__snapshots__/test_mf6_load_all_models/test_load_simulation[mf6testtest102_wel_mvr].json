@@ -8,7 +8,9 @@
     "models": [
       "<Gwf welmvr>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "welmvr.ims",
+    "group": 1,
     "inner_dvclose": "1e-09",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

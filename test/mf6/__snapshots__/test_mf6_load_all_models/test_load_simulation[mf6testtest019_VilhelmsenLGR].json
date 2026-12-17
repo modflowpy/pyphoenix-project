@@ -11,7 +11,9 @@
       "<Gwf PARENT>",
       "<Gwf CHILD>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -454,6 +456,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "TM9_global.ims",
+    "group": 1,
     "inner_dvclose": "1e-05",
     "inner_maximum": 500,
     "linear_acceleration": "cg",
