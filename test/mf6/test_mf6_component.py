@@ -3730,3 +3730,15 @@ def test_to_dataarray_period_constants_need_a_shape():
     assert ds["recharge"].dims == ("kper", "layer", "cell")
     assert ds["recharge"].shape == (2, 1, 4)
     assert (ds["recharge"].isel(kper=1) == 0.2).all()
+
+
+@pytest.mark.parametrize("format", ["json", "toml"])
+def test_unsupported_format_raises(function_tmpdir, format):
+    """Only the MF6 format is read and written."""
+    ic = Ic(strt=1.0, filename="flow.ic")
+    with pytest.raises(NotImplementedError, match=f"{format} format isn't supported"):
+        ic.write(format=format)
+    path = function_tmpdir / "flow.nam"
+    path.write_text("{}")
+    with pytest.raises(NotImplementedError, match=f"{format} format isn't supported"):
+        Gwf.load(path, format=format)
