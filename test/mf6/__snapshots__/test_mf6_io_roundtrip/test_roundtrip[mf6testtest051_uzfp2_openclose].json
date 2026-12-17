@@ -67,7 +67,7 @@
     "BEGIN GRIDDATA",
     " STRT",
     " INTERNAL IPRN 0",
-    "<1150 chars b7d9cb0cde29eab1>",
+    "<15 data lines c3b4e4c4b82aea5d>",
     "END GRIDDATA"
   ],
   "uzfp2.ims": [
@@ -129,7 +129,7 @@
     "",
     " K",
     " INTERNAL IPRN 12",
-    "<892 chars 389153b9186cdc3a>",
+    "<15 data lines a51c6350b2d905a5>",
     " K33",
     " CONSTANT 1e-06",
     "",
@@ -214,7 +214,7 @@
     "",
     " SY",
     " INTERNAL IPRN 12",
-    "<601 chars f8ae88ec3fa557a9>",
+    "<15 data lines c2424a98445b1db8>",
     "END GRIDDATA",
     "",
     "BEGIN PERIOD 1",

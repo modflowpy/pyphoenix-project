@@ -60,7 +60,7 @@
     "BEGIN GRIDDATA",
     " STRT",
     " INTERNAL IPRN 5",
-    "<1710 chars 3576206a0e094592>",
+    "<17 data lines 66728e4b14fa561f>",
     "END GRIDDATA"
   ],
   "lakeex1b_1layerb.ims": [
@@ -148,7 +148,7 @@
     "",
     " WETDRY",
     " INTERNAL IPRN 12",
-    "<1357 chars 1e7b87457c104651>",
+    "<17 data lines af732e615f249a9c>",
     "END GRIDDATA"
   ],
   "lakeex1b_1layerb.oc": [

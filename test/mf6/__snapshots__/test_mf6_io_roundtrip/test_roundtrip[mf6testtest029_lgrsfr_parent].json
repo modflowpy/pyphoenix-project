@@ -110,7 +110,7 @@
     "BEGIN GRIDDATA",
     " STRT",
     " INTERNAL IPRN 0",
-    "<21651 chars 6ad95df28a315dd0>",
+    "<50 data lines 421fac07b562a0f0>",
     "END GRIDDATA"
   ],
   "test029.nam": [
@@ -134,7 +134,7 @@
     "",
     " K",
     " INTERNAL IPRN 0",
-    "<51421 chars 708f559706df1c40>",
+    "<50 data lines 5fcc6d82e5d10c0f>",
     " K33",
     " CONSTANT 1.0",
     "",

@@ -368,13 +368,10 @@ class _Unstructure:
                     raise _not_a_record(self.value, a.name, record_type(a.type) or Record, value)
                 return value.to_tokens()
             case "array" if meta.get("shape"):
-                # a grid array; a grid package's are shaped like its grid,
-                # others' (NPF's K) stay as given, non-layered, which MF6
-                # reads in one go
+                # a grid array, shaped like the package's grid
                 if meta.get("index"):
                     value = _to_file_index(value)
-                dims = self.grid_dims if isinstance(self.value, DimsProviderMethods) else (1, ())
-                return _mark_netcdf(_grid_shaped(value, meta, *dims), meta)
+                return _mark_netcdf(_grid_shaped(value, meta, *self.grid_dims), meta)
             case "array":
                 # inline (AUXILIARY's names): one line
                 return (key.upper(), *map(str, value)) if len(value) else None

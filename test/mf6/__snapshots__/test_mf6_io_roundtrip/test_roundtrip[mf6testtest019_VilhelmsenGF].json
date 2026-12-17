@@ -102,13 +102,136 @@
     " ICELLTYPE",
     " CONSTANT 0",
     "",
-    " K",
-    " INTERNAL IPRN -1",
-    "<4035151 chars d261ac5a54834d7e>",
-    " K33",
-    " INTERNAL IPRN -1",
-    "<4035151 chars d261ac5a54834d7e>",
+    " K LAYERED",
+    "",
+    " OPEN/CLOSE TM9_global_gv.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk9.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk10.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk11.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk12.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk13.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk14.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk15.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk16.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk17.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk18.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk19.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk20.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk21.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk22.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk23.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk24.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk25.ref IPRN -1",
+    " K33 LAYERED",
+    "",
+    " OPEN/CLOSE TM9_global_gv.npf.hk1.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk2.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk3.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk4.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk5.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk6.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk7.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk8.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk9.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk10.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk11.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk12.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk13.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk14.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk15.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk16.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk17.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk18.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk19.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk20.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk21.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk22.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk23.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk24.ref IPRN -1",
+    " OPEN/CLOSE TM9_global_gv.npf.hk25.ref IPRN -1",
     "END GRIDDATA"
+  ],
+  "TM9_global_gv.npf.hk1.ref": [
+    "<183 data lines 4e98e96a1c356003>"
+  ],
+  "TM9_global_gv.npf.hk10.ref": [
+    "<183 data lines c9cc0a43a1e64d07>"
+  ],
+  "TM9_global_gv.npf.hk11.ref": [
+    "<183 data lines a407935e39f02647>"
+  ],
+  "TM9_global_gv.npf.hk12.ref": [
+    "<183 data lines 4946beef484f74c5>"
+  ],
+  "TM9_global_gv.npf.hk13.ref": [
+    "<183 data lines 437e8ddc4e7465d8>"
+  ],
+  "TM9_global_gv.npf.hk14.ref": [
+    "<183 data lines 475325e18c085769>"
+  ],
+  "TM9_global_gv.npf.hk15.ref": [
+    "<183 data lines c85bb43d6f443d09>"
+  ],
+  "TM9_global_gv.npf.hk16.ref": [
+    "<183 data lines 687acc0260275f70>"
+  ],
+  "TM9_global_gv.npf.hk17.ref": [
+    "<183 data lines 03d6e58890734bc3>"
+  ],
+  "TM9_global_gv.npf.hk18.ref": [
+    "<183 data lines 04cf47f5731369f3>"
+  ],
+  "TM9_global_gv.npf.hk19.ref": [
+    "<183 data lines e5d866ae2d988e71>"
+  ],
+  "TM9_global_gv.npf.hk2.ref": [
+    "<183 data lines 4e98e96a1c356003>"
+  ],
+  "TM9_global_gv.npf.hk20.ref": [
+    "<183 data lines f6eb26f78d0d17c8>"
+  ],
+  "TM9_global_gv.npf.hk21.ref": [
+    "<183 data lines 7e500f14bbb235d2>"
+  ],
+  "TM9_global_gv.npf.hk22.ref": [
+    "<183 data lines af2f19e28f3fa182>"
+  ],
+  "TM9_global_gv.npf.hk23.ref": [
+    "<183 data lines 44c8477ae3908fd1>"
+  ],
+  "TM9_global_gv.npf.hk24.ref": [
+    "<183 data lines 7e496abe54793c3b>"
+  ],
+  "TM9_global_gv.npf.hk25.ref": [
+    "<183 data lines 451d04a27e18e42e>"
+  ],
+  "TM9_global_gv.npf.hk3.ref": [
+    "<183 data lines 4e98e96a1c356003>"
+  ],
+  "TM9_global_gv.npf.hk4.ref": [
+    "<183 data lines 4e98e96a1c356003>"
+  ],
+  "TM9_global_gv.npf.hk5.ref": [
+    "<183 data lines 4ebb754464a2389e>"
+  ],
+  "TM9_global_gv.npf.hk6.ref": [
+    "<183 data lines f8229af4245b9b37>"
+  ],
+  "TM9_global_gv.npf.hk7.ref": [
+    "<183 data lines eb299a7f99a3e4b5>"
+  ],
+  "TM9_global_gv.npf.hk8.ref": [
+    "<183 data lines 87aba46c4fc5322a>"
+  ],
+  "TM9_global_gv.npf.hk9.ref": [
+    "<183 data lines 5f76b2badaa911de>"
   ],
   "TM9_global_gv.oc": [
     "BEGIN OPTIONS",
