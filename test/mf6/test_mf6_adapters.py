@@ -476,6 +476,41 @@ def test_flopy3_export(tmp_path):
     # dis3.export(f=nc_ppth)
 
 
+def _vertex_model(disu: bool) -> Gwf:
+    """Two layers of two rows of three cells, on DISV or on DISU with
+    vertices."""
+    from flopy.utils.gridutil import get_disu_kwargs, get_disv_kwargs
+
+    from flopy4.mf6.gwf import Disu, Disv
+
+    kv = get_disv_kwargs(2, 2, 3, 1.0, 1.0, 10.0, [0.0, -10.0])
+    if disu:
+        ku = get_disu_kwargs(2, 2, 3, np.ones(3), np.ones(2), 10.0, [0.0, -10.0])
+        cell2d = [[n + 6 * k, *row[1:]] for k in range(2) for n, row in enumerate(kv["cell2d"])]
+        ku.update(nvert=kv["nvert"], vertices=kv["vertices"], cell2d=cell2d)
+        dis = Disu(**ku)
+    else:
+        dis = Disv(**kv)
+    gwf = Gwf(name="m", dis=dis)
+    Ic(parent=gwf, strt=np.arange(12.0))
+    Npf(parent=gwf)
+    return gwf
+
+
+@pytest.mark.parametrize("disu", [False, True], ids=["disv", "disu"])
+def test_flopy3_vertex_grids(disu):
+    """Arrays take the grid's shape, so plotting and export work."""
+    gwf3 = Flopy3Model(_vertex_model(disu))
+    strt = gwf3.get_package("ic").strt.array
+    assert strt.shape == gwf3.modelgrid.shape
+    assert gwf3.plot()
+    gdf = gwf3.to_geodataframe()
+    if disu:
+        assert gdf["strt"].tolist() == list(range(12))
+    else:
+        assert gdf["strt_1"].tolist() == list(range(6, 12))
+
+
 @pytest.mark.xfail(
     reason=("demonstrate why wrapping array values with DataArray is necessary on set")
 )

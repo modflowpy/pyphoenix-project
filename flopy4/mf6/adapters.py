@@ -429,12 +429,7 @@ class Flopy3Data(DataInterface):
                         self._grid.nnodes,
                     )
                 else:
-                    shape = (
-                        self._grid.nlay,
-                        self._grid.nrow,
-                        self._grid.ncol,
-                    )
-
+                    shape = self._grid.shape
                 return self._data.data.reshape(shape)
             else:
                 return self._data.data
