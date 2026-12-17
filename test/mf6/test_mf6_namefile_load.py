@@ -125,6 +125,13 @@ def test_load_gwf_directly(written_sim):
     assert len(gwf.chd) == 1
 
 
+def test_load_gwf_directly_names_model(written_sim):
+    """A model loaded on its own is named for its name file, unless a
+    name is given."""
+    assert Gwf.load(written_sim / "mymodel.nam").name == "mymodel"
+    assert Gwf.load(written_sim / "mymodel.nam", name="other").name == "other"
+
+
 def test_load_preserves_model_pname(tmp_path):
     """A model's custom pname round-trips via the child's own `.name`:
     the namefile row's pname, not the referenced file's name, which the
