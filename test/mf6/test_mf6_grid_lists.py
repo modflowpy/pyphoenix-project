@@ -159,6 +159,33 @@ def test_rows_are_counted_from_the_array_that_sets_the_cells():
     assert cols["cond"].tolist() == [1.0, D]
 
 
+def test_cells_are_read_once():
+    """Converting and reading every row reads each chunk of the array that
+    sets the boundary cells once."""
+    da = pytest.importorskip("dask.array")
+    reads: list[int] = []
+
+    class Counted(np.ndarray):
+        def __getitem__(self, key):
+            out = np.asarray(self)[key]
+            if out.size:
+                reads.append(1)
+            return out
+
+    stage = np.where(np.arange(60) % 3 == 0, np.arange(60.0), D)
+    rivg = Rivg(
+        parent=_gwf(),
+        stage={0: da.from_array(stage.view(Counted), chunks=20, asarray=False)},
+        cond={0: da.from_array(np.where(stage == D, D, 1.0), chunks=20)},
+        rbot={0: da.from_array(np.where(stage == D, D, stage - 1), chunks=20)},
+    )
+    table = grid_to_list(rivg).stress_period_data[0]
+    cols = table[0 : len(table)].columns
+    assert cols["stage"].tolist() == stage[stage != D].tolist()
+    assert cols["rbot"].tolist() == (stage[stage != D] - 1).tolist()
+    assert len(reads) == 3
+
+
 def test_mf6_gives_the_same_heads(function_tmpdir):
     """MF6 gives the same heads from a grid package and its list package."""
     from flopy4.mf6.gwf import Ic, Npf, Oc

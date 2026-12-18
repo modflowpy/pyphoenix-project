@@ -39,11 +39,12 @@ def grid_to_list(pkg: Package, **kwargs: Any) -> Package:
     (``readarraygrid``, ``export_array_netcdf``) excepted. `kwargs` go to
     the list package, for its ``parent`` or ``filename``.
 
-    Rows are `LazyTable` s. From dask arrays, they're read a chunk of cells
-    at a time when used, and finding how many rows each period has reads
-    the array that sets its boundary cells (the first its block gives)
-    once, here. From numpy arrays, each period's rows are found
-    here, and only they're held."""
+    Rows are `LazyTable` s. From dask arrays, finding how many rows each
+    period has reads the array that sets its boundary cells (the first its
+    block gives) once, here, and holds its boundary cells and its values
+    there; the other arrays are read a chunk of cells at a time when the
+    rows are used. From numpy arrays, each period's rows are found here,
+    and only they're held."""
     cls = list_class(type(pkg))
     shape = _cell_shape(pkg)
 
@@ -63,10 +64,17 @@ def grid_to_list(pkg: Package, **kwargs: Any) -> Package:
     tags = stress + [f"aux:{n}" for n in aux]
 
     def table(i: int) -> LazyTable:
-        arrays = [states[t][i] for t in tags]
+        block = blocks[kpers[i]]
         # the first array the block gives sets its boundary cells
-        given = [t for t, v in blocks[kpers[i]].items() if v is not None and t in tags]
+        given = [t for t, v in block.items() if v is not None and t in tags]
         cells = tags.index(given[0]) if given else 0
+        # at the boundary cells, an array the block gives holds its own
+        # values, so it's read as given, not as the state masked by the
+        # cells, which would read the cells' array again
+        arrays = [
+            block[t] if j != cells and _is_dask(block.get(t)) else states[t][i]
+            for j, t in enumerate(tags)
+        ]
         return _Rows(item_cls, arrays, stress, len(aux), shape, cells).table()
 
     options = {
@@ -93,8 +101,9 @@ def _cell_shape(pkg: Package) -> tuple[int, ...]:
 class _Rows:
     """One period's boundary cells, from flat ``(nodes,)`` arrays holding
     `FILL_DNODATA` where there's none, read a chunk of cells at a time.
-    The boundary cells are those array `cells` has values at; the others
-    have none elsewhere."""
+    The boundary cells are those array `cells` has values at. From dask
+    arrays, array `cells` is read here, and its boundary cells and values
+    there held."""
 
     def __init__(
         self,
@@ -110,15 +119,19 @@ class _Rows:
         self.chunk: Callable[[int], tuple[np.ndarray, list[np.ndarray]]] = lru_cache(maxsize=2)(
             self._chunk
         )
+        self.held: list[tuple[np.ndarray, np.ndarray]] = []
         if any(_is_dask(a) for a in arrays):
+            import dask
             import dask.array as da
 
-            mask = da.asarray(arrays[cells]) != FILL_DNODATA
-            bounds = np.cumsum((0, *mask.chunks[0]))
+            key = da.asarray(arrays[cells])
+            bounds = np.cumsum((0, *key.chunks[0]))
             self.cells = list(zip(bounds[:-1], bounds[1:]))
-            counts = mask.map_blocks(
-                lambda b: np.array([b.sum()]), chunks=((1,) * len(self.cells),), dtype=int
-            ).compute()
+            parts = key.to_delayed().ravel()
+            self.held = list(
+                dask.compute(*(dask.delayed(_held)(p, a) for p, (a, _) in zip(parts, self.cells)))
+            )
+            counts = [n.size for n, _ in self.held]
         else:
             self.cells = [(0, arrays[0].shape[0])]
             rows = self._chunk(0)
@@ -130,12 +143,18 @@ class _Rows:
     def _chunk(self, i: int) -> tuple[np.ndarray, list[np.ndarray]]:
         """Chunk `i`'s boundary nodes, and each array's values there."""
         a, b = self.cells[i]
-        parts = [x[a:b] for x in self.arrays]
+        arrays = [x for j, x in enumerate(self.arrays) if j != self.key or not self.held]
+        parts = [x[a:b] for x in arrays]
         if any(_is_dask(x) for x in parts):
             import dask
 
             parts = list(dask.compute(*parts))
         values = [np.asarray(x) for x in parts]
+        if self.held:
+            nodes, held = self.held[i]
+            values = [v[nodes - a] for v in values]
+            values.insert(self.key, held)
+            return nodes, values
         nodes = np.flatnonzero(values[self.key] != FILL_DNODATA)
         return nodes + a, [v[nodes] for v in values]
 
@@ -165,3 +184,10 @@ class _Rows:
         if self.naux:
             widths["aux"] = self.naux
         return LazyTable(self.item_cls, int(self.starts[-1]), self.read, widths=widths)
+
+
+def _held(values: np.ndarray, start: int) -> tuple[np.ndarray, np.ndarray]:
+    """The boundary nodes in a chunk of cells from `start`, and `values`
+    there."""
+    nodes = np.flatnonzero(values != FILL_DNODATA)
+    return nodes + start, values[nodes]
