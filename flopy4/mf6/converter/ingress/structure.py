@@ -251,6 +251,12 @@ def _lazy_rows(
     return lazy_list(path, item_cls, _row_context(item_cls, context, sizes, enabled), spec)
 
 
+def _in_binary_file(rows: list) -> bool:
+    """Whether a block's only row names a binary file."""
+    row = _open_close_row(rows)
+    return row is not None and any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
+
+
 def _open_close_row(rows: list) -> list | None:
     """A block's only row, if it's an OPEN/CLOSE record, else None."""
     if isinstance(rows, (NumberRows, BlockRows)):
@@ -1247,10 +1253,15 @@ class _Load(ComponentLoad):
 
     def untagged_list(self, f: Any, rows: list, item_cls: Any, header: Any) -> Any:
         """An untagged list's value (see `record_list_io`)."""
-        value = None
-        if self.context.chunks is not None and f.metadata.get("fill_forward"):
+        value: "LazyTable | ItemTable | None" = None
+        lazy = self.context.chunks is not None
+        if f.metadata.get("fill_forward") and (lazy or _in_binary_file(rows)):
             context = attrs.evolve(self.context, dims=self.dims)
             value = _lazy_rows(rows, context, item_cls, *self.layout(item_cls))
+            if value is not None and not lazy:  # read by column, now
+                read = value[0 : len(value)]
+                columns = {k: c.copy() for k, c in read.columns.items()}
+                value = ItemTable(item_cls, columns, len(read))
         if value is None:
             rows_ = self.from_files(rows, item_cls)
             value = self.parse_list(rows_, item_cls, item_list_words(f.type))

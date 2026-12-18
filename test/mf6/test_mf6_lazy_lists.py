@@ -119,7 +119,9 @@ def wel(tmp_path, binary):
 
 
 def test_lazy_equals_eager(wel, reads):
-    lazy, eager = _lazy(wel), _load(wel)
+    eager = _load(wel)
+    reads.clear()
+    lazy = _lazy(wel)
     assert reads == []
     assert lazy.maxbound == eager.maxbound == N
     assert [len(rows) for rows in lazy.stress_period_data.values()] == [N, N // 2]
@@ -146,7 +148,9 @@ def test_aux(tmp_path, binary, reads):
     ws = tmp_path / "ws"
     ws.mkdir()
     path = _package(ws, {1: _save(ws / "p1", N, binary, naux=2)}, options=" AUXILIARY a b\n")
-    lazy, eager = _lazy(path), _load(path)
+    eager = _load(path)
+    reads.clear()
+    lazy = _lazy(path)
     assert reads == []
     assert _is_lazy(lazy.stress_period_data[0])
     assert lazy.stress_period_data[0] == eager.stress_period_data[0]
@@ -158,7 +162,9 @@ def test_long_list_reads_only_the_rows_used(tmp_path, binary, reads):
     ws = tmp_path / "ws"
     ws.mkdir()
     path = _package(ws, {1: _save(ws / "p1", n, binary)}, maxbound=n)
-    rows, eager = _lazy(path).stress_period_data[0], _load(path).stress_period_data[0]
+    eager = _load(path).stress_period_data[0]
+    reads.clear()
+    rows = _lazy(path).stress_period_data[0]
     at = ROW_BATCH - 2
     assert rows[at : at + 5] == eager[at : at + 5]
     assert reads == [("p1", at, at + 5)]
