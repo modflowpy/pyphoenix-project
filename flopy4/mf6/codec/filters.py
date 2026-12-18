@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from typing import Any, Literal
 
+import numpy as np
 import xarray as xr
 
 FieldType = Literal["keyword", "integer", "double", "string", "record", "array", "list"]
@@ -11,9 +12,9 @@ FieldType = Literal["keyword", "integer", "double", "string", "record", "array",
 def field_type(value: Any) -> FieldType:
     """Get a value's type according to the MF6 specification."""
 
-    if isinstance(value, bool):
+    if isinstance(value, (bool, np.bool_)):
         return "keyword"
-    if isinstance(value, int):
+    if isinstance(value, (int, np.integer)):
         return "integer"
     if isinstance(value, float):
         return "double"
