@@ -155,14 +155,14 @@ def test_load_preserves_model_pname(tmp_path):
     sim = Simulation(
         name="sim", workspace=workspace, tdis=Time(perlen=[1.0], nstp=[1]), solutiongroup=[Ims()]
     )
-    Gwf(parent=sim, name="a_custom_model_name", dis=grid)
+    Gwf(parent=sim, name="custom_model", dis=grid)
     sim.write()
 
     loaded = Simulation.load(workspace / "mfsim.nam")
 
-    assert [m.name for m in loaded.models] == ["a_custom_model_name"]
-    gwf = loaded["a_custom_model_name"]
-    assert gwf.name == "a_custom_model_name"
+    assert [m.name for m in loaded.models] == ["custom_model"]
+    gwf = loaded["custom_model"]
+    assert gwf.name == "custom_model"
 
 
 def test_load_preserves_list_package_pname(written_sim):
