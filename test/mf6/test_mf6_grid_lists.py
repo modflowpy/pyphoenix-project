@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from flopy4.mf6.constants import FILL_DNODATA
-from flopy4.mf6.grid_lists import grid_to_list, list_class
+from flopy4.mf6.grid_lists import _Rows, grid_to_list, list_class
 from flopy4.mf6.gwf import Chd, Chdg, Dis, Drn, Drng, Ghb, Ghbg, Gwf, Riv, Rivg, Wel, Welg
 from flopy4.mf6.lazy_list import LazyTable
 
@@ -125,6 +125,36 @@ def test_dask_equals_numpy(chunk):
         assert all(np.array_equal(whole[c], eager[k][0:n].columns[c]) for c in whole)
         parts = [lazy[k][i : i + 3].columns["stage"] for i in range(0, n, 3)]
         assert np.array_equal(np.concatenate(parts), whole["stage"])
+
+
+def test_rows_are_counted_from_the_array_that_sets_the_cells():
+    """The first array a block gives sets its boundary cells, so the rows
+    are counted from it alone; the others are read with the rows."""
+    da = pytest.importorskip("dask.array")
+    reads: dict[str, int] = {}
+
+    def counted(name, values):
+        class Counted(np.ndarray):
+            def __getitem__(self, key):
+                out = np.asarray(self)[key]
+                if out.size:
+                    reads[name] = reads.get(name, 0) + 1
+                return out
+
+        return da.from_array(np.asarray(values, float).view(Counted), chunks=2, asarray=False)
+
+    stage = counted("stage", [1.0, D, 3.0, D])
+    cond = counted("cond", [1.0, D, D, D])
+    rbot = counted("rbot", [0.0, D, 2.0, D])
+    rows = _Rows(
+        Riv.StressPeriodData, [cond, stage, rbot], ["cond", "stage", "rbot"], 0, (1, 1, 4), cells=1
+    )
+    assert reads == {"stage": 2}
+    table = rows.table()
+    assert len(table) == 2
+    cols = table[0:2].columns
+    assert cols["cellid"].tolist() == [[0, 0, 0], [0, 0, 2]]
+    assert cols["cond"].tolist() == [1.0, D]
 
 
 def test_mf6_gives_the_same_heads(function_tmpdir):
