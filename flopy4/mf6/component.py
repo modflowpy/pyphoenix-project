@@ -128,6 +128,37 @@ def _check_filenames(top: "Component") -> None:
         stack.extend(reversed(list(c._children.values())))
 
 
+def _check_names(top: "Component") -> None:
+    """Raise if a model or package in the tree under `top` has a name MF6
+    can't read: one over 16 bytes, or, for models and packages a parent can
+    have several of, one with a space, or that differs from another's only
+    by case."""
+    errors = []
+    stack = [top]
+    while stack:
+        parent = stack.pop()
+        stack.extend(reversed(list(parent._children.values())))
+        seen: "dict[str, str]" = {}
+        for f in fields(type(parent)):
+            # the name is in the child's row in the parent's name file
+            if "name" not in f.metadata.get("row", ()):
+                continue
+            value = getattr(parent, f.name)
+            many = isinstance(value, list)
+            for c in value if many else [value]:
+                if c is None:
+                    continue
+                label = f"{type(c).__name__} {c.name!r}"
+                if len(c.name.encode()) > 16:
+                    errors.append(f"{label} has a name longer than 16 characters")
+                if many and " " in c.name:
+                    errors.append(f"{label} has a space in its name")
+                if many and (other := seen.setdefault(c.name.upper(), label)) != label:
+                    errors.append(f"{other} and {label} have the same name, as MF6 ignores case")
+    if errors:
+        raise ValueError("Names MF6 can't read: " + "; ".join(errors))
+
+
 @lru_cache(maxsize=None)
 def _child_fields(cls: type) -> "tuple[tuple[str, bool], ...]":
     """The fields of ``cls`` that may hold a child, as (name, whether it's
@@ -862,6 +893,7 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
         # the children's default filenames) are made from
         children = self._children
         if not in_write_session():
+            _check_names(self)
             _check_filenames(self)
         with write_session():
             self._write(format=format, context=active_context)

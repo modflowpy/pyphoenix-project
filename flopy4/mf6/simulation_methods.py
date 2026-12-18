@@ -6,6 +6,7 @@ from warnings import warn
 from modflow_devtools.misc import cd, get_ostag, is_in_ci, run_cmd
 
 from flopy4.dimensions import validate_dimension_resolution
+from flopy4.mf6.component import _check_names
 
 if TYPE_CHECKING:
     from flopy4.mf6.component import WorkspaceComponent
@@ -38,11 +39,13 @@ class SimulationMethods:
         self._resolve_references()  # type: ignore[attr-defined]
 
     def write(self, *args, **kwargs) -> None:
-        """Check the children's references (see `Component._reference_errors`),
-        that every array's shape resolves (see
-        `flopy4.dimensions.validate_dimension_resolution`), and the solution
-        group (see `_solution_models`), then write."""
+        """Check the models' and packages' names (see
+        `flopy4.mf6.component._check_names`), the children's references
+        (see `Component._reference_errors`), that every array's shape
+        resolves (see `flopy4.dimensions.validate_dimension_resolution`),
+        and the solution group (see `_solution_models`), then write."""
         sim: "Simulation" = self  # type: ignore[assignment]
+        _check_names(sim)
         errors = [e for child in sim._children.values() for e in child._reference_errors()]
         if errors:
             raise ValueError("Invalid references: " + "; ".join(errors))
