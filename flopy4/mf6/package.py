@@ -485,7 +485,7 @@ class Package(Component, ABC):
                         # chunks whole along all but the first axis, so each is
                         # a run of the flat array and shaping it like the grid
                         # again, to write it, needn't regroup values
-                        a = a.rechunk({0: "auto", **{i: -1 for i in range(1, a.ndim)}})
+                        a = a.rechunk({i: -1 for i in range(1, a.ndim)})
                     a = a.ravel()
                 if integer and isinstance(a, np.ndarray):
                     a = a.astype(np.int64)

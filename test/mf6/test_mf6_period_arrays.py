@@ -510,12 +510,13 @@ def test_dense_constant_periods_need_shape():
 
 
 def test_lazy_grid_period_array_is_held_by_whole_layers():
-    """A dask array given by grid cells is held flat, each chunk whole
-    layers, so shaping it like the grid again needn't regroup its values."""
+    """A dask array given by grid cells is held flat, each chunk the layers
+    of one of its own, so shaping it like the grid again needn't regroup
+    its values, and a layer's are read alone."""
     da = pytest.importorskip("dask.array")
     values = np.arange(2 * 3 * 4, dtype=float).reshape(2, 3, 4)
     wel = Welg(q={0: da.from_array(values, chunks=(1, 2, 3))})
     q = wel.q[0]
     assert q.shape == (24,)
-    assert all(c % 12 == 0 for c in q.chunks[0])
+    assert q.chunks[0] == (12, 12)
     np.testing.assert_array_equal(q.compute(), values.ravel())
