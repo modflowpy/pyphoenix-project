@@ -296,11 +296,13 @@ jobs:
           manifest-path: flopy4/pyproject.toml
           environments: test311
 
+      # with developmode fields: the MODFLOW 6 builds tested (develop and
+      # the nightly) accept developmode options, which the tests may use
       - name: Generate flopy4 classes from the MODFLOW 6 DFNs
         working-directory: flopy4
         run: >
           pixi run -e test311 flopy4 mf6 sync ../modflow6/doc/mf6io/mf6ivar/dfn
-          --mf6-version "$(cat ../modflow6/version.txt)"
+          --developmode --mf6-version "$(cat ../modflow6/version.txt)"
 
       - name: Round trip
         id: roundtrip
