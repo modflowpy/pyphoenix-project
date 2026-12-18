@@ -3734,7 +3734,29 @@ def test_dis_to_dataarray_outside_a_model_matches_inside():
 def test_dis_to_xarray_outside_a_model():
     ds = Dis(nlay=1, nrow=3, ncol=4, top=5.0, botm=0.0).to_xarray()
     assert ds["botm"].dims == ("layer", "row", "col")
-    assert ds["top"].shape == (1, 3, 4)
+    assert ds["top"].dims == ("row", "col")
+
+
+@pytest.mark.parametrize("nlay", [1, 2])
+@pytest.mark.parametrize("vertex", [False, True], ids=["dis", "disv"])
+def test_discretization_to_xarray(nlay, vertex):
+    """A discretization's dataset has top on one layer's cells and its other
+    cell arrays on all layers, with the elevations of all layers, as its
+    grid's dataset does."""
+    top = np.array([5.0, 6.0])
+    botm = np.array([[1.0, 2.0], [0.0, -1.0]])[:nlay]
+    kwargs = dict(nlay=nlay, top=top, botm=botm.ravel(), idomain=np.ones(2 * nlay, dtype=int))
+    if vertex:
+        xy = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)]
+        vertices = [(i, float(x), float(y)) for i, (x, y) in enumerate(xy)]
+        cell2d = [(0, 0.5, 0.5, (0, 3, 4, 1, 0)), (1, 1.5, 0.5, (1, 4, 5, 2, 1))]
+        dis = Disv(ncpl=2, nvert=6, vertices=vertices, cell2d=cell2d, **kwargs)
+    else:
+        dis = Dis(nrow=1, ncol=2, **kwargs)
+    ds, expected = dis.to_xarray(), dis.to_grid().dataset
+    for name in ("top", "botm", "idomain", "z", "z_top", "z_bot"):
+        assert ds[name].dims == expected[name].dims
+        np.testing.assert_array_equal(ds[name], expected[name])
 
 
 def test_disv_to_dataarray_outside_a_model():
