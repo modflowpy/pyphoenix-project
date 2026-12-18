@@ -419,6 +419,34 @@ def test_build(tmp_path, fmt):
     assert _is_lazy(wel.stress_period_data[0])
 
 
+def test_binary_write_reads_rows_once(tmp_path):
+    n = ROW_BATCH + 5
+    calls = []
+    wel = Wel(stress_period_data={0: LazyTable(Row, n, _reader(calls, n))})
+    wel.dims.update(DIMS)
+    _at(wel, tmp_path).write(context=WriteContext(list_format="binary"))
+    assert (tmp_path / "m_wel_stress_period_data_p1.bin").exists()
+    assert calls[1:] == [(0, ROW_BATCH), (ROW_BATCH, n)]
+
+
+def test_binary_write_of_rows_that_do_not_fit(tmp_path):
+    """Lazy rows MF6 can't read from a binary file are written as text."""
+    n = ROW_BATCH + 5
+    cells, values = _rows(n)
+    cells[-1, 0] = 2**31
+
+    def read(start, stop):
+        return {"cellid": cells[start:stop], "q": values[start:stop, 0]}
+
+    wel = Wel(stress_period_data={0: LazyTable(Row, n, read)})
+    wel.dims.update(DIMS)
+    with pytest.warns(UserWarning, match="can't read these rows from a binary file"):
+        _at(wel, tmp_path).write(context=WriteContext(list_format="binary"))
+    path = tmp_path / "m_wel_stress_period_data_p1.bin"
+    assert len(path.read_text().splitlines()) == n
+    assert "(BINARY)" not in (tmp_path / "m.wel").read_text()
+
+
 def test_build_with_boundnames(tmp_path):
     """A name in any row turns BOUNDNAMES on."""
     n = ROW_BATCH + 5

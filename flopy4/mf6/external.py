@@ -355,15 +355,25 @@ def _write_targets(
                 first.file = None
         writes.append(first)
 
+    text: set[Path] = set()  # binary lists' files written as text
     for t in writes:
         if t.file is not None:
             if _real(t.path) != _real(t.file.path):
                 t.path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(t.file.path, t.path)
         elif isinstance(t.values, Rows):
-            if t.spec is not None:
+            try:
+                if t.spec is None:
+                    raise _Unfit
                 _write_binary_list_file(t.path, t.values, t.spec)
-            else:
+            except _Unfit:
+                if t.spec is not None:  # lazy rows, so not checked before
+                    warn(
+                        f"{t.label}: MF6 can't read these rows from a binary file; "
+                        "writing them as text"
+                    )
+                    text.add(t.path)
+                    t.binary, t.spec = False, None
                 _write_list_file(t.path, t.values)
         elif t.binary:
             _write_binary_file(t.path, t.data(), t.key, t.layer)
@@ -378,7 +388,7 @@ def _write_targets(
             continue
         rel = _relative(t.path, root)
         if isinstance(t.values, Rows):
-            out[t.block][t.key] = t.values.marked(rel, t.binary)
+            out[t.block][t.key] = t.values.marked(rel, t.binary and t.path not in text)
             continue
         da = out[t.block][t.key]
         da = da.copy(deep=False)
@@ -526,8 +536,11 @@ def _list_target(
     spec = None
     if fmt == "binary":
         spec = rows.binary_spec()
-        # a file of the rows laid out so needs no check
-        fits = spec is not None and rows.file is not None and rows.file.spec == spec
+        # a file of the rows laid out so needs no check, and lazy rows
+        # are checked as they're written, to read them once
+        fits = spec is not None and (
+            rows.lazy or (rows.file is not None and rows.file.spec == spec)
+        )
         if spec is None or not (
             fits or all(_binary_records(table, spec) is not None for table in rows.arrays())
         ):
@@ -698,14 +711,18 @@ def _binary_records(table: np.ndarray | None, spec: "list[tuple[str, int]]") -> 
 
 
 def _write_binary_list_file(path: Path, rows: Rows, spec: "list[tuple[str, int]]") -> None:
-    """Write `rows`, which fit `spec`, as MF6 reads an OPEN/CLOSE (BINARY)
-    list file: each row's values back to back, with no header (see
-    `read_binary_list_file`)."""
+    """Write `rows` as MF6 reads an OPEN/CLOSE (BINARY) list file, laid
+    out by `spec`: each row's values back to back, with no header (see
+    `read_binary_list_file`). Raise `_Unfit` if a row doesn't fit `spec`."""
     with _opened(path, "wb", rows) as f:
         for table in rows.arrays():
-            records = _binary_records(table, spec)
-            assert records is not None  # as `_list_target` checked
+            if (records := _binary_records(table, spec)) is None:
+                raise _Unfit
             f.write(records.tobytes())
+
+
+class _Unfit(Exception):
+    """Rows don't fit the binary layout they're being written in."""
 
 
 # --- reading ---------------------------------------------------------------
