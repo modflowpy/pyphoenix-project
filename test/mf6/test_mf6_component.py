@@ -727,6 +727,17 @@ def test_bare_list_is_period_0(function_tmpdir, how):
     assert "BEGIN PERIOD 1" in text
 
 
+@pytest.mark.parametrize("periods", [None, {}, {0: []}])
+def test_list_package_without_rows_runs(function_tmpdir, periods):
+    """MF6 needs a MAXBOUND of at least 1, even with no rows to count."""
+    from flopy4.mf6.gwf import Wel
+
+    sim = _wel_sim(function_tmpdir, [Wel(stress_period_data=periods)])
+    sim.write()
+    assert "MAXBOUND 1" in (function_tmpdir / "model.wel-1.wel").read_text()
+    sim.run()
+
+
 def test_several_packages_of_a_type_write(function_tmpdir):
     from flopy4.mf6.gwf.chdg import Chdg
 
