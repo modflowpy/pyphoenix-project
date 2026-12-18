@@ -620,6 +620,24 @@ def test_filename_collision_case_insensitive(function_tmpdir):
         sim.write()
 
 
+def test_dims_dont_come_from_rows():
+    """Resolving dimensions doesn't look through period data, which would
+    make a package with many periods slow to make: it's done for each."""
+
+    class Rows(list):
+        looked = 0
+
+        def __getattribute__(self, name):
+            if name == "get_dims":
+                Rows.looked += 1
+            return super().__getattribute__(name)
+
+    chd = Chd()
+    chd.__dict__["_stress_period_data"] = {0: Rows()}
+    assert chd.resolve_dims("ncelldim") == {}
+    assert Rows.looked == 0
+
+
 def test_unresolvable_dimensions_raise_on_write(function_tmpdir):
     """A model with no grid package can't size its arrays: writing the
     simulation checks every array's shape first, and writes nothing."""
