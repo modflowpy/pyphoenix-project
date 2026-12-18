@@ -31,13 +31,25 @@ class _Source:
     files: list[Any]  # those read so far, by it or a lazy list it's computed from
 
     @classmethod
-    def of(cls, item_cls: type[Item], n: int, read: Any, file: Any) -> "_Source":
+    def of(
+        cls,
+        item_cls: type[Item],
+        n: int,
+        read: Any,
+        file: Any,
+        widths: Mapping[str, int | None] | None = None,
+    ) -> "_Source":
         """The source `read` gives rows from, its columns typed as its
-        first row's."""
+        first row's, or as `widths` gives."""
         files = [] if file is None else [file]
+        fields = attrs.fields_dict(item_cls)  # type: ignore[arg-type]
+        if widths is not None:
+            if unknown := set(widths) - set(fields):
+                raise ValueError(f"{item_cls.__qualname__} has no {sorted(unknown)}")
+            names = tuple(name for name in fields if name in widths)
+            return cls(item_cls, n, read, file, names, dict(widths), files)
         given = _read(read, 0, 1, files) if n else {}
         columns = given.columns if isinstance(given, ItemTable) else given
-        fields = attrs.fields_dict(item_cls)  # type: ignore[arg-type]
         if unknown := set(columns) - set(fields):
             raise ValueError(f"{item_cls.__qualname__} has no {sorted(unknown)}")
         columns = {name: columns[name] for name in fields if columns.get(name) is not None}
@@ -138,8 +150,10 @@ class LazyTable(ItemTable):
 
         Wel(stress_period_data={0: LazyTable(Wel.StressPeriodData, n, read)})
 
-    A column of numbers must be numbers in every row. The rows may be read
-    more than once.
+    A column of numbers must be numbers in every row. Its columns are
+    typed as its first row's, read here, unless ``widths`` gives them: each
+    column of numbers by name, with how many there are in a row (None for
+    one). The rows may be read more than once.
 
     Editing the list reads all of it into memory, where it stays. Columns
     and slices are copies, and read-only."""
@@ -152,10 +166,11 @@ class LazyTable(ItemTable):
         n: int,
         read: "Callable[[int, int], ItemTable | Mapping[str, Any]]",
         file: Any = None,
+        widths: Mapping[str, int | None] | None = None,
     ) -> None:
         self.item_cls = item_cls
         self._n = n
-        self._source: _Source | None = _Source.of(item_cls, n, read, file)
+        self._source: _Source | None = _Source.of(item_cls, n, read, file, widths)
         self._columns: dict[str, np.ndarray] = {}
 
     @property

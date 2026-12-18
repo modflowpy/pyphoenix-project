@@ -129,7 +129,8 @@ def test_dask_equals_numpy(chunk):
 
 def test_rows_are_counted_from_the_array_that_sets_the_cells():
     """The first array a block gives sets its boundary cells, so the rows
-    are counted from it alone; the others are read with the rows."""
+    are counted from it alone; the others are read with the rows, not
+    before."""
     da = pytest.importorskip("dask.array")
     reads: dict[str, int] = {}
 
@@ -151,6 +152,7 @@ def test_rows_are_counted_from_the_array_that_sets_the_cells():
     )
     assert reads == {"stage": 2}
     table = rows.table()
+    assert reads == {"stage": 2}
     assert len(table) == 2
     cols = table[0:2].columns
     assert cols["cellid"].tolist() == [[0, 0, 0], [0, 0, 2]]

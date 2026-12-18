@@ -160,4 +160,8 @@ class _Rows:
         return out
 
     def table(self) -> LazyTable:
-        return LazyTable(self.item_cls, int(self.starts[-1]), self.read)
+        widths: dict[str, int | None] = {"cellid": len(self.shape)}
+        widths |= dict.fromkeys(self.stress, None)
+        if self.naux:
+            widths["aux"] = self.naux
+        return LazyTable(self.item_cls, int(self.starts[-1]), self.read, widths=widths)
