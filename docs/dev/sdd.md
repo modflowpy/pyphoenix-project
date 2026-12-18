@@ -99,6 +99,8 @@ ds = ic.to_xarray()
 
 This allows some static structural validation, so invalid arrangements are visible in e.g. IDEs with Intellisense, where `imod-python` defers all validation to runtime.
 
+Boundary data are represented differently too. An `imod-python` boundary package keeps its data grid-shaped in its `Dataset`, with NaN where there's no boundary, and becomes a list only as it's written: each period's rows are found then, and MAXBOUND is counted in a pass of its own. The product represents packages as their DFNs define them: a list package (RIV) holds rows, a grid package (RIVG) holds arrays, and `grid_to_list` converts one to the other. A converted list is a list like any other, with a length, and rows that can be read, changed and checked before writing. So converting from lazy arrays reads the array that sets the boundary cells, to count each period's rows, where `imod-python` reads nothing until writing.
+
 Dictionary behavior can be bolted on by implementing `MutableMapping`.
 
 Parent/child relationships, array dimension registration/inheritance, and `xarray` conversion are each handled by their own explicit protocol/mixin rather than a single class decorator that manages all of them implicitly.
