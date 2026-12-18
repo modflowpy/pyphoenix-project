@@ -11,6 +11,7 @@ Big blocks are almost always numbers only, so most rows never become
 Python objects until they're used."""
 
 import copy
+import hashlib
 import io
 import operator
 from collections.abc import Callable, Iterable, Iterator, Mapping, MutableSequence, Sequence
@@ -41,7 +42,7 @@ from flopy4.mf6.item import (
     number_kind,
 )
 from flopy4.mf6.number_text import Columns
-from flopy4.mf6.write_context import list_hash
+from flopy4.mf6.write_context import hash_numbers, hash_rows
 from flopy4.spec import is_array
 from flopy4.utils import parse_number
 
@@ -694,7 +695,7 @@ class Rows(Sequence):
 
     def __init__(
         self,
-        ncelldim: int | None = None,
+        ncelldim: "int | Mapping[str, int] | None" = None,
         field: str | None = None,
         item_cls: "type[Item] | tuple[type[Item], ...] | None" = None,
         layout: "Callable[[], tuple[dict[str, int], frozenset[str]]] | None" = None,
@@ -731,7 +732,14 @@ class Rows(Sequence):
     def hash(self) -> str:
         """The rows' `list_hash`."""
         if self._hash is None:
-            self._hash = list_hash(self)
+            h = hashlib.blake2b(digest_size=16)
+            for batch, widths in self._batches():
+                if isinstance(batch, ItemTable) and "boundname" not in batch.columns:
+                    if columns := batch.token_columns():
+                        hash_numbers(h, columns)
+                        continue
+                hash_rows(h, list_tokens(batch, widths))
+            self._hash = h.hexdigest()
         return self._hash
 
     def binary_spec(self) -> "list[tuple[str, int]] | None":
@@ -739,7 +747,7 @@ class Rows(Sequence):
         None if MF6 can't read them from one."""
         if not isinstance(self.item_cls, type) or self.layout is None:
             return None
-        ncelldim: "int | dict[str, int] | None" = self._ncelldim
+        ncelldim: "int | Mapping[str, int] | None" = self._ncelldim
         if ncelldim is None:
             ncelldim = {}
             cellids = [f.name for f in self.item_cls.fields() if is_cellid(f)]
@@ -763,7 +771,7 @@ class Rows(Sequence):
         """Up to `ROW_BATCH` rows at a time, and their cellids' widths for
         `list_tokens`."""
         for part in self._parts:
-            widths: "int | dict[str, int] | None" = self._ncelldim
+            widths: "int | Mapping[str, int] | None" = self._ncelldim
             for i in range(0, len(part), ROW_BATCH):
                 batch = part[i : i + ROW_BATCH]
                 if widths is None and not (

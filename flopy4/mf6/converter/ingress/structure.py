@@ -36,7 +36,7 @@ from flopy4.mf6.item import (
     parse_union_items,
     sized_by,
 )
-from flopy4.mf6.item_table import ItemTable, list_tokens, read_rows
+from flopy4.mf6.item_table import ItemTable, Rows, read_rows
 from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.lazy_load import ArrayFile, LoadedArray, from_file_index, lazy_list, loaded_array
 from flopy4.mf6.load_context import LoadContext
@@ -51,7 +51,7 @@ from flopy4.mf6.spec import (
     following_tags,
     to_field_type,
 )
-from flopy4.mf6.write_context import ArrayIO, ListIO, WriteContext, array_hash, list_hash
+from flopy4.mf6.write_context import ArrayIO, ListIO, WriteContext, array_hash
 from flopy4.spec import is_array, referenced
 from flopy4.utils import fortran_float, from_text, unwrap_optional
 
@@ -274,11 +274,15 @@ def _list_io(
         return None
     file = row_list.file if isinstance(row_list, LazyTable) else None
     binary = any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
-    ncelldim = context.ncelldim(item_cls) if isinstance(item_cls, type) else None
+    hash = file.hash if file else None
+    if hash is None:
+        table = Rows(context.ncelldim(item_cls) if isinstance(item_cls, type) else None)
+        table.append(row_list)
+        hash = table.hash()
     return ListIO(
         path=Path(_strip_quotes(str(row[1]))),
         format="binary" if binary else "open/close",
-        hash=file.hash if file else list_hash(list_tokens(row_list, ncelldim)),
+        hash=hash,
     )
 
 

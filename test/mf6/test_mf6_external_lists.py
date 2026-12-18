@@ -161,6 +161,22 @@ def test_load_records_list_files(loaded_chd):
     assert lists[("stress_period_data", 1)].hash == list_hash([[1, 1, 2, 4.0, 0.5]])
 
 
+def test_rows_of_numbers_are_hashed_by_column(monkeypatch):
+    """Rows of numbers hash as their tokens do, without making them."""
+    from flopy4.mf6 import item_table
+
+    n = 5
+    cells = np.arange(3 * n).reshape(n, 3) % 3
+    table = item_table.ItemTable.from_columns(
+        Wel.StressPeriodData, n, {"cellid": cells, "q": np.arange(n) * 1.5}
+    )
+    rows = Rows()
+    rows.append(table)
+    tokens = list(rows)
+    monkeypatch.setattr(item_table, "list_tokens", lambda *a: pytest.fail("made tokens"))
+    assert rows.hash() == list_hash(tokens)
+
+
 def test_write_keeps_list_files(loaded_chd):
     chd, out = loaded_chd
     chd.write()

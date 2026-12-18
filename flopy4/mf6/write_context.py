@@ -402,6 +402,12 @@ def list_hash(rows: Any) -> str:
     """A digest of a list's rows, as written: each row's tokens, a number
     as an 8-byte float, a word as itself. See `ListIO.hash`."""
     h = hashlib.blake2b(digest_size=16)
+    hash_rows(h, rows)
+    return h.hexdigest()
+
+
+def hash_rows(h: Any, rows: Any) -> None:
+    """Add rows of tokens to `list_hash`'s digest `h`."""
     for row in rows:
         for token in row:
             if isinstance(token, (int, float, np.number)) and not isinstance(token, bool):
@@ -409,7 +415,19 @@ def list_hash(rows: Any) -> str:
             else:
                 h.update(b"s" + str(token).encode() + b"\0")
         h.update(b"\n")
-    return h.hexdigest()
+
+
+def hash_numbers(h: Any, columns: "list[np.ndarray]") -> None:
+    """Add rows all numbers, given by token column, to `list_hash`'s digest
+    `h`, as `hash_rows` adds them."""
+    n, k = len(columns[0]), len(columns)
+    out = np.empty((n, 9 * k + 1), dtype=np.uint8)
+    tokens = out[:, :-1].reshape(n, k, 9)
+    tokens[:, :, 0] = ord("n")
+    values = np.column_stack(columns).astype("<f8")
+    tokens[:, :, 1:] = values.view(np.uint8).reshape(n, k, 8)
+    out[:, -1] = ord("\n")
+    h.update(out.tobytes())
 
 
 def _first(*values: Any) -> Any:
