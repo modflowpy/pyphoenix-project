@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -53,20 +55,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[3, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null,
-          null
-        ],
-        "cellid": "int64[3, 3] ab74fc802ed1f9d2",
-        "head": "float64[3] 245c7e902dbc1d28",
-        "n": 3
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -81,6 +69,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[3, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null,
+          null
+        ],
+        "cellid": "int64[3, 3] ab74fc802ed1f9d2",
+        "head": "float64[3] 245c7e902dbc1d28",
+        "n": 3
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -144,7 +146,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "nwtp3.cbb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 80,
+      "ncpl": 6400,
+      "nlay": 1,
+      "nodes": 6400,
+      "nrow": 80
+    },
+    "filename": "nwtp3.oc",
+    "head_file": "nwtp3.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -167,19 +181,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "nwtp3.cbb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 80,
-      "ncpl": 6400,
-      "nlay": 1,
-      "nodes": 6400,
-      "nrow": 80
-    },
-    "filename": "nwtp3.oc",
-    "head_file": "nwtp3.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -214,6 +216,7 @@
     "csv_outer_output_file": "nwtp3low.outer.ims.csv",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 200,
     "linear_acceleration": "bicgstab",

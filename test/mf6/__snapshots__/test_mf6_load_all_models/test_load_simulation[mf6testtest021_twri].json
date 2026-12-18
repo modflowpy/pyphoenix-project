@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -53,7 +55,21 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "twri.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[30, 0] da39a3ee5e6b4b0d",
@@ -94,20 +110,6 @@
         "n": 30
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "twri.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -128,7 +130,22 @@
   },
   "simulation/GWF_1/drn-1": {
     "__type__": "Drn",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "twri.drn",
+    "mover": false,
+    "name": "drn-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[9, 0] da39a3ee5e6b4b0d",
@@ -149,21 +166,6 @@
         "n": 9
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "twri.drn",
-    "mover": false,
-    "name": "drn-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/ic": {
@@ -215,7 +217,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "twri.cbb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "twri.oc",
+    "head_file": "twri.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -233,19 +247,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "twri.cbb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "twri.oc",
-    "head_file": "twri.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -272,7 +274,23 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "twri.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[15, 0] da39a3ee5e6b4b0d",
@@ -298,28 +316,13 @@
         "q": "float64[15] 26321494944b09e7"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "twri.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "twri.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

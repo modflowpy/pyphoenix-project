@@ -8,7 +8,9 @@
     "models": [
       "<Gwf lbf>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "lbf.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "linear_acceleration": "cg",
@@ -116,20 +119,6 @@
   },
   "simulation/lbf/lak-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Rainfall",
-          "lakeno": 0,
-          "rainfall": "0.714275"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "0.0",
-          "lakeno": 0
-        }
-      ]
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -180,6 +169,20 @@
     "print_input": true,
     "print_stage": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Rainfall",
+          "lakeno": 0,
+          "rainfall": "0.714275"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "0.0",
+          "lakeno": 0
+        }
+      ]
+    },
     "ts": []
   },
   "simulation/lbf/lak-1/obs": {
@@ -313,7 +316,29 @@
   },
   "simulation/lbf/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "lbf.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 5,
+      "ncpl": 25,
+      "nlay": 3,
+      "nodes": 75,
+      "nrow": 5
+    },
+    "filename": "lbf.oc",
+    "head_file": "lbf.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -336,29 +361,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "lbf.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 5,
-      "ncpl": 25,
-      "nlay": 3,
-      "nodes": 75,
-      "nrow": 5
-    },
-    "filename": "lbf.oc",
-    "head_file": "lbf.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/lbf/rch-1": {
     "__type__": "Rcha",

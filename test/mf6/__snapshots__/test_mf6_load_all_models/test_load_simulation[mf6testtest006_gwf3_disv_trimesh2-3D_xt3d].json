@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -47,16 +49,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[508, 0] da39a3ee5e6b4b0d",
-        "boundname": "3048 chars eca5009298f24b43",
-        "cellid": "int64[508, 2] 36c721c11cf7639f",
-        "head": "float64[508] afbe8009456ee823",
-        "n": 508
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 2,
@@ -70,6 +62,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[508, 0] da39a3ee5e6b4b0d",
+        "boundname": "3048 chars eca5009298f24b43",
+        "cellid": "int64[508, 2] 36c721c11cf7639f",
+        "head": "float64[508] afbe8009456ee823",
+        "n": 508
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/disv": {
@@ -154,7 +156,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow.cbc",
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 218,
+      "nlay": 5,
+      "nodes": 1090,
+      "nvert": 156
+    },
+    "filename": "flow.oc",
+    "head_file": "flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -177,23 +190,13 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "flow.cbc",
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 218,
-      "nlay": 5,
-      "nodes": 1090,
-      "nvert": 156
-    },
-    "filename": "flow.oc",
-    "head_file": "flow.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "flow.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 500,
     "linear_acceleration": "bicgstab",

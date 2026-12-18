@@ -49,19 +49,6 @@
   },
   "simulation/flow15/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] cbff2d659cdc467f",
-        "head": "float64[2] dabb286bd5f9d77a",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -76,6 +63,19 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] cbff2d659cdc467f",
+        "head": "float64[2] dabb286bd5f9d77a",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/flow15/dis": {
@@ -97,7 +97,26 @@
   },
   "simulation/flow15/evt-1": {
     "__type__": "Evt",
-    "_stress_period_data": {
+    "auxiliary": [
+      "MYEVTMULT"
+    ],
+    "auxmultname": "MYEVTMULT",
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow15.evt",
+    "fixed_cell": true,
+    "name": "evt-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 1] 914861f62b20aea9",
@@ -134,25 +153,6 @@
         "surface": "float64[10] 7880455745addd07"
       }
     },
-    "auxiliary": [
-      "MYEVTMULT"
-    ],
-    "auxmultname": "MYEVTMULT",
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow15.evt",
-    "fixed_cell": true,
-    "name": "evt-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": false,
     "surf_rate_specified": false,
     "ts": []
   },
@@ -200,7 +200,19 @@
   },
   "simulation/flow15/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow15_flow.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow15.oc",
+    "head_file": "flow15_flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -223,25 +235,14 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow15_flow.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow15.oc",
-    "head_file": "flow15_flow.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "complexity": "simple",
     "dims": {},
     "filename": "flow15.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 30,
     "linear_acceleration": "cg",

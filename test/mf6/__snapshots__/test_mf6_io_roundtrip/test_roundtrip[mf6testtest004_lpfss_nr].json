@@ -55,9 +55,11 @@
   ],
   "test004_lpfss_nr.ic": [
     "BEGIN GRIDDATA",
-    " STRT",
-    " CONSTANT 100.0",
+    " STRT LAYERED",
     "",
+    " CONSTANT 100.0",
+    " CONSTANT 100.0",
+    " CONSTANT 100.0",
     "END GRIDDATA"
   ],
   "test004_lpfss_nr.ims": [
@@ -109,15 +111,21 @@
   ],
   "test004_lpfss_nr.npf": [
     "BEGIN GRIDDATA",
-    " ICELLTYPE",
+    " ICELLTYPE LAYERED",
+    "",
     " CONSTANT 1",
+    " CONSTANT 1",
+    " CONSTANT 1",
+    " K LAYERED",
     "",
-    " K",
-    " INTERNAL",
-    "<2401 chars 640a4efd229d6a33>",
-    " K33",
+    " CONSTANT 10.0",
+    " CONSTANT 1e-12",
+    " CONSTANT 10.0",
+    " K33 LAYERED",
+    "",
     " CONSTANT 0.05",
-    "",
+    " CONSTANT 0.05",
+    " CONSTANT 0.05",
     "END GRIDDATA"
   ],
   "test004_lpfss_nr.oc": [

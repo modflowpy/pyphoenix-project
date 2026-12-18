@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -52,7 +54,18 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 1,
+      "nja": 601,
+      "nodes": 121
+    },
+    "filename": "flow.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[14, 0] da39a3ee5e6b4b0d",
@@ -77,17 +90,6 @@
         "n": 14
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 1,
-      "nja": 601,
-      "nodes": 121
-    },
-    "filename": "flow.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_1/disu": {
@@ -173,7 +175,16 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow.cbc",
+    "dims": {
+      "ncelldim": 1,
+      "nja": 601,
+      "nodes": 121
+    },
+    "filename": "flow.oc",
+    "head_file": "flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -196,21 +207,13 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "flow.cbc",
-    "dims": {
-      "ncelldim": 1,
-      "nja": 601,
-      "nodes": 121
-    },
-    "filename": "flow.oc",
-    "head_file": "flow.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "flow.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 1000,
     "linear_acceleration": "bicgstab",

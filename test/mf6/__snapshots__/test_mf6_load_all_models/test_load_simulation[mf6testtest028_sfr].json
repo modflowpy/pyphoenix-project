@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -140,20 +142,6 @@
   },
   "simulation/GWF_1/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] 5c05b40737dca5f1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 14be008d94fb5fbc",
-        "cond": "float64[2] b9c8dcff41172651",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -169,6 +157,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] 5c05b40737dca5f1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 14be008d94fb5fbc",
+        "cond": "float64[2] b9c8dcff41172651",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/ic": {
@@ -216,7 +218,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "test1tr.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "test1tr.oc",
+    "head_file": "test1tr.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -251,19 +265,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "test1tr.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "test1tr.oc",
-    "head_file": "test1tr.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -290,32 +292,6 @@
   },
   "simulation/GWF_1/sfr-1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[4] b3027245114724b2",
-        "n": 4,
-        "sfrsetting": [
-          {
-            "__type__": "Inflow",
-            "inflow": "25.0"
-          },
-          {
-            "__type__": "Inflow",
-            "inflow": "10.0"
-          },
-          {
-            "__type__": "Inflow",
-            "inflow": "150.0"
-          },
-          {
-            "__type__": "Diversion",
-            "divflow": "0.5",
-            "idv": 0
-          }
-        ]
-      }
-    },
     "boundnames": false,
     "budget_file": "test1tr.sfr.cbc",
     "connectiondata": {
@@ -372,6 +348,32 @@
     "save_flows": true,
     "stage_file": "test1tr.sfr.stage.bin",
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[4] b3027245114724b2",
+        "n": 4,
+        "sfrsetting": [
+          {
+            "__type__": "Inflow",
+            "inflow": "25.0"
+          },
+          {
+            "__type__": "Inflow",
+            "inflow": "10.0"
+          },
+          {
+            "__type__": "Inflow",
+            "inflow": "150.0"
+          },
+          {
+            "__type__": "Diversion",
+            "divflow": "0.5",
+            "idv": 0
+          }
+        ]
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/sfr-1/obs": {
@@ -542,7 +544,23 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": true,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 150,
+      "nlay": 1,
+      "nodes": 150,
+      "nrow": 15
+    },
+    "filename": "test1tr.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -571,22 +589,6 @@
         "q": []
       }
     },
-    "boundnames": true,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 150,
-      "nlay": 1,
-      "nodes": 150,
-      "nrow": 15
-    },
-    "filename": "test1tr.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/ims-1": {
@@ -597,6 +599,7 @@
     "backtracking_tolerance": "1.1",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "1e-05",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -56,16 +58,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[3200, 0] da39a3ee5e6b4b0d",
-        "boundname": "19200 chars 0a9f4efbdf1ce5f2",
-        "cellid": "int64[3200, 3] 2807ca864e1cfcd5",
-        "head": "float64[3200] b2e77d24fc5c7745",
-        "n": 3200
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -80,6 +72,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[3200, 0] da39a3ee5e6b4b0d",
+        "boundname": "19200 chars 0a9f4efbdf1ce5f2",
+        "cellid": "int64[3200, 3] 2807ca864e1cfcd5",
+        "head": "float64[3200] b2e77d24fc5c7745",
+        "n": 3200
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -101,7 +103,22 @@
   },
   "simulation/GWF_1/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 80,
+      "ncpl": 3200,
+      "nlay": 4,
+      "nodes": 12800,
+      "nrow": 40
+    },
+    "filename": "crinkle.ghb",
+    "mover": false,
+    "name": "ghb-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[6, 0] da39a3ee5e6b4b0d",
@@ -119,21 +136,6 @@
         "n": 6
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 80,
-      "ncpl": 3200,
-      "nlay": 4,
-      "nodes": 12800,
-      "nrow": 40
-    },
-    "filename": "crinkle.ghb",
-    "mover": false,
-    "name": "ghb-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/GWF_1/ic": {
@@ -181,7 +183,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 80,
+      "ncpl": 3200,
+      "nlay": 4,
+      "nodes": 12800,
+      "nrow": 40
+    },
+    "filename": "crinkle.oc",
+    "head_file": "crinkle.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -216,18 +229,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 80,
-      "ncpl": 3200,
-      "nlay": 4,
-      "nodes": 12800,
-      "nrow": 40
-    },
-    "filename": "crinkle.oc",
-    "head_file": "crinkle.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -283,6 +285,7 @@
     "backtracking_tolerance": "1.2",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",

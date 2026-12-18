@@ -1,11 +1,6 @@
 from importlib import import_module
-from json import dump as dump_json
-from json import load as load_json
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-from tomli import load as load_toml
-from tomli_w import dump as dump_toml
 
 try:
     from flopy4.mf6._contract import DFN_SCHEMA_VERSION, MF6_VERSION
@@ -23,9 +18,10 @@ from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef
 from flopy4.mf6.codec import dump as dump_mf6
 from flopy4.mf6.codec import load as load_mf6
 from flopy4.mf6.component import Component, WorkspaceComponent
-from flopy4.mf6.converter import structure, unstructure
+from flopy4.mf6.converter import unstructure
 from flopy4.mf6.enums import NetCDFFormat
 from flopy4.mf6.load_context import LoadContext
+from flopy4.mf6.model import Model
 from flopy4.mf6.netcdf import NetCDFModel
 from flopy4.uio import DEFAULT_REGISTRY
 
@@ -135,6 +131,9 @@ def _load_mf6(
     from flopy4.mf6.converter.ingress.structure import structure_component
 
     path = Path(path)
+    # a model loaded on its own is named for its name file
+    if name is None and issubclass(cls, Model):
+        name = path.stem
     context = context or LoadContext(workspace=path.parent)
     assert context.workspace is not None
     with open(path, "r") as fp:
@@ -149,16 +148,6 @@ def _load_mf6(
     except ValueError:
         instance.filename = path
     return instance
-
-
-def _load_json(cls, path: Path, name: "str | None" = None, context=None) -> Component:
-    with open(path, "r") as fp:
-        return structure(load_json(fp), path)
-
-
-def _load_toml(cls, path: Path, name: "str | None" = None, context=None) -> Component:
-    with open(path, "rb") as fp:
-        return structure(load_toml(fp), path)
 
 
 def _open_for_write(component: Component, mode: str = "w"):
@@ -190,25 +179,18 @@ def _write_mf6(component: Component, context=None, **kwargs) -> None:
             ) from e
 
 
-def _write_json(component: Component) -> None:
-    from flopy4.mf6.converter.egress.unstructure import materialize
+def _unsupported(format: str):
+    """A loader or writer for a format that isn't supported yet."""
 
-    with _open_for_write(component) as fp:
-        data = materialize(unstructure(component))
-        dump_json(data, fp, indent=4)
+    def raise_unsupported(*args, **kwargs):
+        raise NotImplementedError(f"The {format} format isn't supported yet; use mf6.")
 
-
-def _write_toml(component: Component) -> None:
-    from flopy4.mf6.converter.egress.unstructure import materialize
-
-    with _open_for_write(component, "wb") as fp:
-        data = materialize(unstructure(component))
-        dump_toml(data, fp)
+    return raise_unsupported
 
 
 DEFAULT_REGISTRY.register_loader(Component, "mf6", _load_mf6)
-DEFAULT_REGISTRY.register_loader(Component, "json", _load_json)
-DEFAULT_REGISTRY.register_loader(Component, "toml", _load_toml)
+DEFAULT_REGISTRY.register_loader(Component, "json", _unsupported("json"))
+DEFAULT_REGISTRY.register_loader(Component, "toml", _unsupported("toml"))
 DEFAULT_REGISTRY.register_writer(Component, "mf6", _write_mf6)
-DEFAULT_REGISTRY.register_writer(Component, "json", _write_json)
-DEFAULT_REGISTRY.register_writer(Component, "toml", _write_toml)
+DEFAULT_REGISTRY.register_writer(Component, "json", _unsupported("json"))
+DEFAULT_REGISTRY.register_writer(Component, "toml", _unsupported("toml"))

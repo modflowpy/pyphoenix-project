@@ -3,7 +3,7 @@ import pytest
 import xarray as xr
 import xugrid as xu
 
-from flopy4.mf6.gwf import Chd, Dis, Disv, Gwf, Ic, Npf, Oc
+from flopy4.mf6.gwf import Chd, Dis, Disv, Gwf, Ic, Maw, Npf, Oc, Wel
 from flopy4.mf6.ims import Ims
 from flopy4.mf6.simulation import Simulation
 from flopy4.mf6.utils.cbc_reader import open_cbc
@@ -87,7 +87,7 @@ def dis_model_output(function_tmpdir):
     return _dis_model_output(function_tmpdir)
 
 
-def _disv_model_output(function_tmpdir, **dis_kwargs):
+def _disv_model_output(function_tmpdir, nlay=2, idomain=1, **dis_kwargs):
     sim_name = "disv_test"
     gwf_name = "gwf_disv"
 
@@ -104,12 +104,11 @@ def _disv_model_output(function_tmpdir, **dis_kwargs):
     )
     sim = Simulation(tdis=time, workspace=function_tmpdir, name=sim_name, solutiongroup=[ims])
 
-    nlay = 2
     ncpl = 9
     nvert = 16
 
     top = np.ones(ncpl, dtype=float) * 10.0
-    botm = np.stack([np.full(ncpl, 0.0), np.full(ncpl, -10.0)])
+    botm = np.stack([np.full(ncpl, -10.0 * k) for k in range(nlay)])
 
     # 3x3 grid of quads
     cells = [
@@ -146,7 +145,7 @@ def _disv_model_output(function_tmpdir, **dis_kwargs):
         nvert=nvert,
         top=top,
         botm=botm,
-        idomain=1,
+        idomain=idomain,
         vertices=dict(iv=np.arange(nvert, dtype=int), xv=xv, yv=yv),
         cell2d=cell2d,
         **dis_kwargs,
@@ -268,6 +267,19 @@ def test_open_cbc_disv(disv_model_output):
         # horizontal flows are on the mesh's edges, the rest on its cells
         loc = edge_dim if name.startswith("flow-horizontal-face") else "cell"
         assert cbc[name].dims == ("time", "layer", loc), name
+
+
+@pytest.mark.parametrize(
+    "nlay, idomain",
+    [(1, 1), (2, np.stack([np.ones(9, dtype=int), np.zeros(9, dtype=int)]))],
+    ids=["one-layer", "lower-layer-inactive"],
+)
+def test_open_cbc_disv_no_vertical_connections(function_tmpdir, nlay, idomain):
+    """With no connections between layers, no flow crosses a lower face."""
+    paths = _disv_model_output(function_tmpdir, nlay=nlay, idomain=idomain)
+    cbc = open_cbc(paths["cbc"], paths["grb"])
+    assert (cbc["flow-lower-face"].fillna(0.0) == 0.0).all()
+    assert float(np.abs(cbc["flow-horizontal-face"]).max()) > 0.0
 
 
 def test_open_cbc_disv_flowja(disv_model_output):
@@ -709,3 +721,49 @@ def test_open_cbc_dis_selects_by_xy(dis_model_output):
     for da in gridded:
         x, y = float(da.x[1]), float(da.y[0])
         np.testing.assert_array_equal(da.sel(x=x, y=y).values, da.isel(col=1, row=0).values)
+
+
+@pytest.mark.parametrize("output", ["dis_model_output", "disv_model_output"])
+def test_open_cbc_package_name_contains_gwf(request, output):
+    """Each package's flows are in its own cells, whatever its name."""
+    paths = request.getfixturevalue(output)
+    gwf = paths["gwf"]
+    cellid = (0, 1, 1) if output == "dis_model_output" else (0, 4)
+    Wel(parent=gwf, name="gwf_wells", stress_period_data={0: [[cellid, -1.5]]})
+    gwf.parent.write()
+    gwf.parent.run()
+
+    cbc = open_cbc(paths["cbc"], paths["grb"])
+    wel = cbc["wel_gwf_wells"].isel(time=0)
+    assert float(wel[cellid]) == -1.5
+    assert int(wel.notnull().sum()) == 1
+    chd = cbc["chd_chd-1"].isel(time=0)
+    assert int(chd.notnull().sum()) == 2
+    np.testing.assert_allclose(float(chd.sum()), 1.5, rtol=1e-6)
+
+
+@pytest.mark.parametrize("output", ["dis_model_output", "disv_model_output"])
+def test_open_cbc_advanced_package_budget(request, output):
+    """The model's budget has a MAW's flows by cell. The MAW's budget
+    file is by well, which has no one cell, so it raises."""
+    paths = request.getfixturevalue(output)
+    gwf = paths["gwf"]
+    cell = (1, 1) if output == "dis_model_output" else (4,)
+    Maw(
+        parent=gwf,
+        budget_file="maw.cbc",
+        packagedata=[(0, 0.1, -10.0, 5.0, "THIEM", 2)],
+        connectiondata=[
+            (0, 0, (0, *cell), 10.0, 0.0, 1.0, 0.2),
+            (0, 1, (1, *cell), 0.0, -10.0, 1.0, 0.2),
+        ],
+        stress_period_data={0: [Maw.StressPeriodData(ifno=0, mawsetting=Maw.Rate(rate=-0.01))]},
+    )
+    gwf.parent.write()
+    gwf.parent.run()
+
+    maw = open_cbc(paths["cbc"], paths["grb"])["maw_maw-1"].isel(time=0)
+    assert int(maw.notnull().sum()) == 2
+    np.testing.assert_allclose(float(maw.sum()), -0.01, rtol=1e-3)
+    with pytest.raises(ValueError, match="maw.cbc is an advanced package's budget"):
+        open_cbc(paths["base"] / "maw.cbc", paths["grb"])

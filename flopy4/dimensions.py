@@ -218,7 +218,8 @@ class DimensionResolverMixin:
     def _walk_providers(self):
         """Yield (source_label, dims_dict) for each DimensionProvider in child fields."""
         for field_obj in attrs.fields(type(self)):  # type: ignore[arg-type]
-            if is_reference(field_obj):
+            # rows and arrays aren't providers, and there can be many of them
+            if is_reference(field_obj) or field_obj.metadata.get("type") in ("list", "array"):
                 continue
             if (value := getattr(self, field_obj.name, None)) is None:
                 continue

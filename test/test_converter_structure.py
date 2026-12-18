@@ -162,8 +162,8 @@ class TestChdComponent:
             stress_period_data={0: [((0, 0, 0), 1.0), ((0, 9, 9), 0.0)]},
         )
 
-        assert hasattr(chd, "_stress_period_data")
-        rec = chd._stress_period_data[0]
+        assert hasattr(chd, "stress_period_data")
+        rec = chd.stress_period_data[0]
         assert list(rec[0].cellid) == [0, 0, 0]
         assert float(rec[0].head) == 1.0
         assert list(rec[1].cellid) == [0, 9, 9]
@@ -179,15 +179,15 @@ class TestChdComponent:
         )
 
         # Both periods are stored; no in-memory fill-forward
-        assert set(chd._stress_period_data.keys()) == {0, 5}
-        assert float(chd._stress_period_data[0][0].head) == 1.0
-        assert float(chd._stress_period_data[5][0].head) == 2.0
+        assert set(chd.stress_period_data.keys()) == {0, 5}
+        assert float(chd.stress_period_data[0][0].head) == 1.0
+        assert float(chd.stress_period_data[5][0].head) == 2.0
 
 
 class TestRchComponent:
     """Test structure_array with Rch component (recharge)."""
 
-    def test_rch_with_stress_period_data(self):
+    def test_rch_withstress_period_data(self):
         """Test RCH stress_period_data API (explicit cellid tuples)."""
         rch = Rch(
             stress_period_data={
@@ -196,10 +196,10 @@ class TestRchComponent:
             },
         )
 
-        assert hasattr(rch, "_stress_period_data")
-        assert set(rch._stress_period_data.keys()) == {0, 1}
-        assert float(rch._stress_period_data[0][0].recharge) == 0.004
-        assert float(rch._stress_period_data[1][0].recharge) == 0.002
+        assert hasattr(rch, "stress_period_data")
+        assert set(rch.stress_period_data.keys()) == {0, 1}
+        assert float(rch.stress_period_data[0][0].recharge) == 0.004
+        assert float(rch.stress_period_data[1][0].recharge) == 0.002
 
 
 class TestXarrayOutput:
@@ -234,10 +234,10 @@ class TestEdgeCases:
             },
         )
 
-        assert set(chd._stress_period_data.keys()) == {0, 5}
-        assert float(chd._stress_period_data[0][0].head) == 1.0
-        assert float(chd._stress_period_data[5][0].head) == 2.0
-        assert float(chd._stress_period_data[5][1].head) == 0.5
+        assert set(chd.stress_period_data.keys()) == {0, 5}
+        assert float(chd.stress_period_data[0][0].head) == 1.0
+        assert float(chd.stress_period_data[5][0].head) == 2.0
+        assert float(chd.stress_period_data[5][1].head) == 0.5
 
 
 class TestDataFrameIntegration:

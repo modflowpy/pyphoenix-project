@@ -53,9 +53,14 @@
   ],
   "model.ic": [
     "BEGIN GRIDDATA",
-    " STRT",
+    " STRT LAYERED",
+    "",
     " INTERNAL IPRN -1",
-    "<1231 chars 8b8fdcbeb4c8d8fd>",
+    "<10 data lines 261396e9e21a8c5e>",
+    " INTERNAL IPRN -1",
+    "<10 data lines 261396e9e21a8c5e>",
+    " INTERNAL IPRN -1",
+    "<10 data lines 2f4b0d031cc345ef>",
     "END GRIDDATA"
   ],
   "model.ims": [

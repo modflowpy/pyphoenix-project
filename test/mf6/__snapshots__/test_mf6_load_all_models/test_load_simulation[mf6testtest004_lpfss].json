@@ -8,7 +8,9 @@
     "models": [
       "<Gwf test004_lpfss>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -24,6 +26,7 @@
     "csv_outer_output_file": "lpfss.outer.ims.csv",
     "dims": {},
     "filename": "test004_lpfss.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 20,
     "linear_acceleration": "cg",
@@ -166,25 +169,6 @@
   },
   "simulation/test004_lpfss/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 15,
@@ -205,7 +189,26 @@
         "width": 7
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/test004_lpfss/rch-1": {
     "__type__": "Rcha",
@@ -232,7 +235,22 @@
   },
   "simulation/test004_lpfss/riv-1": {
     "__type__": "Riv",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 150,
+      "nlay": 3,
+      "nodes": 450,
+      "nrow": 10
+    },
+    "filename": "test004_lpfss.riv",
+    "mover": false,
+    "name": "riv-1",
+    "print_flows": false,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[10, 0] da39a3ee5e6b4b0d",
@@ -255,38 +273,10 @@
         "stage": "float64[10] 8fc36a50d0ba5aab"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 150,
-      "nlay": 3,
-      "nodes": 450,
-      "nrow": 10
-    },
-    "filename": "test004_lpfss.riv",
-    "mover": false,
-    "name": "riv-1",
-    "print_flows": false,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/test004_lpfss/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
-      "1": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 6837e3f7a7fddad6",
-        "n": 2,
-        "q": "float64[2] 2e869ef01353a75d"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -303,6 +293,19 @@
     "print_flows": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "1": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 6837e3f7a7fddad6",
+        "n": 2,
+        "q": "float64[2] 2e869ef01353a75d"
+      }
+    },
     "ts": []
   }
 }

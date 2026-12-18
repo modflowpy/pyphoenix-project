@@ -8,7 +8,9 @@
     "models": [
       "<Gwf fhb2015>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -50,7 +52,21 @@
   },
   "simulation/fhb2015/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 30,
+      "nlay": 1,
+      "nodes": 30,
+      "nrow": 3
+    },
+    "filename": "fhb2015.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[3, 0] da39a3ee5e6b4b0d",
@@ -72,20 +88,6 @@
         "n": 3
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 30,
-      "nlay": 1,
-      "nodes": 30,
-      "nrow": 3
-    },
-    "filename": "fhb2015.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -183,7 +185,28 @@
   },
   "simulation/fhb2015/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 30,
+      "nlay": 1,
+      "nodes": 30,
+      "nrow": 3
+    },
+    "filename": "fhb2015.oc",
+    "head_file": "fhb2015_fhb.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 20,
+        "digits": 2,
+        "format_": "FIXED",
+        "width": 5
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -218,28 +241,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 30,
-      "nlay": 1,
-      "nodes": 30,
-      "nrow": 3
-    },
-    "filename": "fhb2015.oc",
-    "head_file": "fhb2015_fhb.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 20,
-        "digits": 2,
-        "format_": "FIXED",
-        "width": 5
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/fhb2015/sto": {
     "__type__": "Sto",
@@ -264,7 +266,23 @@
   },
   "simulation/fhb2015/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 30,
+      "nlay": 1,
+      "nodes": 30,
+      "nrow": 3
+    },
+    "filename": "fhb2015.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[1, 0] da39a3ee5e6b4b0d",
@@ -282,22 +300,6 @@
         }
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 30,
-      "nlay": 1,
-      "nodes": 30,
-      "nrow": 3
-    },
-    "filename": "fhb2015.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -338,6 +340,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "fhb2015.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

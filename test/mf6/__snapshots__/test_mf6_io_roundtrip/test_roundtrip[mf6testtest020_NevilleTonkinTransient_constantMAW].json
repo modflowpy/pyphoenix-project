@@ -32,9 +32,10 @@
   ],
   "NT_Transient.ic": [
     "BEGIN GRIDDATA",
-    " STRT",
-    " INTERNAL",
-    "<102011 chars 487f76dc7318b9f2>",
+    " STRT LAYERED",
+    "",
+    " CONSTANT 3.05",
+    " CONSTANT 9.14",
     "END GRIDDATA"
   ],
   "NT_Transient.maw": [
@@ -100,15 +101,18 @@
   ],
   "NT_Transient.npf": [
     "BEGIN GRIDDATA",
-    " ICELLTYPE",
+    " ICELLTYPE LAYERED",
+    "",
     " CONSTANT 0",
+    " CONSTANT 0",
+    " K LAYERED",
     "",
-    " K",
     " CONSTANT 1.0",
+    " CONSTANT 1.0",
+    " K33 LAYERED",
     "",
-    " K33",
     " CONSTANT 1e-16",
-    "",
+    " CONSTANT 1e-16",
     "END GRIDDATA"
   ],
   "NT_Transient.obs": [
@@ -139,15 +143,18 @@
   ],
   "NT_Transient.sto": [
     "BEGIN GRIDDATA",
-    " ICONVERT",
+    " ICONVERT LAYERED",
+    "",
     " CONSTANT 1",
+    " CONSTANT 1",
+    " SS LAYERED",
     "",
-    " SS",
     " CONSTANT 0.0001",
+    " CONSTANT 0.0001",
+    " SY LAYERED",
     "",
-    " SY",
     " CONSTANT 0.25",
-    "",
+    " CONSTANT 0.25",
     "END GRIDDATA"
   ],
   "idomain.ref": [

@@ -661,6 +661,24 @@ def test_write_allows_names_mf6_reads(function_tmpdir):
     sim.write()
 
 
+def test_dims_dont_come_from_rows():
+    """Resolving dimensions doesn't look through period data, which would
+    make a package with many periods slow to make: it's done for each."""
+
+    class Rows(list):
+        looked = 0
+
+        def __getattribute__(self, name):
+            if name == "get_dims":
+                Rows.looked += 1
+            return super().__getattribute__(name)
+
+    chd = Chd()
+    chd.__dict__["_stress_period_data"] = {0: Rows()}
+    assert chd.resolve_dims("ncelldim") == {}
+    assert Rows.looked == 0
+
+
 def test_unresolvable_dimensions_raise_on_write(function_tmpdir):
     """A model with no grid package can't size its arrays: writing the
     simulation checks every array's shape first, and writes nothing."""
@@ -704,6 +722,34 @@ def test_period_key_past_nper_warns_on_write(function_tmpdir):
         sim.write()
 
 
+@pytest.mark.parametrize(
+    "kper, match",
+    [
+        (-1, "period -1 is negative"),
+        (np.datetime64("2000-01-01"), r"period np.datetime64\('2000-01-01'\) isn't an integer"),
+    ],
+)
+def test_bad_period_word_key_raises_on_write(function_tmpdir, kper, match):
+    """The keys of a word per period (STO's) are checked as a list's are."""
+    from flopy4.mf6.gwf import Sto
+
+    sim = _wel_sim(function_tmpdir, [])
+    sim["model"].sto = Sto(stress_period_data={kper: "steady-state"})
+    with pytest.raises(ValueError, match=f"Sto.stress_period_data: {match}"):
+        sim.write()
+
+
+def test_period_word_past_nper_warns_on_write(function_tmpdir):
+    from flopy4.mf6.gwf import Sto
+
+    sim = _wel_sim(function_tmpdir, [])
+    sim["model"].sto = Sto(stress_period_data={0: "steady-state", 1: "transient"})
+    with pytest.warns(
+        UserWarning, match=r"Sto.stress_period_data: MF6 period 2 is past NPER \(1\)"
+    ):
+        sim.write()
+
+
 def test_period_array_past_nper_warns_on_write(function_tmpdir):
     from flopy4.mf6.gwf import Rcha
 
@@ -738,6 +784,17 @@ def test_bare_list_is_period_0(function_tmpdir, how):
     text = (function_tmpdir / "model.wel-1.wel").read_text()
     assert text.count("BEGIN PERIOD") == 1
     assert "BEGIN PERIOD 1" in text
+
+
+@pytest.mark.parametrize("periods", [None, {}, {0: []}])
+def test_list_package_without_rows_runs(function_tmpdir, periods):
+    """MF6 needs a MAXBOUND of at least 1, even with no rows to count."""
+    from flopy4.mf6.gwf import Wel
+
+    sim = _wel_sim(function_tmpdir, [Wel(stress_period_data=periods)])
+    sim.write()
+    assert "MAXBOUND 1" in (function_tmpdir / "model.wel-1.wel").read_text()
+    sim.run()
 
 
 def test_several_packages_of_a_type_write(function_tmpdir):
@@ -825,8 +882,8 @@ def test_solution_models_empty_model_by_name():
 
 
 def test_load_several_solution_groups(function_tmpdir):
-    """Several solution groups aren't supported: loading them is an error,
-    rather than merging them into one, which MF6 would run differently."""
+    """Several solution groups load as they're written, each solution in
+    its own group, not merged into one, which MF6 would run differently."""
     _write_sim(
         function_tmpdir,
         [_small_gwf(name="a"), _small_gwf(name="b")],
@@ -839,8 +896,8 @@ def test_load_several_solution_groups(function_tmpdir):
     text += f"\nBEGIN SOLUTIONGROUP 2\n{second}\nEND SOLUTIONGROUP 2\n"
     nam.write_text(text)
 
-    with pytest.raises(ValueError, match="more than one solutiongroup block"):
-        Simulation.load(nam)
+    sim = Simulation.load(nam)
+    assert [(sln.group, sln.models[0].name) for sln in sim.solutiongroup] == [(1, "a"), (2, "b")]
 
 
 def test_solution_models_named_late(function_tmpdir):
@@ -3718,7 +3775,29 @@ def test_dis_to_dataarray_outside_a_model_matches_inside():
 def test_dis_to_xarray_outside_a_model():
     ds = Dis(nlay=1, nrow=3, ncol=4, top=5.0, botm=0.0).to_xarray()
     assert ds["botm"].dims == ("layer", "row", "col")
-    assert ds["top"].shape == (1, 3, 4)
+    assert ds["top"].dims == ("row", "col")
+
+
+@pytest.mark.parametrize("nlay", [1, 2])
+@pytest.mark.parametrize("vertex", [False, True], ids=["dis", "disv"])
+def test_discretization_to_xarray(nlay, vertex):
+    """A discretization's dataset has top on one layer's cells and its other
+    cell arrays on all layers, with the elevations of all layers, as its
+    grid's dataset does."""
+    top = np.array([5.0, 6.0])
+    botm = np.array([[1.0, 2.0], [0.0, -1.0]])[:nlay]
+    kwargs = dict(nlay=nlay, top=top, botm=botm.ravel(), idomain=np.ones(2 * nlay, dtype=int))
+    if vertex:
+        xy = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)]
+        vertices = [(i, float(x), float(y)) for i, (x, y) in enumerate(xy)]
+        cell2d = [(0, 0.5, 0.5, (0, 3, 4, 1, 0)), (1, 1.5, 0.5, (1, 4, 5, 2, 1))]
+        dis = Disv(ncpl=2, nvert=6, vertices=vertices, cell2d=cell2d, **kwargs)
+    else:
+        dis = Dis(nrow=1, ncol=2, **kwargs)
+    ds, expected = dis.to_xarray(), dis.to_grid().dataset
+    for name in ("top", "botm", "idomain", "z", "z_top", "z_bot"):
+        assert ds[name].dims == expected[name].dims
+        np.testing.assert_array_equal(ds[name], expected[name])
 
 
 def test_disv_to_dataarray_outside_a_model():
@@ -3771,3 +3850,15 @@ def test_to_dataarray_period_constants_need_a_shape():
     assert ds["recharge"].dims == ("kper", "layer", "cell")
     assert ds["recharge"].shape == (2, 1, 4)
     assert (ds["recharge"].isel(kper=1) == 0.2).all()
+
+
+@pytest.mark.parametrize("format", ["json", "toml"])
+def test_unsupported_format_raises(function_tmpdir, format):
+    """Only the MF6 format is read and written."""
+    ic = Ic(strt=1.0, filename="flow.ic")
+    with pytest.raises(NotImplementedError, match=f"{format} format isn't supported"):
+        ic.write(format=format)
+    path = function_tmpdir / "flow.nam"
+    path.write_text("{}")
+    with pytest.raises(NotImplementedError, match=f"{format} format isn't supported"):
+        Gwf.load(path, format=format)

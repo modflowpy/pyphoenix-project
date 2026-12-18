@@ -8,7 +8,9 @@
     "models": [
       "<Gwf lakeex1b>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -21,6 +23,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "lakeex1b.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "linear_acceleration": "cg",
@@ -81,16 +84,6 @@
   },
   "simulation/lakeex1b/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[320, 0] da39a3ee5e6b4b0d",
-        "boundname": "1920 chars 265ce500d599b872",
-        "cellid": "int64[320, 3] 6d91cda5abf34789",
-        "head": "float64[320] a3d9129fc843bf93",
-        "n": 320
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -105,6 +98,16 @@
     "print_flows": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[320, 0] da39a3ee5e6b4b0d",
+        "boundname": "1920 chars 265ce500d599b872",
+        "cellid": "int64[320, 3] 6d91cda5abf34789",
+        "head": "float64[320] a3d9129fc843bf93",
+        "n": 320
+      }
+    },
     "ts": []
   },
   "simulation/lakeex1b/dis": {
@@ -172,20 +175,6 @@
   },
   "simulation/lakeex1b/lak-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Rainfall",
-          "lakeno": 0,
-          "rainfall": "0.0116"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "0.0103",
-          "lakeno": 0
-        }
-      ]
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -229,6 +218,20 @@
     "print_input": false,
     "print_stage": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Rainfall",
+          "lakeno": 0,
+          "rainfall": "0.0116"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "0.0103",
+          "lakeno": 0
+        }
+      ]
+    },
     "ts": []
   },
   "simulation/lakeex1b/npf": {
@@ -267,25 +270,6 @@
   },
   "simulation/lakeex1b/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 17,
@@ -306,7 +290,26 @@
         "width": 6
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/lakeex1b/rch-1": {
     "__type__": "Rcha",

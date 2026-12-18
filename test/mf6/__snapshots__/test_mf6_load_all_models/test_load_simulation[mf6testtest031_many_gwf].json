@@ -55,16 +55,6 @@
   },
   "simulation/GWF1_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] 60d7686f3b7ab8d6",
-        "head": "float64[100] fe0e420a6aff8c6f",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -79,6 +69,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] 60d7686f3b7ab8d6",
+        "head": "float64[100] fe0e420a6aff8c6f",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/GWF1_1/dis": {
@@ -142,7 +142,18 @@
   },
   "simulation/GWF1_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m1_1/model.oc",
+    "head_file": "m1_1.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -160,18 +171,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m1_1/model.oc",
-    "head_file": "m1_1.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF1_2": {
     "__type__": "Gwf",
@@ -260,7 +260,18 @@
   },
   "simulation/GWF1_2/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m1_2/model.oc",
+    "head_file": "m1_2.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -278,18 +289,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m1_2/model.oc",
-    "head_file": "m1_2.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF1_3": {
     "__type__": "Gwf",
@@ -321,16 +321,6 @@
   },
   "simulation/GWF1_3/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] b6c7b037e7eab65a",
-        "head": "float64[100] 2c96a4a47ce951e4",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -345,6 +335,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] b6c7b037e7eab65a",
+        "head": "float64[100] 2c96a4a47ce951e4",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/GWF1_3/dis": {
@@ -408,7 +408,18 @@
   },
   "simulation/GWF1_3/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m1_3/model.oc",
+    "head_file": "m1_3.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -426,18 +437,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m1_3/model.oc",
-    "head_file": "m1_3.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF2_1": {
     "__type__": "Gwf",
@@ -469,16 +469,6 @@
   },
   "simulation/GWF2_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] 60d7686f3b7ab8d6",
-        "head": "float64[100] fe0e420a6aff8c6f",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -493,6 +483,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] 60d7686f3b7ab8d6",
+        "head": "float64[100] fe0e420a6aff8c6f",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/GWF2_1/dis": {
@@ -556,7 +556,18 @@
   },
   "simulation/GWF2_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m2_1/model.oc",
+    "head_file": "m2_1.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -574,18 +585,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m2_1/model.oc",
-    "head_file": "m2_1.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF2_2": {
     "__type__": "Gwf",
@@ -674,7 +674,18 @@
   },
   "simulation/GWF2_2/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m2_2/model.oc",
+    "head_file": "m2_2.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -692,18 +703,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m2_2/model.oc",
-    "head_file": "m2_2.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF2_3": {
     "__type__": "Gwf",
@@ -735,16 +735,6 @@
   },
   "simulation/GWF2_3/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] b6c7b037e7eab65a",
-        "head": "float64[100] 2c96a4a47ce951e4",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -759,6 +749,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] b6c7b037e7eab65a",
+        "head": "float64[100] 2c96a4a47ce951e4",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/GWF2_3/dis": {
@@ -822,7 +822,18 @@
   },
   "simulation/GWF2_3/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m2_3/model.oc",
+    "head_file": "m2_3.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -840,18 +851,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m2_3/model.oc",
-    "head_file": "m2_3.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF3_1": {
     "__type__": "Gwf",
@@ -883,16 +883,6 @@
   },
   "simulation/GWF3_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] 60d7686f3b7ab8d6",
-        "head": "float64[100] fe0e420a6aff8c6f",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -907,6 +897,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] 60d7686f3b7ab8d6",
+        "head": "float64[100] fe0e420a6aff8c6f",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/GWF3_1/dis": {
@@ -970,7 +970,18 @@
   },
   "simulation/GWF3_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m3_1/model.oc",
+    "head_file": "m3_1.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -988,18 +999,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m3_1/model.oc",
-    "head_file": "m3_1.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF3_2": {
     "__type__": "Gwf",
@@ -1088,7 +1088,18 @@
   },
   "simulation/GWF3_2/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m3_2/model.oc",
+    "head_file": "m3_2.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -1106,18 +1117,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m3_2/model.oc",
-    "head_file": "m3_2.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF3_3": {
     "__type__": "Gwf",
@@ -1149,16 +1149,6 @@
   },
   "simulation/GWF3_3/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
-        "boundname": "600 chars e0fe10b4d6d4dd10",
-        "cellid": "int64[100, 3] b6c7b037e7eab65a",
-        "head": "float64[100] 2c96a4a47ce951e4",
-        "n": 100
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -1173,6 +1163,16 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[100, 0] da39a3ee5e6b4b0d",
+        "boundname": "600 chars e0fe10b4d6d4dd10",
+        "cellid": "int64[100, 3] b6c7b037e7eab65a",
+        "head": "float64[100] 2c96a4a47ce951e4",
+        "n": 100
+      }
+    },
     "ts": []
   },
   "simulation/GWF3_3/dis": {
@@ -1236,7 +1236,18 @@
   },
   "simulation/GWF3_3/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 10000,
+      "nlay": 1,
+      "nodes": 10000,
+      "nrow": 100
+    },
+    "filename": "m3_3/model.oc",
+    "head_file": "m3_3.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -1254,18 +1265,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 10000,
-      "nlay": 1,
-      "nodes": 10000,
-      "nrow": 100
-    },
-    "filename": "m3_3/model.oc",
-    "head_file": "m3_3.hds",
-    "name": "oc"
+    }
   },
   "simulation/gwfgwf-1": {
     "__type__": "Gwfgwf",
@@ -1595,6 +1595,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "simulation.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 1000,
     "linear_acceleration": "cg",

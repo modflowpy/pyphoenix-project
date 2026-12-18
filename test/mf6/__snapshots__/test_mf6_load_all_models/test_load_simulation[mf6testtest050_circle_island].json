@@ -8,7 +8,9 @@
     "models": [
       "<Gwf CI>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -80,17 +82,6 @@
   },
   "simulation/CI/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[3173, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[3173] 9c843e222292bb19",
-        "boundname": "19038 chars 1022679bc88b0d64",
-        "cellid": "int64[3173, 2] cee0f2706324f461",
-        "cond": "float64[3173] d2b49297955b23b9",
-        "n": 3173
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 2,
@@ -105,6 +96,17 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[3173, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[3173] 9c843e222292bb19",
+        "boundname": "19038 chars 1022679bc88b0d64",
+        "cellid": "int64[3173, 2] cee0f2706324f461",
+        "cond": "float64[3173] d2b49297955b23b9",
+        "n": 3173
+      }
+    },
     "ts": []
   },
   "simulation/CI/ic": {
@@ -150,7 +152,18 @@
   },
   "simulation/CI/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "ci.output.cbb",
+    "dims": {
+      "ncelldim": 2,
+      "ncpl": 5240,
+      "nlay": 2,
+      "nodes": 10480,
+      "nvert": 2778
+    },
+    "filename": "ci.oc",
+    "head_file": "ci.output.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -173,18 +186,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "ci.output.cbb",
-    "dims": {
-      "ncelldim": 2,
-      "ncpl": 5240,
-      "nlay": 2,
-      "nodes": 10480,
-      "nvert": 2778
-    },
-    "filename": "ci.oc",
-    "head_file": "ci.output.hds",
-    "name": "oc"
+    }
   },
   "simulation/CI/rch-1": {
     "__type__": "Rcha",
@@ -212,6 +214,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "ci.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 1000,
     "linear_acceleration": "bicgstab",

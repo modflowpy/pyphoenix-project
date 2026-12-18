@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -53,25 +55,6 @@
   },
   "simulation/GWF_1/MAW-NT_Well": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[2] e129f27c5103bc5c",
-        "mawsetting": [
-          {
-            "__type__": "Rate",
-            "rate": "0.0"
-          },
-          {
-            "__type__": "FlowingWell",
-            "fwcond": "7500.0",
-            "fwelev": "0.0",
-            "fwrlen": "0.5"
-          }
-        ],
-        "n": 2
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -121,6 +104,25 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[2] e129f27c5103bc5c",
+        "mawsetting": [
+          {
+            "__type__": "Rate",
+            "rate": "0.0"
+          },
+          {
+            "__type__": "FlowingWell",
+            "fwcond": "7500.0",
+            "fwelev": "0.0",
+            "fwrlen": "0.5"
+          }
+        ],
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/MAW-NT_Well/obs": {
@@ -340,7 +342,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "FW_Transient.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 2,
+      "nodes": 20402,
+      "nrow": 101
+    },
+    "filename": "FW_Transient.oc",
+    "head_file": "FW_Transient.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -372,19 +386,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "FW_Transient.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 2,
-      "nodes": 20402,
-      "nrow": 101
-    },
-    "filename": "FW_Transient.oc",
-    "head_file": "FW_Transient.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -415,6 +417,7 @@
     "backtracking_tolerance": "2.0",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",

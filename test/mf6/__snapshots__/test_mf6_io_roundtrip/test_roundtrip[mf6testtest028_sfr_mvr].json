@@ -128,7 +128,7 @@
     "BEGIN GRIDDATA",
     " STRT",
     " INTERNAL IPRN 0",
-    "<1050 chars 601f62055f197489>",
+    "<15 data lines a04483f479c255c2>",
     "END GRIDDATA"
   ],
   "test1tr.mvr": [
@@ -175,7 +175,7 @@
     "",
     " K",
     " INTERNAL IPRN 0",
-    "<892 chars 389153b9186cdc3a>",
+    "<15 data lines a51c6350b2d905a5>",
     " K33",
     " CONSTANT 1.0",
     "",
@@ -253,7 +253,7 @@
     "",
     " SY",
     " INTERNAL IPRN 0",
-    "<601 chars f8ae88ec3fa557a9>",
+    "<15 data lines c2424a98445b1db8>",
     "END GRIDDATA"
   ],
   "test1tr.wel": [

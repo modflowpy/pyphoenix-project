@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -51,16 +53,6 @@
   },
   "simulation/GWF_1/CHD_LEFT": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[40, 0] da39a3ee5e6b4b0d",
-        "boundname": "480 chars 09c21ce678c9edd6",
-        "cellid": "int64[40, 3] f0a363c352cc617a",
-        "head": "float64[40] c0fe3ca5720faaaf",
-        "n": 40
-      }
-    },
     "boundnames": true,
     "dims": {
       "ncelldim": 3,
@@ -76,6 +68,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[40, 0] da39a3ee5e6b4b0d",
+        "boundname": "480 chars 09c21ce678c9edd6",
+        "cellid": "int64[40, 3] f0a363c352cc617a",
+        "head": "float64[40] c0fe3ca5720faaaf",
+        "n": 40
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/CHD_LEFT/obs": {
@@ -129,16 +131,6 @@
   },
   "simulation/GWF_1/CHD_RIGHT": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[40, 0] da39a3ee5e6b4b0d",
-        "boundname": "240 chars 65361fa17dffc6e6",
-        "cellid": "int64[40, 3] e91c6b3d1e011af8",
-        "head": "float64[40] e00eb753f6d80fd3",
-        "n": 40
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -153,6 +145,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[40, 0] da39a3ee5e6b4b0d",
+        "boundname": "240 chars 65361fa17dffc6e6",
+        "cellid": "int64[40, 3] e91c6b3d1e011af8",
+        "head": "float64[40] e00eb753f6d80fd3",
+        "n": 40
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -216,7 +218,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "model.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 20,
+      "ncpl": 800,
+      "nlay": 1,
+      "nodes": 800,
+      "nrow": 40
+    },
+    "filename": "model.oc",
+    "head_file": "model.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -239,19 +253,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "model.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 20,
-      "ncpl": 800,
-      "nlay": 1,
-      "nodes": 800,
-      "nrow": 40
-    },
-    "filename": "model.oc",
-    "head_file": "model.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -280,7 +282,23 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "boundnames": true,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 20,
+      "ncpl": 800,
+      "nlay": 1,
+      "nodes": 800,
+      "nrow": 40
+    },
+    "filename": "model.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[1, 0] da39a3ee5e6b4b0d",
@@ -512,22 +530,6 @@
         ]
       }
     },
-    "boundnames": true,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 20,
-      "ncpl": 800,
-      "nlay": 1,
-      "nodes": 800,
-      "nrow": 40
-    },
-    "filename": "model.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>",
       "<Ts ts-2>",
@@ -685,6 +687,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

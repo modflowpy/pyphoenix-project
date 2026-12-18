@@ -8,7 +8,9 @@
     "models": [
       "<Gwf m1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "mf6-gwt.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 100,
     "linear_acceleration": "cg",
@@ -84,16 +87,6 @@
   },
   "simulation/m1/CHD-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[322, 0] da39a3ee5e6b4b0d",
-        "boundname": "1932 chars 97abcc9eec8dbd60",
-        "cellid": "int64[322, 3] d27c3a72f0d729e6",
-        "head": "float64[322] 678801502ff1a3a1",
-        "n": 322
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -108,54 +101,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[322, 0] da39a3ee5e6b4b0d",
+        "boundname": "1932 chars 97abcc9eec8dbd60",
+        "cellid": "int64[322, 3] d27c3a72f0d729e6",
+        "head": "float64[322] 678801502ff1a3a1",
+        "n": 322
+      }
+    },
     "ts": []
   },
   "simulation/m1/LAK-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Rainfall",
-          "lakeno": 0,
-          "rainfall": "0.0"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "0.0",
-          "lakeno": 0
-        },
-        {
-          "__type__": "Runoff",
-          "lakeno": 0,
-          "runoff": "0.0"
-        },
-        {
-          "__type__": "Withdrawal",
-          "lakeno": 0,
-          "withdrawal": "0.0"
-        },
-        {
-          "__type__": "Rainfall",
-          "lakeno": 1,
-          "rainfall": "0.0"
-        },
-        {
-          "__type__": "Evaporation",
-          "evaporation": "0.0",
-          "lakeno": 1
-        },
-        {
-          "__type__": "Runoff",
-          "lakeno": 1,
-          "runoff": "0.0"
-        },
-        {
-          "__type__": "Withdrawal",
-          "lakeno": 1,
-          "withdrawal": "0.0"
-        }
-      ]
-    },
     "boundnames": false,
     "budget_file": "mf6-gwt.lak.cbc",
     "connectiondata": {
@@ -218,33 +177,55 @@
     "print_stage": true,
     "save_flows": true,
     "stage_file": "mf6-gwt.lak.stage.bin",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Rainfall",
+          "lakeno": 0,
+          "rainfall": "0.0"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "0.0",
+          "lakeno": 0
+        },
+        {
+          "__type__": "Runoff",
+          "lakeno": 0,
+          "runoff": "0.0"
+        },
+        {
+          "__type__": "Withdrawal",
+          "lakeno": 0,
+          "withdrawal": "0.0"
+        },
+        {
+          "__type__": "Rainfall",
+          "lakeno": 1,
+          "rainfall": "0.0"
+        },
+        {
+          "__type__": "Evaporation",
+          "evaporation": "0.0",
+          "lakeno": 1
+        },
+        {
+          "__type__": "Runoff",
+          "lakeno": 1,
+          "runoff": "0.0"
+        },
+        {
+          "__type__": "Withdrawal",
+          "lakeno": 1,
+          "withdrawal": "0.0"
+        }
+      ]
+    },
     "time_conversion": "86400.0",
     "ts": []
   },
   "simulation/m1/SFR-1": {
     "__type__": "Sfr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "n": 1,
-        "sfrsetting": {
-          "__table__": "Inflow",
-          "inflow": "float64[1] 68b7b36b61ed9b78",
-          "n": 1
-        }
-      },
-      "1": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "n": 1,
-        "sfrsetting": {
-          "__table__": "Inflow",
-          "inflow": "float64[1] dc43d172eb6aa44f",
-          "n": 1
-        }
-      }
-    },
     "boundnames": false,
     "budget_file": "mf6-gwt.sfr.cbc",
     "connectiondata": {
@@ -290,6 +271,28 @@
     "save_flows": true,
     "stage_file": "mf6-gwt.sfr.stage.bin",
     "storage": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "n": 1,
+        "sfrsetting": {
+          "__table__": "Inflow",
+          "inflow": "float64[1] 68b7b36b61ed9b78",
+          "n": 1
+        }
+      },
+      "1": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "n": 1,
+        "sfrsetting": {
+          "__table__": "Inflow",
+          "inflow": "float64[1] dc43d172eb6aa44f",
+          "n": 1
+        }
+      }
+    },
     "time_conversion": "86400.0",
     "ts": []
   },
@@ -329,35 +332,6 @@
   },
   "simulation/m1/mvr": {
     "__type__": "Mvr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "id1": "int64[2] 4b9722225a75f1ba",
-        "id2": "int64[2] 2c41883f58ce1c76",
-        "mname1": [
-          null,
-          null
-        ],
-        "mname2": [
-          null,
-          null
-        ],
-        "mvrtype": [
-          "FACTOR",
-          "FACTOR"
-        ],
-        "n": 2,
-        "pname1": [
-          "SFR-1",
-          "LAK-1"
-        ],
-        "pname2": [
-          "LAK-1",
-          "SFR-1"
-        ],
-        "value": "float64[2] cd01b3e39400da33"
-      }
-    },
     "budget_file": "mvr.cbc",
     "dims": {
       "ncelldim": 3,
@@ -385,7 +359,36 @@
       ]
     },
     "print_flows": true,
-    "print_input": true
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "id1": "int64[2] 4b9722225a75f1ba",
+        "id2": "int64[2] 2c41883f58ce1c76",
+        "mname1": [
+          null,
+          null
+        ],
+        "mname2": [
+          null,
+          null
+        ],
+        "mvrtype": [
+          "FACTOR",
+          "FACTOR"
+        ],
+        "n": 2,
+        "pname1": [
+          "SFR-1",
+          "LAK-1"
+        ],
+        "pname2": [
+          "LAK-1",
+          "SFR-1"
+        ],
+        "value": "float64[2] cd01b3e39400da33"
+      }
+    }
   },
   "simulation/m1/npf": {
     "__type__": "Npf",
@@ -420,25 +423,6 @@
   },
   "simulation/m1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "budget_file": "mf6-gwt.cbc",
     "dims": {
       "ncelldim": 3,
@@ -460,7 +444,26 @@
         "width": 11
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/m1/rch-1": {
     "__type__": "Rcha",

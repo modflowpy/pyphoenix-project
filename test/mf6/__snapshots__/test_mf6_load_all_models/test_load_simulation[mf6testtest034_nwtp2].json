@@ -8,7 +8,9 @@
     "models": [
       "<Gwf test034_nwtp2>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -25,6 +27,7 @@
     "backtracking_tolerance": "1.5",
     "dims": {},
     "filename": "test034_nwtp2.ims",
+    "group": 1,
     "inner_dvclose": "1e-10",
     "inner_maximum": 50,
     "linear_acceleration": "bicgstab",
@@ -109,16 +112,6 @@
   },
   "simulation/test034_nwtp2/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[395, 0] da39a3ee5e6b4b0d",
-        "boundname": "2370 chars c26df7f4ccda15e9",
-        "cellid": "int64[395, 3] dc8e77b765408033",
-        "head": "float64[395] ff456457ec97664b",
-        "n": 395
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -133,6 +126,16 @@
     "print_flows": true,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[395, 0] da39a3ee5e6b4b0d",
+        "boundname": "2370 chars c26df7f4ccda15e9",
+        "cellid": "int64[395, 3] dc8e77b765408033",
+        "head": "float64[395] ff456457ec97664b",
+        "n": 395
+      }
+    },
     "ts": []
   },
   "simulation/test034_nwtp2/dis": {
@@ -243,7 +246,28 @@
   },
   "simulation/test034_nwtp2/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 40,
+      "ncpl": 1600,
+      "nlay": 14,
+      "nodes": 22400,
+      "nrow": 40
+    },
+    "filename": "test034_nwtp2.oc",
+    "head_file": "test034_nwtp2.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -301,28 +325,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 40,
-      "ncpl": 1600,
-      "nlay": 14,
-      "nodes": 22400,
-      "nrow": 40
-    },
-    "filename": "test034_nwtp2.oc",
-    "head_file": "test034_nwtp2.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/test034_nwtp2/rch-1": {
     "__type__": "Rcha",

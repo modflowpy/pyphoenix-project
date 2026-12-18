@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -53,20 +55,6 @@
   },
   "simulation/GWF_1/MAW-NT_Well": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Status",
-          "n": 1,
-          "status": [
-            "constant"
-          ]
-        },
-        "n": 1
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -122,6 +110,20 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Status",
+          "n": 1,
+          "status": [
+            "constant"
+          ]
+        },
+        "n": 1
+      }
+    },
     "ts": [
       "<Ts ts-1>"
     ]
@@ -359,7 +361,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 2,
+      "nodes": 20402,
+      "nrow": 101
+    },
+    "filename": "NT_Transient.oc",
+    "head_file": "NT_Transient.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -378,18 +391,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 2,
-      "nodes": 20402,
-      "nrow": 101
-    },
-    "filename": "NT_Transient.oc",
-    "head_file": "NT_Transient.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -420,6 +422,7 @@
     "backtracking_tolerance": "2.0",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",

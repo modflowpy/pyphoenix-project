@@ -8,7 +8,9 @@
     "models": [
       "<Gwf secp_mf6>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "secp_mf6.ims",
+    "group": 1,
     "inner_dvclose": "1e-07",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",
@@ -83,16 +86,6 @@
   },
   "simulation/secp_mf6/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[18647, 0] da39a3ee5e6b4b0d",
-        "boundname": "111882 chars eb80721c5bf275a2",
-        "cellid": "int64[18647, 3] 9507b757e241646e",
-        "head": "263657 chars 8e5f881657550bdc",
-        "n": 18647
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -107,6 +100,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[18647, 0] da39a3ee5e6b4b0d",
+        "boundname": "111882 chars eb80721c5bf275a2",
+        "cellid": "int64[18647, 3] 9507b757e241646e",
+        "head": "263657 chars 8e5f881657550bdc",
+        "n": 18647
+      }
+    },
     "ts": [
       "<Ts ts-1>"
     ]
@@ -206,7 +209,19 @@
   },
   "simulation/secp_mf6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "secp_mf6_secp.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 275,
+      "ncpl": 35750,
+      "nlay": 16,
+      "nodes": 572000,
+      "nrow": 130
+    },
+    "filename": "secp_mf6.oc",
+    "head_file": "secp_mf6_secp.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -224,19 +239,7 @@
           "rtype": "budget"
         }
       ]
-    },
-    "budget_file": "secp_mf6_secp.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 275,
-      "ncpl": 35750,
-      "nlay": 16,
-      "nodes": 572000,
-      "nrow": 130
-    },
-    "filename": "secp_mf6.oc",
-    "head_file": "secp_mf6_secp.hds",
-    "name": "oc"
+    }
   },
   "simulation/secp_mf6/rch-1": {
     "__type__": "Rcha",
@@ -261,18 +264,6 @@
   },
   "simulation/secp_mf6/riv-1": {
     "__type__": "Riv",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1247, 3] b574388ed4a04355",
-        "boundname": "7482 chars 490091b04528c227",
-        "cellid": "int64[1247, 3] 9f28e95480964d0f",
-        "cond": "float64[1247] 4bd8101bea67df15",
-        "n": 1247,
-        "rbot": "float64[1247] 09c62cc9efb307b7",
-        "stage": "float64[1247] 07aa936ebb6b65fb"
-      }
-    },
     "auxiliary": [
       "iface",
       "condfact",
@@ -293,6 +284,18 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1247, 3] b574388ed4a04355",
+        "boundname": "7482 chars 490091b04528c227",
+        "cellid": "int64[1247, 3] 9f28e95480964d0f",
+        "cond": "float64[1247] 4bd8101bea67df15",
+        "n": 1247,
+        "rbot": "float64[1247] 09c62cc9efb307b7",
+        "stage": "float64[1247] 07aa936ebb6b65fb"
+      }
+    },
     "ts": []
   },
   "simulation/secp_mf6/sto": {
@@ -322,7 +325,26 @@
   },
   "simulation/secp_mf6/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "auxiliary": [
+      "iface"
+    ],
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 275,
+      "ncpl": 35750,
+      "nlay": 16,
+      "nodes": 572000,
+      "nrow": 130
+    },
+    "filename": "secp_mf6.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[3971, 1] adff3e571cba8978",
@@ -372,25 +394,6 @@
         "q": "float64[3971] c2801832eb2302cb"
       }
     },
-    "auxiliary": [
-      "iface"
-    ],
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 275,
-      "ncpl": 35750,
-      "nlay": 16,
-      "nodes": 572000,
-      "nrow": 130
-    },
-    "filename": "secp_mf6.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/tdis": {

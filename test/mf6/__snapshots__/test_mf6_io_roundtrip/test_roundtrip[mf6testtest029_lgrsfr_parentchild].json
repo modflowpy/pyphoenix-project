@@ -59,7 +59,7 @@
     "",
     " K",
     " INTERNAL IPRN 12",
-    "<139969 chars 331004ff66b40fae>",
+    "<108 data lines 78201b874e19b66b>",
     " K33",
     " CONSTANT 1.0",
     "",
@@ -163,7 +163,7 @@
     "BEGIN GRIDDATA",
     " STRT",
     " INTERNAL IPRN 9",
-    "<21651 chars 61b0c26dbbccdc0f>",
+    "<50 data lines 1155cb7d97ccc6fb>",
     "END GRIDDATA"
   ],
   "PARENT.nam": [
@@ -194,7 +194,7 @@
     "",
     " K",
     " INTERNAL IPRN 12",
-    "<46891 chars 82cfd1c5fc4f892d>",
+    "<50 data lines 6db3af6c3f1310b6>",
     " K33",
     " CONSTANT 1.0",
     "",
@@ -241,7 +241,11 @@
   "PARENT.wel": [
     "BEGIN OPTIONS",
     " PRINT_INPUT",
-    "END OPTIONS"
+    "END OPTIONS",
+    "",
+    "BEGIN DIMENSIONS",
+    " MAXBOUND 1",
+    "END DIMENSIONS"
   ],
   "PARENT_CHILD.exg": [
     "BEGIN OPTIONS",

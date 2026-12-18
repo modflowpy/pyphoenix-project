@@ -425,6 +425,14 @@ def test_field_type_rejects_dataset():
         field_type(xr.Dataset({"q": ("nodes", np.zeros(3))}))
 
 
+def test_dumps_numpy_scalars():
+    """Numpy integers and booleans write as Python's do."""
+    dims = dict(nlay=2, nrow=3, ncol=4)
+    expected = dumps(COMPONENT_CONVERTER.unstructure(Dis(**dims, nogrb=True)))
+    dis = Dis(**{k: np.int64(v) for k, v in dims.items()}, nogrb=np.bool_(True))
+    assert dumps(COMPONENT_CONVERTER.unstructure(dis)) == expected
+
+
 def test_dumps_oc():
     from flopy4.mf6.gwf import Oc
 
@@ -1414,7 +1422,8 @@ END SOLUTIONGROUP
     assert sim.continue_ and sim.nocheck and sim.print_input
     assert sim.memory_print_option == "summary"
     assert sim.maxerrors == 5
-    assert sim.mxiter == 3
+    # a value per solution group; the file's is the first group's
+    assert sim.mxiter == {1: 3}
 
     out = dumps(unstructure_component(sim))
     for line in ("CONTINUE", "NOCHECK", "MEMORY_PRINT_OPTION summary", "MAXERRORS 5", "MXITER 3"):

@@ -5,6 +5,9 @@
   "idomain_layer_1.ref": [
     "<40 data lines bd7f6ff1f307be9e>"
   ],
+  "k_clay.txt": [
+    "<40 data lines e7e6eb56daa1c5b7>"
+  ],
   "mfsim.nam": [
     "BEGIN OPTIONS",
     "END OPTIONS",
@@ -67,9 +70,13 @@
   ],
   "mv.ic": [
     "BEGIN GRIDDATA",
-    " STRT",
-    " CONSTANT 11.0",
+    " STRT LAYERED",
     "",
+    " CONSTANT 11.0",
+    " CONSTANT 11.0",
+    " CONSTANT 11.0",
+    " CONSTANT 11.0",
+    " CONSTANT 11.0",
     "END GRIDDATA"
   ],
   "mv.ims": [
@@ -140,15 +147,35 @@
     "END OPTIONS",
     "",
     "BEGIN GRIDDATA",
-    " ICELLTYPE",
+    " ICELLTYPE LAYERED",
+    "",
+    " CONSTANT 1",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " CONSTANT 0",
+    " K LAYERED",
+    "",
     " INTERNAL",
-    "<10001 chars 9c7bf284e939b16a>",
-    " K",
+    "<40 data lines 01730708e49484cb>",
     " INTERNAL",
-    "<30001 chars 3696e2e202cabb82>",
-    " K33",
+    "<40 data lines 01730708e49484cb>",
+    " OPEN/CLOSE k_clay.txt IPRN 5",
     " INTERNAL",
-    "<28545 chars ce05b9f0d2e3f1ad>",
+    "<40 data lines 01730708e49484cb>",
+    " INTERNAL",
+    "<40 data lines 01730708e49484cb>",
+    " K33 LAYERED",
+    "",
+    " INTERNAL",
+    "<40 data lines 077731b1de28490d>",
+    " INTERNAL",
+    "<40 data lines 077731b1de28490d>",
+    " OPEN/CLOSE k_clay.txt IPRN 5",
+    " INTERNAL",
+    "<40 data lines 077731b1de28490d>",
+    " INTERNAL",
+    "<40 data lines 077731b1de28490d>",
     "END GRIDDATA"
   ],
   "mv.oc": [

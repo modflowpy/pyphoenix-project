@@ -66,7 +66,7 @@ def open_cbc(
     time_unit: str | None = "d",
 ) -> xr.Dataset | xu.UgridDataset:
     """
-    Open modflow6 cell-by-cell (.cbc) file.
+    Open a model's cell-by-cell (.cbc) budget file.
 
     The data is lazily read per timestep and automatically converted into
     (dense) xr.DataArrays or xu.UgridDataArrays, for DIS and DISV respectively.
@@ -122,6 +122,11 @@ def open_cbc(
         with dimensions ("time", "layer", "row", "col") for DIS
         or ("time", "layer", "cell") for DISV.
 
+    Raises
+    ------
+    ValueError
+        If the file is an advanced package's or a mover's budget.
+
     Examples
     --------
 
@@ -173,22 +178,7 @@ def _open_cbc_dis(
     time_unit: str | None = "d",
 ) -> dict[str, xr.DataArray]:
     headers = read_cbc_headers(cbc_path)
-    indices = None
-    header_advanced_package = get_first_header_advanced_package(headers)
-    if header_advanced_package is not None:
-        # For advanced packages the id2 column of variable gwf contains the MF6
-        # ids. Get id's eager from first stress period.
-        dtype = np.dtype(
-            [("id1", np.int32), ("id2", np.int32), ("budget", np.float64)]
-            + [(name, np.float64) for name in header_advanced_package.auxtxt]
-        )
-        table = read_imeth6_budgets(
-            cbc_path,
-            header_advanced_package.nlist,
-            dtype,
-            header_advanced_package.pos,
-        )
-        indices = table["id2"] - 1  # Convert to 0 based index
+    check_model_budget(cbc_path, headers)
     cbc_content = {}
     for key, header_list in headers.items():
         # TODO: validate homogeneity of header_list, ndat consistent,
@@ -232,14 +222,12 @@ def _open_cbc_dis(
                             grid,
                             cast(list[Imeth6Header], header_list),
                             return_variable,
-                            indices=indices,
                         )
                 else:
                     cbc_content[key] = open_imeth6_budgets(
                         cbc_path,
                         grid,
                         cast(list[Imeth6Header], header_list),
-                        indices=indices,
                     )
     if simulation_start_time is not None:
         for cbc_name, cbc_array in cbc_content.items():
@@ -258,21 +246,7 @@ def _open_cbc_disv(
     time_unit: str | None = "d",
 ) -> dict[str, xu.UgridDataArray | xr.DataArray]:
     headers = read_cbc_headers(cbc_path)
-    indices = None
-    header_advanced_package = get_first_header_advanced_package(headers)
-    if header_advanced_package is not None:
-        dtype = np.dtype(
-            [("id1", np.int32), ("id2", np.int32), ("budget", np.float64)]
-            + [(name, np.float64) for name in header_advanced_package.auxtxt]
-        )
-        table = read_imeth6_budgets(
-            cbc_path,
-            header_advanced_package.nlist,
-            dtype,
-            header_advanced_package.pos,
-        )
-        indices = table["id2"] - 1
-
+    check_model_budget(cbc_path, headers)
     cbc_content: dict[str, xu.UgridDataArray | xr.DataArray] = {}
     for key, header_list in headers.items():
         if key == "flow-ja-face" and isinstance(header_list[0], Imeth1Header):
@@ -311,14 +285,12 @@ def _open_cbc_disv(
                         grb_info,
                         cast(list[Imeth6Header], header_list),
                         return_variable,
-                        indices=indices,
                     )
             else:
                 cbc_content[key] = disv_open_imeth6_budgets(
                     cbc_path,
                     grb_info,
                     cast(list[Imeth6Header], header_list),
-                    indices=indices,
                 )
 
     if simulation_start_time is not None:
@@ -333,14 +305,18 @@ def _open_cbc_disv(
 # grid-independent functions
 
 
-def get_first_header_advanced_package(
-    headers: dict[str, list[Any]],
-) -> Any:
-    for key, header_list in headers.items():
-        # multimodels have a gwf-gwf budget for flow-ja-face between domains
-        if "flow-ja-face" not in key and "gwf_" in key:
-            return header_list[0]
-    return None
+def check_model_budget(
+    cbc_path: Path, headers: dict[str, list[Imeth1Header | Imeth6Header]]
+) -> None:
+    """Raise if the file is a package's budget, whose flows aren't by cell."""
+    # only an advanced package's budget has a `gwf` term, its exchange with the aquifer
+    kinds = {"gwf": "an advanced package's", "mover-flow": "a mover's"}
+    for header_list in headers.values():
+        if (kind := kinds.get(header_list[0].text)) is not None:
+            raise ValueError(
+                f"{cbc_path} is {kind} budget, not a model's. "
+                "Open it with flopy.utils.CellBudgetFile."
+            )
 
 
 def read_cbc_headers(
@@ -466,7 +442,6 @@ def read_imeth6_budgets_dense(
     size: int,
     shape: tuple,
     return_variable: str,
-    indices: np.ndarray | None,
 ) -> np.ndarray:
     """
     Read the data for an imeth==6 budget section.
@@ -476,8 +451,7 @@ def read_imeth6_budgets_dense(
     """
     out = np.full(size, np.nan, dtype=np.float64)
     table = read_imeth6_budgets(cbc_path, count, dtype, pos)
-    if indices is None:
-        indices = table["id1"] - 1  # Convert to 0 based index
+    indices = table["id1"] - 1  # Convert to 0 based index
     out[indices] = 0
     np.add.at(out, indices, table[return_variable])
     return out.reshape(shape)
@@ -530,7 +504,6 @@ def open_imeth6_budgets(
     grid: StructuredGrid,
     header_list: list[Imeth6Header],
     return_variable: str = "budget",
-    indices: np.ndarray | None = None,
 ) -> xr.DataArray:
     """
     Open the data for an imeth==6 budget section (DIS).
@@ -557,7 +530,6 @@ def open_imeth6_budgets(
             size,
             shape,
             return_variable,
-            indices,
         )
         x = dask.array.from_delayed(a, shape=shape, dtype=np.float64)
         dask_list.append(x)
@@ -764,7 +736,6 @@ def disv_open_imeth6_budgets(
     grb_info: dict[str, Any],
     header_list: list[Imeth6Header],
     return_variable: str = "budget",
-    indices: np.ndarray | None = None,
 ) -> xu.UgridDataArray:
     """
     Open the data for an imeth==6 budget section (DISV).
@@ -791,7 +762,6 @@ def disv_open_imeth6_budgets(
             size,
             shape,
             return_variable,
-            indices,
         )
         x = dask.array.from_delayed(a, shape=shape, dtype=np.float64)
         dask_list.append(x)
@@ -844,7 +814,7 @@ def mf6_csr_to_coo(ia: np.ndarray, ja: np.ndarray) -> tuple[np.ndarray, np.ndarr
 def alt_cumsum(a):
     """Alternative cumsum, start 0 and omit the last value."""
     out = np.empty(a.size, a.dtype)
-    out[0] = 0
+    out[:1] = 0
     np.cumsum(a[:-1], out=out[1:])
     return out
 

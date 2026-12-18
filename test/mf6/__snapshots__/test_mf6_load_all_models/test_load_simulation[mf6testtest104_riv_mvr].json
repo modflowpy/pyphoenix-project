@@ -8,7 +8,9 @@
     "models": [
       "<Gwf rivmvr>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "rivmvr.ims",
+    "group": 1,
     "inner_dvclose": "1e-09",
     "inner_maximum": 100,
     "linear_acceleration": "cg",
@@ -81,18 +84,6 @@
   },
   "simulation/rivmvr/CHD-FROM-IBOUND": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null
-        ],
-        "cellid": "int64[1, 3] d3399b7262fb56cb",
-        "head": "float64[1] 05fe405753166f12",
-        "n": 1
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -107,6 +98,18 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null
+        ],
+        "cellid": "int64[1, 3] d3399b7262fb56cb",
+        "head": "float64[1] 05fe405753166f12",
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/rivmvr/dis": {
@@ -144,9 +147,6 @@
   },
   "simulation/rivmvr/maw-1": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": []
-    },
     "boundnames": false,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -201,34 +201,13 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": []
+    },
     "ts": []
   },
   "simulation/rivmvr/mvr": {
     "__type__": "Mvr",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "id1": "int64[1] b0aa4b549f325cca",
-        "id2": "int64[1] ef4862c8fb031cd5",
-        "mname1": [
-          null
-        ],
-        "mname2": [
-          null
-        ],
-        "mvrtype": [
-          "UPTO"
-        ],
-        "n": 1,
-        "pname1": [
-          "RIV-1"
-        ],
-        "pname2": [
-          "MAW-1"
-        ],
-        "value": "float64[1] 8f75df4f295f105f"
-      }
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 20,
@@ -255,7 +234,31 @@
       ]
     },
     "print_flows": true,
-    "print_input": true
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "id1": "int64[1] b0aa4b549f325cca",
+        "id2": "int64[1] ef4862c8fb031cd5",
+        "mname1": [
+          null
+        ],
+        "mname2": [
+          null
+        ],
+        "mvrtype": [
+          "UPTO"
+        ],
+        "n": 1,
+        "pname1": [
+          "RIV-1"
+        ],
+        "pname2": [
+          "MAW-1"
+        ],
+        "value": "float64[1] 8f75df4f295f105f"
+      }
+    }
   },
   "simulation/rivmvr/npf": {
     "__type__": "Npf",
@@ -290,25 +293,6 @@
   },
   "simulation/rivmvr/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 20,
@@ -329,27 +313,29 @@
         "width": 5
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/rivmvr/riv-1": {
     "__type__": "Riv",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[4, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          "riv2",
-          "riv2",
-          "riv1",
-          "riv1"
-        ],
-        "cellid": "int64[4, 3] 7e7f4126913f82e5",
-        "cond": "float64[4] 41f3e3a8c76ca32c",
-        "n": 4,
-        "rbot": "float64[4] 6401dfde2ace8f69",
-        "stage": "float64[4] 12d6ceb9b133be62"
-      }
-    },
     "boundnames": true,
     "dims": {
       "ncelldim": 3,
@@ -366,6 +352,23 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[4, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          "riv2",
+          "riv2",
+          "riv1",
+          "riv1"
+        ],
+        "cellid": "int64[4, 3] 7e7f4126913f82e5",
+        "cond": "float64[4] 41f3e3a8c76ca32c",
+        "n": 4,
+        "rbot": "float64[4] 6401dfde2ace8f69",
+        "stage": "float64[4] 12d6ceb9b133be62"
+      }
+    },
     "ts": []
   },
   "simulation/rivmvr/riv-1/obs": {

@@ -8,7 +8,9 @@
     "models": [
       "<Gwf mf6>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "mf6.ims6",
+    "group": 1,
     "inner_dvclose": "1e-07",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",
@@ -83,18 +86,6 @@
   },
   "simulation/mf6/MAW_1": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Rate",
-          "n": 1,
-          "rate": "float64[1] ef6828b5087102f9"
-        },
-        "n": 1
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -143,6 +134,18 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Rate",
+          "n": 1,
+          "rate": "float64[1] ef6828b5087102f9"
+        },
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/mf6/dis": {
@@ -209,25 +212,6 @@
   },
   "simulation/mf6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "budget_file": "mf6.cbc",
     "dims": {
       "ncelldim": 3,
@@ -249,7 +233,26 @@
         "width": 11
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/mf6/sto": {
     "__type__": "Sto",

@@ -87,7 +87,7 @@
     "BEGIN GRIDDATA",
     " STRT",
     " INTERNAL IPRN 0",
-    "<1049 chars c6083a583a7fa6a4>",
+    "<15 data lines 107fa90e7708d4eb>",
     "END GRIDDATA"
   ],
   "test1ss_ic.ims": [
@@ -144,10 +144,10 @@
     "",
     " K",
     " INTERNAL IPRN 12",
-    "<892 chars 389153b9186cdc3a>",
+    "<15 data lines a51c6350b2d905a5>",
     " K33",
     " INTERNAL IPRN 12",
-    "<892 chars 389153b9186cdc3a>",
+    "<15 data lines a51c6350b2d905a5>",
     "END GRIDDATA"
   ],
   "test1ss_ic.oc": [

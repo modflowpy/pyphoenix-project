@@ -53,7 +53,21 @@
   },
   "simulation/holly/chd": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 1,
+      "ncpl": 1,
+      "nlay": 14,
+      "nodes": 14,
+      "nrow": 1
+    },
+    "filename": "holly.chd",
+    "name": "chd",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[4, 0] da39a3ee5e6b4b0d",
@@ -77,20 +91,6 @@
         "n": 4
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 1,
-      "ncpl": 1,
-      "nlay": 14,
-      "nodes": 14,
-      "nrow": 1
-    },
-    "filename": "holly.chd",
-    "name": "chd",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": true,
     "ts": [
       "<Ts ts-1>"
     ]
@@ -440,7 +440,19 @@
   },
   "simulation/holly/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "holly.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 1,
+      "ncpl": 1,
+      "nlay": 14,
+      "nodes": 14,
+      "nrow": 1
+    },
+    "filename": "holly.oc",
+    "head_file": "holly.hds",
+    "name": "oc",
+    "stress_period_data": {
       "352": {
         "__table__": "Save",
         "n": 2,
@@ -453,19 +465,7 @@
           "budget"
         ]
       }
-    },
-    "budget_file": "holly.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 1,
-      "ncpl": 1,
-      "nlay": 14,
-      "nodes": 14,
-      "nrow": 1
-    },
-    "filename": "holly.oc",
-    "head_file": "holly.hds",
-    "name": "oc"
+    }
   },
   "simulation/holly/sto": {
     "__type__": "Sto",
@@ -496,6 +496,7 @@
     "complexity": "complex",
     "dims": {},
     "filename": "holly.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "name": "ims-1",

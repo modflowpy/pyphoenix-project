@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -50,16 +52,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1550, 0] da39a3ee5e6b4b0d",
-        "boundname": "9300 chars 55ff68349e9df81e",
-        "cellid": "int64[1550, 3] 7bbd09270a3b4c9f",
-        "head": "float64[1550] 4b091351a1b274ff",
-        "n": 1550
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -74,6 +66,16 @@
     "print_flows": true,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1550, 0] da39a3ee5e6b4b0d",
+        "boundname": "9300 chars 55ff68349e9df81e",
+        "cellid": "int64[1550, 3] 7bbd09270a3b4c9f",
+        "head": "float64[1550] 4b091351a1b274ff",
+        "n": 1550
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -137,7 +139,18 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 751,
+      "ncpl": 582025,
+      "nlay": 1,
+      "nodes": 582025,
+      "nrow": 775
+    },
+    "filename": "mfusg_C.oc",
+    "head_file": "mfusg_C.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -150,18 +163,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 751,
-      "ncpl": 582025,
-      "nlay": 1,
-      "nodes": 582025,
-      "nrow": 775
-    },
-    "filename": "mfusg_C.oc",
-    "head_file": "mfusg_C.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/sto": {
     "__type__": "Sto",
@@ -191,18 +193,6 @@
   },
   "simulation/GWF_1/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
-      "1": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null
-        ],
-        "cellid": "int64[1, 3] f2f28b9531e25753",
-        "n": 1,
-        "q": "float64[1] 6b6821364cdcaac9"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -219,12 +209,25 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": false,
+    "stress_period_data": {
+      "1": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[1, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null
+        ],
+        "cellid": "int64[1, 3] f2f28b9531e25753",
+        "n": 1,
+        "q": "float64[1] 6b6821364cdcaac9"
+      }
+    },
     "ts": []
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "mfusg_C.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 50,
     "linear_acceleration": "cg",

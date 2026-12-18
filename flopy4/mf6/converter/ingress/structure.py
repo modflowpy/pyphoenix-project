@@ -79,6 +79,9 @@ def _tagged_value(f: Any, row: list) -> Any:
     if (inner_cls := _inner_class_type(f.type)) is not None:
         return inner_cls.from_tokens(row)
     t = unwrap_optional(f.type)
+    if get_origin(t) is dict:
+        # a value per header (the simulation's MXITER): this occurrence's
+        t = get_args(t)[-1]
     if t is bool:
         return True
     if get_origin(t) in (list, np.ndarray, npt.NDArray):
@@ -237,11 +240,6 @@ def _list_io(
         format="binary" if binary else "open/close",
         hash=list_hash(list_tokens(row_list, ncelldim)),
     )
-
-
-def _list_key(f: attrs.Attribute) -> str:
-    """A list field's name in a `ListKey`, as the writer names it."""
-    return f.alias if (f.alias and f.name.startswith("_")) else f.name
 
 
 _CONTROL_KINDS = frozenset({"CONSTANT", "INTERNAL", "OPEN/CLOSE"})
@@ -621,11 +619,12 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
     read as its field's ``row`` says (see `converter.binding`). Its
     references (an exchange's models) resolve among the models loaded so
     far, from the models block, which comes first (field order), and go
-    in the child's context as well."""
+    in the child's context as well. Rows come with their block's header,
+    which is a solution's group."""
     kwargs: dict[str, Any] = {}
     for block_name, field_specs in binding_fields(cls).items():
         targets = []
-        for row in rows_by_block.get(block_name) or []:
+        for header, row in rows_by_block.get(block_name) or []:
             if not row:
                 continue
             if (target := _binding_target(row, field_specs, context)) is None:
@@ -637,11 +636,11 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
                     stacklevel=2,
                 )
                 continue
-            targets.append((row, *target))
-        targets.sort(key=lambda t: not issubclass(t[3], DimensionProvider))
+            targets.append((header, row, *target))
+        targets.sort(key=lambda t: not issubclass(t[4], DimensionProvider))
 
         child_context = attrs.evolve(context, dims={}, parent=None)
-        for row, f, kind, target_cls in targets:
+        for header, row, f, kind, target_cls in targets:
             values = read_row(row, f.metadata["row"], target_cls, kwargs.get("models", []))
             fname = str(values.pop("filename"))
             name = values.pop("name", None)
@@ -653,6 +652,8 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
             child.filename = Path(fname)
             for attr, value in values.items():
                 setattr(child, attr, value)
+            if header is not None and hasattr(child, "group"):
+                child.group = header
             if isinstance(child, DimensionProvider):
                 dims = {**child_context.dims, **child.get_dims()}
                 child_context = attrs.evolve(child_context, dims=dims)
@@ -712,9 +713,8 @@ def _load_file_child(field: Any, path: Path, context: LoadContext) -> Any:
 
 
 def _init_key(f: attrs.Attribute) -> str:
-    """The `__init__` argument setting the field `f`: its alias (a private
-    field's name without the underscore, as ``stress_period_data``), else
-    its name."""
+    """The `__init__` argument setting the field `f`: its alias, else its
+    name."""
     return f.alias or f.name
 
 
@@ -834,6 +834,7 @@ class ComponentLoad:
         # `ListKey`, for the instance's write_context
         self.array_ios: dict = {}
         self.list_ios: dict = {}
+        # each binding row with its block's header (a solution's group)
         self.bindings: dict[str, list] = {}
         self._children: dict[Path, Any] = {}
         self._union_arm = _union_arm(context.parent)
@@ -860,6 +861,11 @@ class ComponentLoad:
             kwargs["write_context"] = WriteContext(arrays=self.array_ios, lists=self.list_ios)
         return self.cls(**kwargs)
 
+    def bind(self, name: str, rows: list, header: Any) -> None:
+        """Keep the rows of the block `name` naming children, each with
+        the block's header, for `_resolve_bindings`."""
+        self.bindings.setdefault(name, []).extend((header, row) for row in rows)
+
     def read_blocks(
         self,
         name: str,
@@ -880,8 +886,7 @@ class ComponentLoad:
                 self.kwargs[_init_key(f)] = value
             return
         if len(found) > 1 and not any(_per_header(f) for f in fields):
-            # several solution groups, each with its own MXITER, would be
-            # merged into one, which MF6 runs differently
+            # occurrences with nothing to keep them apart would be merged
             names = ", ".join(f"{name.upper()} {h}" for h in found)
             raise ValueError(
                 f"{self.cls.__name__}: more than one {name} block ({names}); only one is supported"
@@ -1008,7 +1013,7 @@ class _Load(ComponentLoad):
         written = rows
         rows = _resolve_open_close_rows(rows, self.context)
         if not keyed:
-            self.bindings.setdefault(name, []).extend(rows)
+            self.bind(name, rows, header)
             return {}
 
         values: dict[attrs.Attribute, Any] = {}
@@ -1040,7 +1045,7 @@ class _Load(ComponentLoad):
                 values[a] = value
             self.record_list_io(a, written, value, item_cls, header)
         if binds:
-            self.bindings.setdefault(name, []).extend(rest)
+            self.bind(name, rest, header)
         elif untagged is not None and rest:
             if (value := self.untagged(untagged, rest, header)) is not None:
                 values[untagged] = value
@@ -1173,8 +1178,7 @@ class _Load(ComponentLoad):
         `f`, if to a file, in `list_ios` by `ListKey`."""
         context = attrs.evolve(self.context, dims=self.dims)
         if (io := _list_io(rows, value, item_cls, context)) is not None:
-            key = _list_key(f)
-            self.list_ios[key if header is None else (key, header)] = io
+            self.list_ios[f.name if header is None else (f.name, header)] = io
 
     def untagged(self, f: Any, rows: list, header: Any = None) -> Any:
         """The value of a block's untagged field from its rows: a list's

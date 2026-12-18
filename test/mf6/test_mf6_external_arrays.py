@@ -659,7 +659,7 @@ def test_mf6_reads_open_close_arrays(function_tmpdir):
     sim.run()
     sim = _sim(external)
     sim.write(context=WriteContext(array_format="open/close"))
-    assert "OPEN/CLOSE gwf_npf_k.txt" in (external / "gwf.npf").read_text()
+    assert "OPEN/CLOSE gwf_npf_k_l2.txt" in (external / "gwf.npf").read_text()
     assert "OPEN/CLOSE gwf_dis_botm_l2.txt" in (external / "gwf.dis").read_text()
     sim.run()
     assert (inline / "gwf.hds").read_bytes() == (external / "gwf.hds").read_bytes()
@@ -674,7 +674,46 @@ def test_mf6_reads_binary_arrays(function_tmpdir):
     sim.run()
     sim = _sim(binary)
     sim.write(context=WriteContext(array_format="binary"))
-    assert "OPEN/CLOSE gwf_npf_k.bin (BINARY)" in (binary / "gwf.npf").read_text()
+    assert "OPEN/CLOSE gwf_npf_k_l2.bin (BINARY)" in (binary / "gwf.npf").read_text()
     assert "OPEN/CLOSE gwf_dis_botm_l2.bin (BINARY)" in (binary / "gwf.dis").read_text()
     sim.run()
     assert (inline / "gwf.hds").read_bytes() == (binary / "gwf.hds").read_bytes()
+
+
+def test_layered_array_of_a_non_grid_package(tmp_path):
+    """A layered grid array of a package other than the grid's is written a
+    record per layer, as the grid's are, and a layer's own settings apply."""
+    sim = _sim(tmp_path)
+    npf = sim["gwf"].npf
+    npf.k = np.repeat([1.0, 2.0], 12)
+    npf.write_context = WriteContext(arrays={("k", 1): ArrayIO(path="k2.txt")})
+    sim.write()
+    assert _lines(tmp_path / "gwf.npf", "K", "CONSTANT 1.0", "OPEN/CLOSE") == [
+        "K LAYERED",
+        "CONSTANT 1.0",
+        "OPEN/CLOSE k2.txt",
+    ]
+    assert (tmp_path / "k2.txt").read_text().split() == ["2.0"] * 12
+
+
+@pytest.mark.parametrize(
+    "k",
+    [
+        ["K LAYERED", "CONSTANT 1.0", "CONSTANT 2.0"],
+        ["K", "INTERNAL", " ".join(["1.0"] * 12 + ["2.0"] * 12)],
+    ],
+    ids=["layered", "whole"],
+)
+def test_loaded_grid_array_of_a_non_grid_package(tmp_path, k):
+    """A grid array of a package other than the grid's is written as it was
+    read, a record per layer or one for the whole array."""
+    sim = _sim(tmp_path)
+    sim.write()
+    path = tmp_path / "gwf.npf"
+    text = path.read_text()
+    path.write_text(text[: text.index(" K")] + "\n".join(k) + "\nEND GRIDDATA\n")
+    sim = Simulation.load(tmp_path / "mfsim.nam")
+    sim.workspace = tmp_path / "out"
+    sim.write()
+    headers = [ln for ln in k if ln[0].isalpha()]
+    assert _lines(tmp_path / "out" / "gwf.npf", "K", "CONSTANT", "INTERNAL")[1:] == headers

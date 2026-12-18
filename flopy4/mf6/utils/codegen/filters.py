@@ -807,6 +807,7 @@ SPEC_FUNCTIONS = (
     "record",
     "file",
     "child",
+    "per_header",
 )
 
 

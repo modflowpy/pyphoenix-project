@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -69,20 +71,6 @@
   },
   "simulation/GWF_1/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "bhead": "float64[2] a02d33ee88a12d2f",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 7d0f78ab003118ba",
-        "cond": "float64[2] 47ebab0b6cfa70a0",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -98,6 +86,20 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "bhead": "float64[2] a02d33ee88a12d2f",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 7d0f78ab003118ba",
+        "cond": "float64[2] 47ebab0b6cfa70a0",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/ic": {
@@ -145,7 +147,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "watertable.cbb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 100,
+      "ncpl": 100,
+      "nlay": 1,
+      "nodes": 100,
+      "nrow": 1
+    },
+    "filename": "watertable.oc",
+    "head_file": "watertable.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -168,19 +182,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "watertable.cbb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 100,
-      "ncpl": 100,
-      "nlay": 1,
-      "nodes": 100,
-      "nrow": 1
-    },
-    "filename": "watertable.oc",
-    "head_file": "watertable.hds",
-    "name": "oc"
+    }
   },
   "simulation/GWF_1/rch-1": {
     "__type__": "Rcha",
@@ -210,6 +212,7 @@
     "backtracking_number": 0,
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "1e-05",
     "inner_maximum": 20,
     "linear_acceleration": "bicgstab",

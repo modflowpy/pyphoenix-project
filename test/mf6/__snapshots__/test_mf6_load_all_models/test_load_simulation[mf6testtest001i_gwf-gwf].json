@@ -66,19 +66,6 @@
   },
   "simulation/flow-l1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] cbff2d659cdc467f",
-        "head": "float64[2] af2324cd110e9ec4",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -93,6 +80,19 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] cbff2d659cdc467f",
+        "head": "float64[2] af2324cd110e9ec4",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/flow-l1/dis": {
@@ -156,7 +156,19 @@
   },
   "simulation/flow-l1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l1.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l1.oc",
+    "head_file": "flow-l1.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -179,19 +191,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l1.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l1.oc",
-    "head_file": "flow-l1.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l10": {
     "__type__": "Gwf",
@@ -280,7 +280,19 @@
   },
   "simulation/flow-l10/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l10.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l10.oc",
+    "head_file": "flow-l10.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -303,19 +315,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l10.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l10.oc",
-    "head_file": "flow-l10.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l2": {
     "__type__": "Gwf",
@@ -404,7 +404,19 @@
   },
   "simulation/flow-l2/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l2.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l2.oc",
+    "head_file": "flow-l2.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -427,19 +439,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l2.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l2.oc",
-    "head_file": "flow-l2.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l3": {
     "__type__": "Gwf",
@@ -528,7 +528,19 @@
   },
   "simulation/flow-l3/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l3.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l3.oc",
+    "head_file": "flow-l3.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -551,19 +563,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l3.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l3.oc",
-    "head_file": "flow-l3.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l4": {
     "__type__": "Gwf",
@@ -652,7 +652,19 @@
   },
   "simulation/flow-l4/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l4.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l4.oc",
+    "head_file": "flow-l4.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -675,19 +687,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l4.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l4.oc",
-    "head_file": "flow-l4.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l5": {
     "__type__": "Gwf",
@@ -776,7 +776,19 @@
   },
   "simulation/flow-l5/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l5.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l5.oc",
+    "head_file": "flow-l5.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -799,19 +811,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l5.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l5.oc",
-    "head_file": "flow-l5.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l6": {
     "__type__": "Gwf",
@@ -900,7 +900,19 @@
   },
   "simulation/flow-l6/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l6.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l6.oc",
+    "head_file": "flow-l6.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -923,19 +935,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l6.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l6.oc",
-    "head_file": "flow-l6.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l7": {
     "__type__": "Gwf",
@@ -1024,7 +1024,19 @@
   },
   "simulation/flow-l7/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l7.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l7.oc",
+    "head_file": "flow-l7.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -1047,19 +1059,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l7.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l7.oc",
-    "head_file": "flow-l7.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l8": {
     "__type__": "Gwf",
@@ -1148,7 +1148,19 @@
   },
   "simulation/flow-l8/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l8.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l8.oc",
+    "head_file": "flow-l8.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -1171,19 +1183,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l8.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l8.oc",
-    "head_file": "flow-l8.hds",
-    "name": "oc"
+    }
   },
   "simulation/flow-l9": {
     "__type__": "Gwf",
@@ -1272,7 +1272,19 @@
   },
   "simulation/flow-l9/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow-l9.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow-l9.oc",
+    "head_file": "flow-l9.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -1295,19 +1307,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow-l9.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow-l9.oc",
-    "head_file": "flow-l9.hds",
-    "name": "oc"
+    }
   },
   "simulation/gwfgwf-1": {
     "__type__": "Gwfgwf",
@@ -1692,6 +1692,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "flow.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 30,
     "linear_acceleration": "cg",

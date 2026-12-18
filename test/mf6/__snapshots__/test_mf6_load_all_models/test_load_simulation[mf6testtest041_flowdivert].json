@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -47,16 +49,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[102, 0] da39a3ee5e6b4b0d",
-        "boundname": "612 chars bd03048f91bd943a",
-        "cellid": "int64[102, 3] 3148b5fa658099f5",
-        "head": "float64[102] 73e8e90bca53c949",
-        "n": 102
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -71,6 +63,16 @@
     "print_flows": true,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[102, 0] da39a3ee5e6b4b0d",
+        "boundname": "612 chars bd03048f91bd943a",
+        "cellid": "int64[102, 3] 3148b5fa658099f5",
+        "head": "float64[102] 73e8e90bca53c949",
+        "n": 102
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -141,7 +143,29 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flowdivert.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 51,
+      "ncpl": 2601,
+      "nlay": 1,
+      "nodes": 2601,
+      "nrow": 51
+    },
+    "filename": "flowdivert.oc",
+    "head_file": "flowdivert.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -164,34 +188,13 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "flowdivert.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 51,
-      "ncpl": 2601,
-      "nlay": 1,
-      "nodes": 2601,
-      "nrow": 51
-    },
-    "filename": "flowdivert.oc",
-    "head_file": "flowdivert.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "flowdivert.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 100,
     "linear_acceleration": "cg",

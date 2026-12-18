@@ -8,7 +8,9 @@
     "models": [
       "<Gwf mawconf>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "test020_mawconfined.ims",
+    "group": 1,
     "inner_dvclose": "1e-07",
     "inner_maximum": 100,
     "linear_acceleration": "cg",
@@ -78,18 +81,6 @@
   },
   "simulation/mawconf/MAW_1": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Rate",
-          "n": 1,
-          "rate": "float64[1] 325596ece976a0e5"
-        },
-        "n": 1
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -138,6 +129,18 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Rate",
+          "n": 1,
+          "rate": "float64[1] 325596ece976a0e5"
+        },
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/mawconf/dis": {
@@ -207,7 +210,29 @@
   },
   "simulation/mawconf/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "test020_mawconfined.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 101,
+      "ncpl": 10201,
+      "nlay": 1,
+      "nodes": 10201,
+      "nrow": 101
+    },
+    "filename": "test020_mawconfined.oc",
+    "head_file": "test020_mawconfined.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": "GENERAL",
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -230,29 +255,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "test020_mawconfined.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 101,
-      "ncpl": 10201,
-      "nlay": 1,
-      "nodes": 10201,
-      "nrow": 101
-    },
-    "filename": "test020_mawconfined.oc",
-    "head_file": "test020_mawconfined.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": "GENERAL",
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/mawconf/sto": {
     "__type__": "Sto",

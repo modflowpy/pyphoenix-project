@@ -8,7 +8,9 @@
     "models": [
       "<Gwf PARENT>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -109,7 +111,19 @@
   },
   "simulation/PARENT/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "TM9_global_gv.cbb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 147,
+      "ncpl": 26901,
+      "nlay": 25,
+      "nodes": 672525,
+      "nrow": 183
+    },
+    "filename": "TM9_global_gv.oc",
+    "head_file": "TM9_global_gv.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -132,19 +146,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "TM9_global_gv.cbb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 147,
-      "ncpl": 26901,
-      "nlay": 25,
-      "nodes": 672525,
-      "nrow": 183
-    },
-    "filename": "TM9_global_gv.oc",
-    "head_file": "TM9_global_gv.hds",
-    "name": "oc"
+    }
   },
   "simulation/PARENT/rch-1": {
     "__type__": "Rcha",
@@ -171,18 +173,6 @@
   },
   "simulation/PARENT/riv-1": {
     "__type__": "Riv",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[217, 0] da39a3ee5e6b4b0d",
-        "boundname": "1302 chars 8969c8b27616c96b",
-        "cellid": "int64[217, 3] 92fddd098008a7bb",
-        "cond": "float64[217] bb6276043806bbc4",
-        "n": 217,
-        "rbot": "float64[217] 84c3d64a2db4f1d2",
-        "stage": "float64[217] 1e60696bf07ccbae"
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -198,12 +188,25 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[217, 0] da39a3ee5e6b4b0d",
+        "boundname": "1302 chars 8969c8b27616c96b",
+        "cellid": "int64[217, 3] 92fddd098008a7bb",
+        "cond": "float64[217] bb6276043806bbc4",
+        "n": 217,
+        "rbot": "float64[217] 84c3d64a2db4f1d2",
+        "stage": "float64[217] 1e60696bf07ccbae"
+      }
+    },
     "ts": []
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "TM9_global_gv.ims",
+    "group": 1,
     "inner_dvclose": "1e-05",
     "inner_maximum": 500,
     "linear_acceleration": "cg",

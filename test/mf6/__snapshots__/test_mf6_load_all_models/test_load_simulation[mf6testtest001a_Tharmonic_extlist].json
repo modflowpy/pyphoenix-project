@@ -8,7 +8,9 @@
     "models": [
       "<Gwf flow15>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -47,19 +49,6 @@
   },
   "simulation/flow15/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 1] dfa6a54f8be705d1",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] cbff2d659cdc467f",
-        "head": "float64[2] 9db6d7bb8969ffab",
-        "n": 2
-      }
-    },
     "auxiliary": [
       "MULT"
     ],
@@ -78,6 +67,19 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 1] dfa6a54f8be705d1",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] cbff2d659cdc467f",
+        "head": "float64[2] 9db6d7bb8969ffab",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/flow15/dis": {
@@ -142,7 +144,19 @@
   },
   "simulation/flow15/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "flow15_flow.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 10,
+      "ncpl": 10,
+      "nlay": 1,
+      "nodes": 10,
+      "nrow": 1
+    },
+    "filename": "flow15.oc",
+    "head_file": "flow15_flow.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -165,25 +179,14 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "flow15_flow.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 10,
-      "ncpl": 10,
-      "nlay": 1,
-      "nodes": 10,
-      "nrow": 1
-    },
-    "filename": "flow15.oc",
-    "head_file": "flow15_flow.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "complexity": "simple",
     "dims": {},
     "filename": "flow15.ims",
+    "group": 1,
     "inner_dvclose": "1e-06",
     "inner_maximum": 30,
     "linear_acceleration": "cg",

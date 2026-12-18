@@ -619,10 +619,10 @@ def test_mvr_list_fields_expanded_and_optional(all_dfns):
     spec = build_component_spec(all_dfns["gwf-mvr"], root=Path("/fake"))
     field_map = {f.py_name: f for f in spec.fields}
 
-    # Period data -> single _stress_period_data field with a period item class
+    # Period data -> single stress_period_data field with a period item class
     assert "StressPeriodData" in {ic.class_name for ic in spec.item_classes}
-    assert "_stress_period_data" in field_map
-    spd_field = field_map["_stress_period_data"]
+    assert "stress_period_data" in field_map
+    spd_field = field_map["stress_period_data"]
     assert spd_field.type_annotation == "Optional[dict[int, list[StressPeriodData]]]"
     # Packages block → single list field
     assert "packages" in field_map

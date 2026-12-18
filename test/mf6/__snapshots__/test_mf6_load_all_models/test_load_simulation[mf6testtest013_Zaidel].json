@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_1>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -52,19 +54,6 @@
   },
   "simulation/GWF_1/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
-        "boundname": [
-          null,
-          null
-        ],
-        "cellid": "int64[2, 3] 429587ff79b32bfe",
-        "head": "float64[2] 8c90dab679ed77bf",
-        "n": 2
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -79,6 +68,19 @@
     "print_flows": true,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[2, 0] da39a3ee5e6b4b0d",
+        "boundname": [
+          null,
+          null
+        ],
+        "cellid": "int64[2, 3] 429587ff79b32bfe",
+        "head": "float64[2] 8c90dab679ed77bf",
+        "n": 2
+      }
+    },
     "ts": []
   },
   "simulation/GWF_1/dis": {
@@ -143,7 +145,19 @@
   },
   "simulation/GWF_1/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "zaidel5m.cbb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 200,
+      "ncpl": 200,
+      "nlay": 1,
+      "nodes": 200,
+      "nrow": 1
+    },
+    "filename": "zaidel5m.oc",
+    "head_file": "zaidel5m.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -166,19 +180,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "zaidel5m.cbb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 200,
-      "ncpl": 200,
-      "nlay": 1,
-      "nodes": 200,
-      "nrow": 1
-    },
-    "filename": "zaidel5m.oc",
-    "head_file": "zaidel5m.hds",
-    "name": "oc"
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
@@ -188,6 +190,7 @@
     "backtracking_tolerance": "1.1",
     "dims": {},
     "filename": "model.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "bicgstab",

@@ -8,7 +8,9 @@
     "models": [
       "<Gwf GWF_Model>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -57,7 +59,21 @@
   },
   "simulation/GWF_Model/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "ets3_dis.chd",
+    "name": "chd-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[30, 0] da39a3ee5e6b4b0d",
@@ -98,20 +114,6 @@
         "n": 30
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "ets3_dis.chd",
-    "name": "chd-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": true,
     "ts": []
   },
   "simulation/GWF_Model/dis": {
@@ -134,27 +136,6 @@
   },
   "simulation/GWF_Model/drn-1": {
     "__type__": "Drn",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[9, 3] be3a62cda200e2bf",
-        "boundname": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
-        ],
-        "cellid": "int64[9, 3] a739c4e81e7fcc75",
-        "cond": "float64[9] 813468f3c3db1312",
-        "elev": "float64[9] 741275df2fd911db",
-        "n": 9
-      }
-    },
     "auxiliary": [
       "IFACE",
       "CONDFACT",
@@ -175,11 +156,48 @@
     "print_flows": false,
     "print_input": false,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[9, 3] be3a62cda200e2bf",
+        "boundname": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "cellid": "int64[9, 3] a739c4e81e7fcc75",
+        "cond": "float64[9] 813468f3c3db1312",
+        "elev": "float64[9] 741275df2fd911db",
+        "n": 9
+      }
+    },
     "ts": []
   },
   "simulation/GWF_Model/evt-1": {
     "__type__": "Evt",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "ets3_dis.evt",
+    "fixed_cell": false,
+    "name": "evt-1",
+    "nseg": 3,
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[225, 0] da39a3ee5e6b4b0d",
@@ -220,22 +238,6 @@
         "surface": "float64[225] 0e5aee74e26c5146"
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "ets3_dis.evt",
-    "fixed_cell": false,
-    "name": "evt-1",
-    "nseg": 3,
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": true,
     "surf_rate_specified": false,
     "ts": []
   },
@@ -295,7 +297,29 @@
   },
   "simulation/GWF_Model/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "ets3_dis.ccf",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "ets3_dis.oc",
+    "head_file": "ets3_dis.hed",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 4,
+        "format_": null,
+        "width": 11
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -352,29 +376,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "ets3_dis.ccf",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "ets3_dis.oc",
-    "head_file": "ets3_dis.hed",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 4,
-        "format_": null,
-        "width": 11
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/GWF_Model/rch-1": {
     "__type__": "Rcha",
@@ -428,7 +430,28 @@
   },
   "simulation/GWF_Model/wel-1": {
     "__type__": "Wel",
-    "_stress_period_data": {
+    "auxiliary": [
+      "IFACE",
+      "QFACT",
+      "CELLGRP"
+    ],
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 3,
+      "nodes": 675,
+      "nrow": 15
+    },
+    "filename": "ets3_dis.wel",
+    "flow_reduction_length": false,
+    "mover": false,
+    "name": "wel-1",
+    "print_flows": false,
+    "print_input": false,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[15, 3] 490166baf7cb3a9a",
@@ -454,27 +477,6 @@
         "q": "float64[15] df3c4269264dfabf"
       }
     },
-    "auxiliary": [
-      "IFACE",
-      "QFACT",
-      "CELLGRP"
-    ],
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 3,
-      "nodes": 675,
-      "nrow": 15
-    },
-    "filename": "ets3_dis.wel",
-    "flow_reduction_length": false,
-    "mover": false,
-    "name": "wel-1",
-    "print_flows": false,
-    "print_input": false,
-    "save_flows": true,
     "ts": []
   },
   "simulation/ims-1": {
@@ -482,6 +484,7 @@
     "complexity": "moderate",
     "dims": {},
     "filename": "ets3_dis.ims",
+    "group": 1,
     "inner_dvclose": "1e-05",
     "name": "ims-1",
     "outer_dvclose": "1e-06",

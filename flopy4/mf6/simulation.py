@@ -8,7 +8,7 @@ from flopy4.mf6.exchange import Exchange
 from flopy4.mf6.model import Model
 from flopy4.mf6.simulation_methods import SimulationMethods
 from flopy4.mf6.solution import Solution
-from flopy4.mf6.spec import Header, child, integer, keyword, string
+from flopy4.mf6.spec import Header, child, integer, keyword, per_header, string
 from flopy4.mf6.tdis import Tdis
 from flopy4.mf6.utl.hpc import Hpc
 
@@ -67,8 +67,9 @@ class Simulation(SimulationMethods, WorkspaceComponent):
         row=("ftype", "filename", "exgmnamea", "exgmnameb"),
         default=attrs.Factory(list),
     )
-    mxiter: Optional[int] = integer(
+    mxiter: Optional[dict[int, int]] = integer(
         default=None,
+        converter=per_header(int),
         block="solutiongroup",
         optional=True,
         longname="maximum solution group iterations",

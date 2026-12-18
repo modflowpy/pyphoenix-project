@@ -11,7 +11,9 @@
       "<Gwf PARENT>",
       "<Gwf CHILD>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -87,18 +89,6 @@
   },
   "simulation/CHILD/maw-1": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Rate",
-          "n": 1,
-          "rate": "float64[1] d0e0cf6c2f869132"
-        },
-        "n": 1
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -147,6 +137,18 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Rate",
+          "n": 1,
+          "rate": "float64[1] d0e0cf6c2f869132"
+        },
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/CHILD/npf": {
@@ -178,7 +180,19 @@
   },
   "simulation/CHILD/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "model2.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 9,
+      "ncpl": 81,
+      "nlay": 1,
+      "nodes": 81,
+      "nrow": 9
+    },
+    "filename": "model2.oc",
+    "head_file": "model2.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -201,19 +215,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "model2.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 9,
-      "ncpl": 81,
-      "nlay": 1,
-      "nodes": 81,
-      "nrow": 9
-    },
-    "filename": "model2.oc",
-    "head_file": "model2.hds",
-    "name": "oc"
+    }
   },
   "simulation/PARENT": {
     "__type__": "Gwf",
@@ -251,7 +253,21 @@
   },
   "simulation/PARENT/chd-1": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 7,
+      "ncpl": 49,
+      "nlay": 1,
+      "nodes": 49,
+      "nrow": 7
+    },
+    "filename": "model1.chd",
+    "name": "chd-1",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[14, 0] da39a3ee5e6b4b0d",
@@ -276,20 +292,6 @@
         "n": 14
       }
     },
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 7,
-      "ncpl": 49,
-      "nlay": 1,
-      "nodes": 49,
-      "nrow": 7
-    },
-    "filename": "model1.chd",
-    "name": "chd-1",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": true,
     "ts": []
   },
   "simulation/PARENT/dis": {
@@ -328,18 +330,6 @@
   },
   "simulation/PARENT/maw-1": {
     "__type__": "Maw",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "ifno": "int64[1] 05fe405753166f12",
-        "mawsetting": {
-          "__table__": "Rate",
-          "n": 1,
-          "rate": "float64[1] 05fe405753166f12"
-        },
-        "n": 1
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -388,6 +378,18 @@
     "print_head": false,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "ifno": "int64[1] 05fe405753166f12",
+        "mawsetting": {
+          "__table__": "Rate",
+          "n": 1,
+          "rate": "float64[1] 05fe405753166f12"
+        },
+        "n": 1
+      }
+    },
     "ts": []
   },
   "simulation/PARENT/npf": {
@@ -419,7 +421,19 @@
   },
   "simulation/PARENT/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "model1.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 7,
+      "ncpl": 49,
+      "nlay": 1,
+      "nodes": 49,
+      "nrow": 7
+    },
+    "filename": "model1.oc",
+    "head_file": "model1.hds",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Print",
@@ -442,19 +456,7 @@
           "rtype": "HEAD"
         }
       ]
-    },
-    "budget_file": "model1.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 7,
-      "ncpl": 49,
-      "nlay": 1,
-      "nodes": 49,
-      "nrow": 7
-    },
-    "filename": "model1.oc",
-    "head_file": "model1.hds",
-    "name": "oc"
+    }
   },
   "simulation/gwfgwf-1": {
     "__type__": "Gwfgwf",
@@ -570,7 +572,27 @@
   },
   "simulation/gwfgwf-1/mvr": {
     "__type__": "Mvr",
-    "_stress_period_data": {
+    "dims": {},
+    "filename": "simulation.mvr",
+    "maxmvr": 10,
+    "maxpackages": 2,
+    "modelnames": true,
+    "name": "mvr",
+    "packages": {
+      "__table__": "Packages",
+      "mname": [
+        "PARENT",
+        "CHILD"
+      ],
+      "n": 2,
+      "pname": [
+        "MAW-1",
+        "MAW-1"
+      ]
+    },
+    "print_flows": true,
+    "print_input": true,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "id1": "int64[1] 05fe405753166f12",
@@ -593,32 +615,13 @@
         ],
         "value": "float64[1] 78e7013ffb07fc54"
       }
-    },
-    "dims": {},
-    "filename": "simulation.mvr",
-    "maxmvr": 10,
-    "maxpackages": 2,
-    "modelnames": true,
-    "name": "mvr",
-    "packages": {
-      "__table__": "Packages",
-      "mname": [
-        "PARENT",
-        "CHILD"
-      ],
-      "n": 2,
-      "pname": [
-        "MAW-1",
-        "MAW-1"
-      ]
-    },
-    "print_flows": true,
-    "print_input": true
+    }
   },
   "simulation/ims-1": {
     "__type__": "Ims",
     "dims": {},
     "filename": "simulation.ims",
+    "group": 1,
     "inner_dvclose": "1e-08",
     "inner_maximum": 1000,
     "linear_acceleration": "bicgstab",

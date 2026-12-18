@@ -8,7 +8,9 @@
     "models": [
       "<Gwf lakeex4>"
     ],
-    "mxiter": 1,
+    "mxiter": {
+      "1": 1
+    },
     "nocheck": false,
     "print_input": false,
     "solutiongroup": [
@@ -22,6 +24,7 @@
     "complexity": "simple",
     "dims": {},
     "filename": "lakeex4.ims",
+    "group": 1,
     "inner_dvclose": "0.0001",
     "inner_maximum": 100,
     "linear_acceleration": "cg",
@@ -76,16 +79,6 @@
   },
   "simulation/lakeex4/CHD-IB": {
     "__type__": "Chd",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[352, 0] da39a3ee5e6b4b0d",
-        "boundname": "2112 chars 9ceac4e25648e11c",
-        "cellid": "int64[352, 3] 03a632afe5a5a1bd",
-        "head": "float64[352] 45f284ee0d6a777f",
-        "n": 352
-      }
-    },
     "boundnames": false,
     "dims": {
       "ncelldim": 3,
@@ -100,6 +93,16 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[352, 0] da39a3ee5e6b4b0d",
+        "boundname": "2112 chars 9ceac4e25648e11c",
+        "cellid": "int64[352, 3] 03a632afe5a5a1bd",
+        "head": "float64[352] 45f284ee0d6a777f",
+        "n": 352
+      }
+    },
     "ts": []
   },
   "simulation/lakeex4/dis": {
@@ -138,17 +141,6 @@
   },
   "simulation/lakeex4/lak-1": {
     "__type__": "Lak",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "Status",
-        "lakeno": "int64[2] 031ee8071545c35f",
-        "n": 2,
-        "status": [
-          "CONSTANT",
-          "CONSTANT"
-        ]
-      }
-    },
     "boundnames": true,
     "connectiondata": {
       "__table__": "Connectiondata",
@@ -194,6 +186,17 @@
     "print_input": true,
     "print_stage": false,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "Status",
+        "lakeno": "int64[2] 031ee8071545c35f",
+        "n": 2,
+        "status": [
+          "CONSTANT",
+          "CONSTANT"
+        ]
+      }
+    },
     "ts": []
   },
   "simulation/lakeex4/lak-1/obs": {
@@ -277,25 +280,6 @@
   },
   "simulation/lakeex4/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
-      "0": [
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "BUDGET"
-        },
-        {
-          "__type__": "Save",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        },
-        {
-          "__type__": "Print",
-          "ocsetting": "ALL",
-          "rtype": "HEAD"
-        }
-      ]
-    },
     "dims": {
       "ncelldim": 3,
       "ncol": 23,
@@ -316,7 +300,26 @@
         "width": 11
       }
     },
-    "name": "oc"
+    "name": "oc",
+    "stress_period_data": {
+      "0": [
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "BUDGET"
+        },
+        {
+          "__type__": "Save",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        },
+        {
+          "__type__": "Print",
+          "ocsetting": "ALL",
+          "rtype": "HEAD"
+        }
+      ]
+    }
   },
   "simulation/lakeex4/rch-1": {
     "__type__": "Rcha",

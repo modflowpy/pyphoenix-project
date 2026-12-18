@@ -83,7 +83,24 @@
   },
   "simulation/gwf_goswami/chd-right": {
     "__type__": "Chd",
-    "_stress_period_data": {
+    "auxiliary": [
+      "CONCENTRATION"
+    ],
+    "boundnames": false,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 106,
+      "ncpl": 106,
+      "nlay": 52,
+      "nodes": 5512,
+      "nrow": 1
+    },
+    "filename": "gwf_goswami-right.chd",
+    "name": "chd-right",
+    "print_flows": true,
+    "print_input": true,
+    "save_flows": false,
+    "stress_period_data": {
       "0": {
         "__table__": "StressPeriodData",
         "aux": "float64[52, 1] 5bab75849b9d716b",
@@ -109,23 +126,6 @@
         "n": 52
       }
     },
-    "auxiliary": [
-      "CONCENTRATION"
-    ],
-    "boundnames": false,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 106,
-      "ncpl": 106,
-      "nlay": 52,
-      "nodes": 5512,
-      "nrow": 1
-    },
-    "filename": "gwf_goswami-right.chd",
-    "name": "chd-right",
-    "print_flows": true,
-    "print_input": true,
-    "save_flows": false,
     "ts": []
   },
   "simulation/gwf_goswami/dis": {
@@ -146,17 +146,6 @@
   },
   "simulation/gwf_goswami/ghb-1": {
     "__type__": "Ghb",
-    "_stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "aux": "float64[50, 2] 775fce7b484496ee",
-        "bhead": "float64[50] 2cf50ec037feadf7",
-        "boundname": "300 chars 8fc17e563e60ae10",
-        "cellid": "int64[50, 3] 619ca77be472cb37",
-        "cond": "float64[50] 2e6e6bfb2b85d443",
-        "n": 50
-      }
-    },
     "auxiliary": [
       "CONCENTRATION",
       "DENSITY"
@@ -176,6 +165,17 @@
     "print_flows": true,
     "print_input": true,
     "save_flows": false,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "aux": "float64[50, 2] 775fce7b484496ee",
+        "bhead": "float64[50] 2cf50ec037feadf7",
+        "boundname": "300 chars 8fc17e563e60ae10",
+        "cellid": "int64[50, 3] 619ca77be472cb37",
+        "cond": "float64[50] 2e6e6bfb2b85d443",
+        "n": 50
+      }
+    },
     "ts": []
   },
   "simulation/gwf_goswami/ic": {
@@ -222,7 +222,29 @@
   },
   "simulation/gwf_goswami/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "gwf_goswami.cbc",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 106,
+      "ncpl": 106,
+      "nlay": 52,
+      "nodes": 5512,
+      "nrow": 1
+    },
+    "filename": "gwf_goswami.oc",
+    "head_file": "gwf_goswami.hds",
+    "headprint": {
+      "__type__": "Headprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -245,29 +267,7 @@
           "rtype": "BUDGET"
         }
       ]
-    },
-    "budget_file": "gwf_goswami.cbc",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 106,
-      "ncpl": 106,
-      "nlay": 52,
-      "nodes": 5512,
-      "nrow": 1
-    },
-    "filename": "gwf_goswami.oc",
-    "head_file": "gwf_goswami.hds",
-    "headprint": {
-      "__type__": "Headprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "name": "oc"
+    }
   },
   "simulation/gwfgwt-1": {
     "__type__": "Gwfgwt",
@@ -369,7 +369,29 @@
   },
   "simulation/gwt_goswami/oc": {
     "__type__": "Oc",
-    "_stress_period_data": {
+    "budget_file": "gwt_goswami.cbc",
+    "concentration_file": "gwt_goswami.ucn",
+    "concentrationprint": {
+      "__type__": "Concentrationprint",
+      "formatrecord": {
+        "__type__": "Format",
+        "columns": 10,
+        "digits": 6,
+        "format_": "GENERAL",
+        "width": 15
+      }
+    },
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 106,
+      "ncpl": 106,
+      "nlay": 52,
+      "nodes": 5512,
+      "nrow": 1
+    },
+    "filename": "gwt_goswami.oc",
+    "name": "oc",
+    "stress_period_data": {
       "0": [
         {
           "__type__": "Save",
@@ -417,29 +439,7 @@
           "CONCENTRATION"
         ]
       }
-    },
-    "budget_file": "gwt_goswami.cbc",
-    "concentration_file": "gwt_goswami.ucn",
-    "concentrationprint": {
-      "__type__": "Concentrationprint",
-      "formatrecord": {
-        "__type__": "Format",
-        "columns": 10,
-        "digits": 6,
-        "format_": "GENERAL",
-        "width": 15
-      }
-    },
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 106,
-      "ncpl": 106,
-      "nlay": 52,
-      "nodes": 5512,
-      "nrow": 1
-    },
-    "filename": "gwt_goswami.oc",
-    "name": "oc"
+    }
   },
   "simulation/gwt_goswami/ssm": {
     "__type__": "Ssm",
@@ -476,6 +476,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "gwf_goswami.ims",
+    "group": 1,
     "inner_dvclose": "1e-09",
     "inner_maximum": 300,
     "linear_acceleration": "bicgstab",
@@ -500,6 +501,7 @@
     "__type__": "Ims",
     "dims": {},
     "filename": "gwt_goswami.ims",
+    "group": 1,
     "inner_dvclose": "1e-09",
     "inner_maximum": 300,
     "linear_acceleration": "bicgstab",
