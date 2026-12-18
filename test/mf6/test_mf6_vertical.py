@@ -66,6 +66,18 @@ def test_sel_z_slice():
     assert out.layer.values.tolist() == [[2, 1, 0]]
 
 
+def test_sel_z_layer_labels():
+    """Where the layer dim has labels, the chosen layers keep them."""
+    da = _grid().assign_coords(layer=[1, 2, 3])
+    out = sel_z(da, 15.0)
+    np.testing.assert_array_equal(out.layer.values, [[2.0, 1.0, np.nan]])
+    np.testing.assert_array_equal(out.isel(time=0).values, [[3.0, 1.0, np.nan]])
+    out = sel_z(da, 5.0)
+    assert out.layer.values.tolist() == [[3, 2, 1]]
+    out = sel_z(da.isel(row=0, col=1), 0.5)
+    assert out.layer.item() == 2
+
+
 def test_sel_z_ties():
     """A z on an interface goes to the upper (lower-numbered) layer, as in
     flopy3; the model top and bottom are inclusive."""

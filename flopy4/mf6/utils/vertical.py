@@ -69,10 +69,11 @@ def sel_z(obj, z, *, z_top=None, z_bot=None, dim="layer", outside="nan"):
     elevation; for points, pass ``z`` as a DataArray sharing their dim.
     Ties go to the upper layer (see ``layer_at``).
 
-    The chosen positions are kept as a ``dim`` coordinate. Vertical
-    columns where no cell contains z (above the top or below the bottom)
-    are NaN, as are their positions and the other coordinates that were
-    on ``dim``; with ``outside="raise"``, they raise ``KeyError``."""
+    The chosen layers are kept as a ``dim`` coordinate: their labels if
+    ``dim`` has them, else their positions. Vertical columns where no cell
+    contains z (above the top or below the bottom) are NaN, as are their
+    layers and the other coordinates that were on ``dim``; with
+    ``outside="raise"``, they raise ``KeyError``."""
     if outside not in ("nan", "raise"):
         raise ValueError(f"outside must be 'nan' or 'raise', got {outside!r}")
     if dim not in obj.dims:
@@ -96,6 +97,8 @@ def sel_z(obj, z, *, z_top=None, z_bot=None, dim="layer", outside="nan"):
             out = out.assign({k: v for k, v in masked.items() if k in out.data_vars})
         out = out.assign_coords({k: v for k, v in masked.items() if k in out.coords})
         idx = idx.where(found)
+    if dim in obj.coords:
+        return out
     return out.assign_coords({dim: idx.variable})
 
 
