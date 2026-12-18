@@ -77,6 +77,9 @@ _BOUND_OPS: dict = {
 }
 
 
+# lazy idomains' active cells (see `Package._active_cells`), by dask name
+_ACTIVE: dict[str, np.ndarray] = {}
+
 _NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([ed][+-]?\d+)?", re.IGNORECASE)
 
 
@@ -1095,7 +1098,19 @@ class Package(Component, ABC):
         """The model's active cells, flat by user node, if it has a grid."""
         dis = getattr(self._parent, "dis", None)
         idomain = getattr(dis, "idomain", None)
-        return None if idomain is None else np.asarray(idomain).ravel() > 0
+        if idomain is None:
+            return None
+        data = getattr(idomain, "data", idomain)
+        if not _is_dask(data):
+            return np.asarray(idomain).ravel() > 0
+        # read a lazy one once for all the model's packages
+        if (active := _ACTIVE.get(data.name)) is None:
+            active = np.asarray(data).ravel() > 0
+            active.flags.writeable = False
+            if len(_ACTIVE) >= 4:
+                _ACTIVE.pop(next(iter(_ACTIVE)))
+            _ACTIVE[data.name] = active
+        return active
 
     def period_states(
         self, names: Optional[list[str]] = None, nper: Optional[int] = None

@@ -208,3 +208,24 @@ def test_period_states_unknown_shape_raises():
     welg = Welg()
     with pytest.raises(ValueError, match="period shape isn't known"):
         welg.period_states(["q"], nper=1)
+
+
+def test_lazy_idomain_is_read_once_for_every_package():
+    da = pytest.importorskip("dask.array")
+    reads = []
+
+    class Counted(np.ndarray):
+        def __getitem__(self, key):
+            out = np.asarray(self)[key]
+            if out.size:
+                reads.append(key)
+            return out
+
+    gwf = _model()
+    idomain = np.array([1, 1, 1, 0]).view(Counted)
+    gwf.dis.idomain = da.from_array(idomain, chunks=2, asarray=False)
+    q = {0: np.array([-1.0, -2.0, NO, NO])}
+    states = [Welg(parent=gwf, q=q).period_states(["q"]) for _ in range(2)]
+    np.testing.assert_array_equal(states[0]["q"], states[1]["q"])
+    np.testing.assert_array_equal(states[0]["q"][0], [-1.0, -2.0, NO, NO])
+    assert len(reads) == 2  # each chunk once
