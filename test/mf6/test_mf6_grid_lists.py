@@ -1,0 +1,164 @@
+"""Grid packages as their list packages."""
+
+import numpy as np
+import pytest
+
+from flopy4.mf6.constants import FILL_DNODATA
+from flopy4.mf6.grid_lists import grid_to_list, list_class
+from flopy4.mf6.gwf import Chd, Chdg, Dis, Drn, Drng, Ghb, Ghbg, Gwf, Riv, Rivg, Wel, Welg
+from flopy4.mf6.lazy_list import LazyTable
+
+SHAPE = (3, 4, 5)
+D = FILL_DNODATA
+
+
+def _gwf(idomain=None, nper=4):
+    nlay, nrow, ncol = SHAPE
+    dis = Dis(
+        nlay=nlay,
+        nrow=nrow,
+        ncol=ncol,
+        delr=1.0,
+        delc=1.0,
+        top=0.0,
+        botm=[-1.0, -2.0, -3.0],
+        idomain=np.ones(SHAPE, dtype=int) if idomain is None else idomain,
+    )
+    return Gwf(name="gwf", dis=dis, dims={"nper": nper})
+
+
+def _grid(cells: dict, fill=D):
+    a = np.full(SHAPE, fill)
+    for cell, v in cells.items():
+        a[cell] = v
+    return a
+
+
+def _rows(table):
+    cols = table[0 : len(table)].columns
+    return {tuple(int(x) for x in c): float(v) for c, v in zip(cols["cellid"], cols["stage"])}
+
+
+@pytest.mark.parametrize(
+    "grid, lst", [(Chdg, Chd), (Welg, Wel), (Drng, Drn), (Ghbg, Ghb), (Rivg, Riv)]
+)
+def test_list_class(grid, lst):
+    assert list_class(grid) is lst
+
+
+def test_list_class_not_grid():
+    with pytest.raises(TypeError):
+        list_class(Riv)
+
+
+def test_rows_by_period():
+    """A row per boundary cell in each period with a block; a cleared block
+    has none; an array a block leaves out keeps its values."""
+    gwf = _gwf()
+    first = {(0, 0, 0): 1.0, (1, 2, 3): 2.0}
+    later = {(0, 0, 0): 3.0, (1, 2, 3): 4.0}
+    rivg = Rivg(
+        parent=gwf,
+        stage={0: _grid(first), 1: _grid(later), 3: None},
+        cond={0: _grid(first, 0.0) + 10.0},
+        rbot={0: _grid(first) - 1.0, 1: _grid(later) - 1.0},
+        save_flows=True,
+    )
+    riv = grid_to_list(rivg)
+    assert isinstance(riv, Riv) and riv.save_flows
+    spd = riv.stress_period_data
+    assert sorted(spd) == [0, 1, 3]
+    assert all(isinstance(t, LazyTable) for t in spd.values())
+    assert _rows(spd[0]) == first
+    assert _rows(spd[1]) == later
+    assert len(spd[3]) == 0
+    assert spd[1][0:2].columns["cond"].tolist() == [11.0, 12.0]
+
+
+def test_inactive_cells_have_no_rows():
+    idomain = np.ones(SHAPE, dtype=int)
+    idomain[0, 0, 0] = 0
+    gwf = _gwf(idomain)
+    cells = {(0, 0, 0): 1.0, (1, 1, 1): 2.0}
+    rivg = Rivg(parent=gwf, stage={0: _grid(cells)}, cond={0: _grid(cells)}, rbot={0: _grid(cells)})
+    assert _rows(grid_to_list(rivg).stress_period_data[0]) == {(1, 1, 1): 2.0}
+
+
+def test_aux():
+    gwf = _gwf()
+    cells = {(0, 1, 2): 5.0}
+    welg = Welg(
+        parent=gwf,
+        auxiliary=["a", "b"],
+        q={0: _grid(cells)},
+        aux={0: {"a": _grid(cells) + 1, "b": _grid(cells) + 2}},
+    )
+    wel = grid_to_list(welg)
+    assert list(wel.auxiliary) == ["a", "b"]
+    assert wel.stress_period_data[0][0:1].columns["aux"].tolist() == [[6.0, 7.0]]
+
+
+@pytest.mark.parametrize("chunk", [1, 7, 60])
+def test_dask_equals_numpy(chunk):
+    """Rows from dask arrays, in chunks of any size, equal numpy's, read
+    whole or a few at a time."""
+    da = pytest.importorskip("dask.array")
+    rng = np.random.default_rng(1)
+    given = [np.where(rng.random(SHAPE) < 0.4, rng.random(SHAPE), D) for _ in range(2)]
+
+    def rivg(gwf, wrap):
+        return Rivg(
+            parent=gwf,
+            stage={k: wrap(a) for k, a in enumerate(given)},
+            cond={k: wrap(np.where(a == D, D, 1.0)) for k, a in enumerate(given)},
+            rbot={k: wrap(np.where(a == D, D, a - 1)) for k, a in enumerate(given)},
+        )
+
+    eager = grid_to_list(rivg(_gwf(), lambda a: a)).stress_period_data
+    lazy = grid_to_list(
+        rivg(_gwf(), lambda a: da.from_array(a.ravel(), chunks=chunk))
+    ).stress_period_data
+    for k in eager:
+        n = len(eager[k])
+        assert len(lazy[k]) == n
+        whole = lazy[k][0:n].columns
+        assert all(np.array_equal(whole[c], eager[k][0:n].columns[c]) for c in whole)
+        parts = [lazy[k][i : i + 3].columns["stage"] for i in range(0, n, 3)]
+        assert np.array_equal(np.concatenate(parts), whole["stage"])
+
+
+def test_mf6_gives_the_same_heads(function_tmpdir):
+    """MF6 gives the same heads from a grid package and its list package."""
+    from flopy4.mf6.gwf import Ic, Npf, Oc
+    from flopy4.mf6.ims import Ims
+    from flopy4.mf6.simulation import Simulation
+    from flopy4.mf6.utils.time import Time
+
+    rng = np.random.default_rng(2)
+    stages = [np.where(rng.random(SHAPE) < 0.3, rng.random(SHAPE), D) for _ in range(2)]
+
+    def run(ws, form):
+        ims = Ims(models=["gwf"], linear_acceleration="bicgstab")
+        tdis = Time(perlen=[1.0] * 3, nstp=[1] * 3)
+        sim = Simulation(name="sim", workspace=ws, tdis=tdis, solutiongroup=[ims])
+        nlay, nrow, ncol = SHAPE
+        dis = Dis(nlay=nlay, nrow=nrow, ncol=ncol, delr=1.0, delc=1.0, top=0.0,
+                  botm=[-1.0, -2.0, -3.0])  # fmt: skip
+        gwf = Gwf(parent=sim, name="gwf", dis=dis)
+        Ic(parent=gwf, strt=0.0)
+        Npf(parent=gwf, icelltype=0, k=1.0)
+        Chd(parent=gwf, stress_period_data={0: [[(0, 0, 0), 1.0]]})
+        rivg = Rivg(
+            parent=gwf,
+            stage={0: stages[0], 2: stages[1]},
+            cond={0: np.where(stages[0] == D, D, 1.0), 2: np.where(stages[1] == D, D, 2.0)},
+            rbot={0: np.where(stages[0] == D, D, -0.5), 2: np.where(stages[1] == D, D, -0.5)},
+        )
+        if form == "list":
+            gwf.riv = [grid_to_list(rivg)]
+        Oc(parent=gwf, head_file="gwf.hds", stress_period_data={0: [("SAVE", "HEAD", "ALL")]})
+        sim.write()
+        sim.run()
+        return (ws / "gwf.hds").read_bytes()
+
+    assert run(function_tmpdir / "grid", "grid") == run(function_tmpdir / "list", "list")
