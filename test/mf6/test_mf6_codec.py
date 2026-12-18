@@ -1731,10 +1731,11 @@ def test_drng_partly_cleared_period():
             cond={0: np.ones(3), 1: None},
         ).write()
     # cleared together, then both given again, it's fine
-    Drng(
+    drn = Drng(
         elev={0: np.ones(3), 1: None, 2: np.ones(3)},
         cond={0: np.ones(3), 1: None, 2: np.ones(3)},
-    )._check_grid_periods()
+    )
+    drn._check_grid_periods(*drn._grid_periods())
 
 
 def test_welg_aux_period_without_stress():
@@ -1790,11 +1791,12 @@ def test_welg_filled_forward_aux_other_cells():
             aux={0: {"conc": np.array([5.0, FILL_DNODATA])}},
         ).write()
     # given again with q, it's fine
-    Welg(
+    wel = Welg(
         auxiliary=["conc"],
         q={0: np.array([-1.0, FILL_DNODATA]), 1: np.array([FILL_DNODATA, -2.0])},
         aux={0: {"conc": np.array([5.0, FILL_DNODATA])}, 1: {"conc": np.ones(2)}},
-    )._check_grid_periods()
+    )
+    wel._check_grid_periods(*wel._grid_periods())
 
 
 def test_rivg_sibling_other_cells():

@@ -36,11 +36,15 @@ and is written again in any block written for another array.
 A ``None`` anywhere else in a layer-array package is an error
 (``check_series_link_ends``).
 
-A grid package's arrays are checked when it's written, before any of its files
-are, since only values in the model's active cells matter and a package can be
-made before its model's grid is known. The check reads each dask array once, and
-the write reads it again, so an array that's slow to compute is best saved to
-disk first. A package given one stress array and no aux has nothing to check.
+A grid package's arrays are checked when it's written, not when it's made,
+since only values in the model's active cells matter and the grid may not be
+known until then. Numpy arrays are checked before any files are written. Dask
+arrays are checked after, from what the write computed (see
+``flopy4.mf6.lazy.Recorder``), so each is only computed once. This means a
+package that fails the check may leave some files written. An array the write
+didn't compute, e.g. one loaded lazily from a file and written back unchanged,
+is computed for the check. A package with one stress array and no aux has
+nothing to check.
 """
 
 import warnings
@@ -63,6 +67,11 @@ def is_grid_package(cls: type) -> bool:
 
 def _is_int(arr: Any) -> bool:
     return np.dtype(arr.dtype).kind in "iu"
+
+
+def has_value(arr: Any) -> Any:
+    """Whether each value of an array is a stress, i.e. not ``FILL_DNODATA``."""
+    return arr != FILL_DNODATA
 
 
 def all_nodata(arr: Any) -> bool:
@@ -116,6 +125,7 @@ def check_grid_periods(
     stress: Mapping[str, Mapping[int, Any]],
     aux: Optional[Mapping[int, Mapping[str, Any]]],
     domain: Optional[np.ndarray] = None,
+    computed: Mapping[str, np.ndarray] = {},
 ) -> None:
     """Check a grid package's periods read as MF6's grid-array loader reads them.
 
@@ -131,7 +141,9 @@ def check_grid_periods(
     cells are held in memory. An array given as one value has it in every cell.
 
     ``domain`` (flat, by user node) marks the model's active cells: values
-    elsewhere don't matter, as MF6 ignores them.
+    elsewhere don't matter, as MF6 ignores them. ``computed`` has `has_value`
+    of any dask arrays already computed, flattened, by dask name, so they
+    needn't be computed again (see ``flopy4.mf6.lazy.Recorder``).
     """
     last: dict[str, np.ndarray] = {}  # active cells each array was last given with
     cleared: set[str] = set()  # stress fields cleared and not given since
@@ -149,7 +161,11 @@ def check_grid_periods(
                 "one field, so clear all of them or give each an array"
             )
         cleared = (cleared - stress_given) | nones
-        given = {n: a != FILL_DNODATA for n, a in block.items() if a is not None}
+        given = {
+            n: computed[a.name] if _is_dask(a) and a.name in computed else has_value(a)
+            for n, a in block.items()
+            if a is not None
+        }
         first = active = None
         for name, has in given.items():
             has = np.asarray(has)

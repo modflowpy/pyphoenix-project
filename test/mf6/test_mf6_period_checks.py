@@ -86,8 +86,8 @@ def _convert(fields, make):
     "lazy_fields", [(), ("stage",), ("cond",), ("stage", "cond", "rbot", "aux")]
 )
 def test_write_rejects(tmp_path, source, case, lazy_fields):
-    """The error is the same for numpy and dask arrays, and raised before any
-    file is written."""
+    """The error is the same for numpy and dask arrays. Numpy arrays are
+    checked before any file is written, dask arrays as they're written."""
     fields, match = CASES[case]
     mixed = {
         n: _convert({n: v}, source.lazy)[n] if n in lazy_fields else v for n, v in fields.items()
@@ -95,7 +95,8 @@ def test_write_rejects(tmp_path, source, case, lazy_fields):
     riv = _rivg(tmp_path, **mixed)
     with pytest.raises(ValueError, match=match):
         riv.write()
-    assert not (tmp_path / "m.rivg").exists()
+    if not lazy_fields:
+        assert not (tmp_path / "m.rivg").exists()
 
 
 def test_write_reads_each_chunk_once_to_check(tmp_path, source):
@@ -104,7 +105,20 @@ def test_write_reads_each_chunk_once_to_check(tmp_path, source):
     fields = dict(stage=dict.fromkeys(range(4), TWO), cond={0: TWO}, rbot={0: TWO})
     riv = _rivg(tmp_path, **_convert(fields, source.lazy))
     source.computed = 0
-    riv._check_grid_periods()
+    riv._check_grid_periods(*riv._grid_periods())
+    assert source.computed == 6 * 2
+
+
+@pytest.mark.parametrize("array_format", [None, "text", "binary"])
+def test_write_reads_each_chunk_once(tmp_path, source, array_format):
+    """Writing a package computes each chunk of its lazy arrays once, checked
+    as it's written."""
+    from flopy4.mf6.write_context import WriteContext
+
+    fields = dict(stage=dict.fromkeys(range(4), TWO), cond={0: TWO}, rbot={0: TWO})
+    riv = _rivg(tmp_path, **_convert(fields, source.lazy))
+    source.computed = 0
+    riv.write(context=WriteContext(array_format=array_format))
     assert source.computed == 6 * 2
 
 
@@ -134,9 +148,7 @@ def test_one_value_is_in_every_active_cell(tmp_path):
 def test_one_array_is_not_read_to_check(source):
     """A package's only array has none to be checked against."""
     wel = Welg(q={0: source.lazy(TWO), 1: source.lazy(ALL)})
-    source.computed = 0
-    wel._check_grid_periods()
-    assert source.computed == 0
+    assert wel._grid_periods() is None
 
 
 def test_write_accepts_valid_periods(tmp_path, source):

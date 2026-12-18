@@ -17,6 +17,7 @@ from flopy4.mf6.converter.ingress.structure import _init_key, _per_header
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
 from flopy4.mf6.item import Item, conditional_fields, dim_lookup, item_list_type, sized_by
 from flopy4.mf6.item_table import ItemTable, Rows
+from flopy4.mf6.lazy import derived
 from flopy4.mf6.package import Package
 from flopy4.mf6.period_arrays import is_cleared, is_grid_package
 from flopy4.mf6.record import Record, record_type
@@ -104,7 +105,9 @@ def _period_dataarray(
         value = np.asarray(value)
     if meta.get("index"):
         value = _to_file_index(value)
-    return _mark_netcdf(_grid_shaped(value, meta, nlay, layer), meta)
+    shaped = _grid_shaped(value, meta, nlay, layer)
+    derived(shaped.data, value)
+    return _mark_netcdf(shaped, meta)
 
 
 def materialize(data: Any) -> Any:

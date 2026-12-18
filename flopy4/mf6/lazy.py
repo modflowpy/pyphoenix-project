@@ -1,6 +1,8 @@
 """Lazy arrays, like dask's: computed on request, so read a few chunks at a time."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from math import prod
 from typing import Any
 
@@ -94,4 +96,92 @@ class Slabs:
         if not self._lazy:
             return np.asarray(self._data)
         part = self._data[start:stop] if self._data.ndim else self._data
-        return np.asarray(part.compute())
+        values = np.asarray(part.compute())
+        if (recorder := _RECORDER.get()) is not None:
+            recorder.record(self._data, start, stop, values)
+        return values
+
+
+class Recorder:
+    """
+    Record something about lazy arrays' values as they're computed, so it
+    needn't be computed again.
+
+    A grid package's period arrays are checked against each other when the
+    package is written. The check only needs to know which cells have a
+    value, but finding that out for a dask array means computing it, and the
+    write computes it anyway. So the package sets up a recorder for its dask
+    arrays, then writes. Whenever `Slabs` computes a slab of one of them, the
+    recorder applies `func` to the slab's values and keeps the result. Once
+    it's seen all of an array, the result goes in `results`, flattened, under
+    the array's dask name. The check uses those instead of computing the
+    arrays again.
+
+    The writer sometimes makes a new array from one it's given before writing
+    it, e.g. shaping it like the grid. The new array has its own dask name,
+    so `derived` tells the recorder to record it as the original.
+
+    Identical results, e.g. the same boundary cells in many periods, are only
+    kept once.
+
+    Parameters
+    ----------
+    names : iterable of str
+        Dask names of the arrays to record.
+    func : callable
+        What to record, applied to each slab's values elementwise, e.g.
+        `flopy4.mf6.period_arrays.has_value`.
+    """
+
+    def __init__(self, names: Iterable[str], func: Callable[[np.ndarray], np.ndarray]) -> None:
+        self.results: dict[str, np.ndarray] = {}
+        self._func = func
+        self._names = {n: n for n in names}  # dask name -> name to record it as
+        self._partial: dict[str, tuple[np.ndarray, set[tuple[int, int]]]] = {}
+        self._distinct: dict[tuple[int, bytes], np.ndarray] = {}
+
+    def derived(self, data: Any, source: Any) -> None:
+        """Record `data` as `source`, which it was made from without changing
+        the values or their order (a reshape, say)."""
+        if is_lazy(data) and is_lazy(source) and source.name in self._names:
+            self._names[data.name] = self._names[source.name]
+
+    def record(self, data: Any, start: int, stop: int, values: np.ndarray) -> None:
+        """Record `func` of `values`, those of `data` from `start` to `stop`
+        along its first axis, if it's an array we're recording."""
+        name = self._names.get(data.name)
+        if name is None or name in self.results:
+            return
+        result, seen = self._partial.setdefault(name, (np.empty(data.size, bool), set()))
+        row = prod(data.shape[1:])
+        result[start * row : stop * row] = self._func(values).reshape(-1)
+        seen.add((start, stop))
+        if sum(b - a for a, b in seen) == (len(data) if data.ndim else 1):
+            del self._partial[name]
+            key = (result.size, np.packbits(result).tobytes())
+            self.results[name] = self._distinct.setdefault(key, result)
+
+
+_RECORDER: ContextVar[Recorder | None] = ContextVar("recorder", default=None)
+
+
+@contextmanager
+def recording(recorder: Recorder | None) -> Iterator[None]:
+    """
+    Have `Slabs` report to `recorder` in this block, if one is given.
+
+    This is a context variable instead of a parameter so the writer code in
+    between needn't know about it.
+    """
+    token = _RECORDER.set(recorder)
+    try:
+        yield
+    finally:
+        _RECORDER.reset(token)
+
+
+def derived(data: Any, source: Any) -> None:
+    """Tell the current recorder, if any, to record `data` as `source`, which
+    it was made from without changing the values or their order."""
+    if (recorder := _RECORDER.get()) is not None:
+        recorder.derived(data, source)

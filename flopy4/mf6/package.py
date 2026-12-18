@@ -34,11 +34,13 @@ from flopy4.mf6.item import (
 )
 from flopy4.mf6.item_table import ItemTable
 from flopy4.mf6.keys import key_errors
+from flopy4.mf6.lazy import Recorder, recording
 from flopy4.mf6.load_context import LoadContext
 from flopy4.mf6.period_arrays import (
     check_grid_periods,
     check_series_link_ends,
     dense,
+    has_value,
     is_cleared,
     is_grid_package,
     split_tas,
@@ -738,12 +740,24 @@ class Package(Component, ABC):
     def write(self, format: str = MF6, context: Optional[WriteContext] = None) -> None:
         self._sync_dims()
         self._check_periods()
-        self._check_grid_periods()
+        # Check a grid package's period arrays before writing anything, unless
+        # some are dask arrays. Those are checked after, from what the write
+        # computed (see `Recorder`), so they're only computed once. So if the
+        # check fails, some files may already be written.
+        grid = self._grid_periods()
+        arrays = [a for p in grid or () for v in p.values() for a in v.values()]
+        lazy = {a.name for a in arrays if _is_dask(a)}
+        if grid and not lazy:
+            self._check_grid_periods(*grid)
         self._check_tas_refs()
         self._check_ts_refs()
         self._check_obs_ids()
         self._check_keys()
-        super().write(format=format, context=context)
+        recorder = Recorder(lazy, has_value) if lazy else None
+        with recording(recorder):
+            super().write(format=format, context=context)
+        if grid and recorder is not None:
+            self._check_grid_periods(*grid, computed=recorder.results)
 
     def _check_keys(self) -> None:
         """Raise if a key is repeated or names nothing (see
@@ -776,12 +790,11 @@ class Package(Component, ABC):
                         "MF6 won't read this block"
                     )
 
-    def _check_grid_periods(self) -> None:
-        """Raise if a grid package's period arrays don't have values in the
-        cells MF6 would read them in (see
-        `flopy4.mf6.period_arrays.check_grid_periods`)."""
+    def _grid_periods(self) -> tuple[dict[str, dict[int, Any]], dict[int, dict[str, Any]]] | None:
+        """A grid package's stress and aux periods, if it has arrays to check
+        against each other (see `flopy4.mf6.period_arrays.check_grid_periods`)."""
         if not is_grid_package(type(self)):
-            return
+            return None
         stress: dict[str, dict[int, Any]] = {}
         aux: dict[int, dict[str, Any]] = {}
         for f in self._period_array_fields():
@@ -791,9 +804,20 @@ class Package(Component, ABC):
             else:
                 stress[f.name] = periods
         if len(stress) == 1 and not aux:
-            return  # nothing to compare
+            return None  # nothing to compare
+        return stress, aux
+
+    def _check_grid_periods(
+        self,
+        stress: Mapping[str, Mapping[int, Any]],
+        aux: Mapping[int, Mapping[str, Any]],
+        computed: Mapping[str, np.ndarray] = {},
+    ) -> None:
+        """Raise if a grid package's period arrays don't have values in the
+        cells MF6 would read them in (see
+        `flopy4.mf6.period_arrays.check_grid_periods`)."""
         try:
-            check_grid_periods(stress, aux, domain=self._active_cells())
+            check_grid_periods(stress, aux, domain=self._active_cells(), computed=computed)
         except ValueError as e:
             raise ValueError(f"{type(self).__name__} {self.name}: {e}") from None
 
