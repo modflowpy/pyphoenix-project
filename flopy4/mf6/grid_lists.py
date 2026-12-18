@@ -15,6 +15,7 @@ from flopy4.mf6.constants import FILL_DNODATA
 from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.package import Package
 from flopy4.mf6.period_arrays import is_grid_package
+from flopy4.mf6.period_state import period_states
 
 
 def list_class(cls: type[Package]) -> type[Package]:
@@ -38,15 +39,21 @@ def grid_to_list(pkg: Package, **kwargs: Any) -> Package:
     (``readarraygrid``, ``export_array_netcdf``) excepted. `kwargs` go to
     the list package, for its ``parent`` or ``filename``.
 
-    Rows are `LazyTable` s, read a chunk of cells at a time when used. With
-    dask arrays, finding how many rows each period has reads every chunk
-    once, here; nothing else is held."""
+    Rows are `LazyTable` s. From dask arrays, they're read a chunk of cells
+    at a time when used, and finding how many rows each period has reads
+    every chunk once, here. From numpy arrays, each period's rows are found
+    here, and only they're held."""
     cls = list_class(type(pkg))
     shape = _cell_shape(pkg)
 
-    fields = pkg._period_array_fields()
-    kpers = sorted({k for f in fields for k in pkg._period_dict(f) or {}})
-    states = pkg.period_states()
+    # values change only at blocks, so the blocks alone, numbered from 0,
+    # give the values in the periods that have one
+    blocks, shapes, _ = pkg.period_blocks()
+    kpers = sorted(blocks)
+    states = period_states(
+        {i: blocks[k] for i, k in enumerate(kpers)}, "grid", len(kpers), shapes,
+        pkg._active_cells(),
+    )  # fmt: skip
     names = getattr(pkg, "auxiliary", None)
     aux = [] if names is None else [str(n).lower() for n in np.atleast_1d(names)]
     item_cls = cls.StressPeriodData  # type: ignore[attr-defined]
@@ -54,8 +61,8 @@ def grid_to_list(pkg: Package, **kwargs: Any) -> Package:
     stress = [t for t in states if t in item_fields]
     tags = stress + [f"aux:{n}" for n in aux]
 
-    def table(kper: int) -> LazyTable:
-        arrays = [states[t][kper] for t in tags]
+    def table(i: int) -> LazyTable:
+        arrays = [states[t][i] for t in tags]
         return _Rows(item_cls, arrays, stress, len(aux), shape).table()
 
     options = {
@@ -65,7 +72,8 @@ def grid_to_list(pkg: Package, **kwargs: Any) -> Package:
         and f.name in attrs.fields_dict(type(pkg))  # type: ignore[arg-type]
         and not isinstance(getattr(pkg, f.name), Component)
     }
-    return cls(**options, stress_period_data={k: table(k) for k in kpers}, **kwargs)  # type: ignore[call-arg]
+    spd = {k: table(i) for i, k in enumerate(kpers)}
+    return cls(**options, stress_period_data=spd, **kwargs)  # type: ignore[call-arg]
 
 
 def _cell_shape(pkg: Package) -> tuple[int, ...]:
@@ -106,7 +114,10 @@ class _Rows:
             ).compute()
         else:
             self.cells = [(0, arrays[0].shape[0])]
-            counts = [self.chunk(0)[0].size]
+            rows = self._chunk(0)
+            self.chunk = lambda i: rows
+            self.arrays = []
+            counts = [rows[0].size]
         self.starts = np.cumsum((0, *counts))
 
     def _chunk(self, i: int) -> tuple[np.ndarray, list[np.ndarray]]:

@@ -162,3 +162,34 @@ def test_mf6_gives_the_same_heads(function_tmpdir):
         return (ws / "gwf.hds").read_bytes()
 
     assert run(function_tmpdir / "grid", "grid") == run(function_tmpdir / "list", "list")
+
+
+def test_periods_without_blocks_cost_nothing():
+    """Converting reads the periods with a block, not every period."""
+    import tracemalloc
+
+    rng = np.random.default_rng(3)
+    big = (4, 50, 50)
+    stage = np.where(rng.random(big) < 0.3, 1.0, D)
+
+    def peak(nper):
+        gwf = Gwf(
+            name="gwf",
+            dis=Dis(nlay=4, nrow=50, ncol=50, delr=1.0, delc=1.0, top=0.0,
+                    botm=[-1.0, -2.0, -3.0, -4.0]),
+            dims={"nper": nper},
+        )  # fmt: skip
+        rivg = Rivg(
+            parent=gwf,
+            stage={0: stage, nper - 1: stage},
+            cond={0: stage, nper - 1: stage},
+            rbot={0: stage, nper - 1: stage},
+        )
+        tracemalloc.start()
+        try:
+            grid_to_list(rivg)
+            return tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+    assert peak(400) < 1.5 * peak(4)
