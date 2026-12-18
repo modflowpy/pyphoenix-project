@@ -15,7 +15,7 @@ from modflow_devtools.dfns.schema import split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
-from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, reshape
+from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, _is_dask, reshape
 from flopy4.mf6.component import Component
 from flopy4.mf6.constants import GRID_DIMS, MF6
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
@@ -481,6 +481,11 @@ class Package(Component, ABC):
                         raise ValueError(f"{f.name} can't come from a time-array series ({a})")
                     return a
                 if flat and a.ndim > 1:
+                    if _is_dask(a):
+                        # chunks whole along all but the first axis, so each is
+                        # a run of the flat array and shaping it like the grid
+                        # again, to write it, needn't regroup values
+                        a = a.rechunk({0: "auto", **{i: -1 for i in range(1, a.ndim)}})
                     a = a.ravel()
                 if integer and isinstance(a, np.ndarray):
                     a = a.astype(np.int64)

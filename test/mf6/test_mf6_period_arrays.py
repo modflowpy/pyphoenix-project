@@ -507,3 +507,15 @@ def test_dense_constant_periods_need_shape():
     with pytest.raises(ValueError, match="one value"):
         dense({0: np.asarray(1.0)}, nper=2)
     np.testing.assert_array_equal(dense({0: np.asarray(1.0)}, nper=2, shape=(3,)), np.ones((2, 3)))
+
+
+def test_lazy_grid_period_array_is_held_by_whole_layers():
+    """A dask array given by grid cells is held flat, each chunk whole
+    layers, so shaping it like the grid again needn't regroup its values."""
+    da = pytest.importorskip("dask.array")
+    values = np.arange(2 * 3 * 4, dtype=float).reshape(2, 3, 4)
+    wel = Welg(q={0: da.from_array(values, chunks=(1, 2, 3))})
+    q = wel.q[0]
+    assert q.shape == (24,)
+    assert all(c % 12 == 0 for c in q.chunks[0])
+    np.testing.assert_array_equal(q.compute(), values.ravel())
