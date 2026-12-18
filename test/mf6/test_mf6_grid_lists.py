@@ -184,6 +184,11 @@ def test_cells_are_read_once():
     assert cols["stage"].tolist() == stage[stage != D].tolist()
     assert cols["rbot"].tolist() == (stage[stage != D] - 1).tolist()
     assert len(reads) == 3
+    # the cells are held for one read: reading again reads them again
+    again = table[0 : len(table)].columns
+    assert again["stage"].tolist() == cols["stage"].tolist()
+    assert again["rbot"].tolist() == cols["rbot"].tolist()
+    assert len(reads) == 6
 
 
 def test_mf6_gives_the_same_heads(function_tmpdir):

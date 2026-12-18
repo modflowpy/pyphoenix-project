@@ -103,7 +103,7 @@ class _Rows:
     `FILL_DNODATA` where there's none, read a chunk of cells at a time.
     The boundary cells are those array `cells` has values at. From dask
     arrays, array `cells` is read here, and its boundary cells and values
-    there held."""
+    there held until a chunk's rows are first read."""
 
     def __init__(
         self,
@@ -119,7 +119,7 @@ class _Rows:
         self.chunk: Callable[[int], tuple[np.ndarray, list[np.ndarray]]] = lru_cache(maxsize=2)(
             self._chunk
         )
-        self.held: list[tuple[np.ndarray, np.ndarray]] = []
+        self.held: list[tuple[np.ndarray, np.ndarray] | None] = []
         if any(_is_dask(a) for a in arrays):
             import dask
             import dask.array as da
@@ -128,10 +128,11 @@ class _Rows:
             bounds = np.cumsum((0, *key.chunks[0]))
             self.cells = list(zip(bounds[:-1], bounds[1:]))
             parts = key.to_delayed().ravel()
-            self.held = list(
-                dask.compute(*(dask.delayed(_held)(p, a) for p, (a, _) in zip(parts, self.cells)))
+            held = dask.compute(
+                *(dask.delayed(_held)(p, a) for p, (a, _) in zip(parts, self.cells))
             )
-            counts = [n.size for n, _ in self.held]
+            counts = [n.size for n, _ in held]
+            self.held = list(held)
         else:
             self.cells = [(0, arrays[0].shape[0])]
             rows = self._chunk(0)
@@ -143,15 +144,18 @@ class _Rows:
     def _chunk(self, i: int) -> tuple[np.ndarray, list[np.ndarray]]:
         """Chunk `i`'s boundary nodes, and each array's values there."""
         a, b = self.cells[i]
-        arrays = [x for j, x in enumerate(self.arrays) if j != self.key or not self.held]
+        kept = self.held[i] if self.held else None
+        if kept is not None:
+            self.held[i] = None
+        arrays = [x for j, x in enumerate(self.arrays) if j != self.key or kept is None]
         parts = [x[a:b] for x in arrays]
         if any(_is_dask(x) for x in parts):
             import dask
 
             parts = list(dask.compute(*parts))
         values = [np.asarray(x) for x in parts]
-        if self.held:
-            nodes, held = self.held[i]
+        if kept is not None:
+            nodes, held = kept
             values = [v[nodes - a] for v in values]
             values.insert(self.key, held)
             return nodes, values
