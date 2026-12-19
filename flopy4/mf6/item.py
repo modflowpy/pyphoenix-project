@@ -16,7 +16,7 @@ identified by its own keyword token (SAVE/PRINT, STATUS/CONCENTRATION/...).
 """
 
 import ast
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, ClassVar, Literal, Union, cast, get_args, get_origin
@@ -48,7 +48,7 @@ def _is_one_cellid(f: attrs.Attribute) -> bool:
     return f.metadata.get("type") == "cellid"
 
 
-def cellid_widths(rows: "list[Item]") -> dict[str, int]:
+def cellid_widths(rows: "Iterable[Item]") -> dict[str, int]:
     """Each cellid column's width, by name, from the first of ``rows`` that
     gives it a cell."""
     widths: dict[str, int] = {}

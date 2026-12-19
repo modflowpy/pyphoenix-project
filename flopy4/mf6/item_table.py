@@ -24,7 +24,7 @@ import numpy as np
 
 from flopy4.mf6._types import to_ts_value, to_ts_values
 from flopy4.mf6.codec.reader.transformer.rows import without_comments
-from flopy4.mf6.constants import FILL_INT64
+from flopy4.mf6.constants import FILL_INT64, ROW_BATCH
 from flopy4.mf6.item import (
     Item,
     RowContext,
@@ -40,6 +40,7 @@ from flopy4.mf6.item import (
     is_cellid,
     number_kind,
 )
+from flopy4.mf6.number_text import Columns
 from flopy4.mf6.write_context import list_hash
 from flopy4.spec import is_array
 from flopy4.utils import parse_number
@@ -368,18 +369,16 @@ class ItemTable(MutableSequence):
         values = [self.values(name) for name in names]
         return [self.item_cls(**dict(zip(names, row))) for row in zip(*values)]
 
-    def tokens(self) -> list[tuple] | None:
-        """Each row's tokens, as `Item.to_tokens` makes them, or None if a
+    def token_columns(self) -> list[np.ndarray] | None:
+        """The rows' tokens by position, but for a boundname, or None if a
         column isn't numbers."""
         cls = self.item_cls
         if cls.keyword() or cls._columns:
             return None
-        cols: list[list] = []
-        boundnames = None
+        cols: list[np.ndarray] = []
         for f in cls.fields():
             col = self.columns.get(f.name)
             if f.name == "boundname":
-                boundnames = None if col is None else col.tolist()
                 continue
             meta = f.metadata
             if meta.get("_keyword") or meta.get("direction") or meta.get("child"):
@@ -402,13 +401,17 @@ class ItemTable(MutableSequence):
                 col = np.where(col == FILL_INT64, 0, col + 1)
             elif number_kind(f) == "index":
                 col = col + 1
-            if col.ndim == 1:
-                cols.append(col.tolist())
-            else:
-                cols.extend(col.T.tolist())
-        rows = list(zip(*cols)) if cols else [()] * self._n
-        if boundnames is not None:
-            rows = [(*r, b) if b else r for r, b in zip(rows, boundnames)]
+            cols.extend([col] if col.ndim == 1 else col.T)
+        return cols
+
+    def tokens(self) -> list[tuple] | None:
+        """Each row's tokens, as `Item.to_tokens` makes them, or None if a
+        column isn't numbers."""
+        if (cols := self.token_columns()) is None:
+            return None
+        rows = list(zip(*(col.tolist() for col in cols))) if cols else [()] * self._n
+        if (boundnames := self.columns.get("boundname")) is not None:
+            rows = [(*r, b) if b else r for r, b in zip(rows, boundnames.tolist())]
         return rows
 
     def _width(self, name: str) -> int | None:
@@ -671,7 +674,7 @@ def list_tokens(
 
 class Rows(Sequence):
     """A block's list rows as tuples (see `list_tokens`), made when
-    read, so a write holds one block's tuples at a time.
+    read, so a write holds `ROW_BATCH` tuples at a time.
 
     A list that can go to a file of its own (see `write_external_lists`)
     has its `field`, as its `ListKey` names it, and its `item_cls` and
@@ -725,9 +728,45 @@ class Rows(Sequence):
         rows.open_close, rows.open_close_binary = path, binary
         return rows
 
-    def __iter__(self) -> Iterator:
+    def _batches(self) -> Iterator[tuple["list | ItemTable", Any]]:
+        """Up to `ROW_BATCH` rows at a time, and their cellids' widths for
+        `list_tokens`."""
         for part in self._parts:
-            yield from list_tokens(part, self._ncelldim)
+            widths: "int | dict[str, int] | None" = self._ncelldim
+            for i in range(0, len(part), ROW_BATCH):
+                batch = part[i : i + ROW_BATCH]
+                if widths is None and not (
+                    isinstance(batch, ItemTable) and batch.token_columns() is not None
+                ):  # from all the rows, as a batch may have no cell
+                    widths = cellid_widths(row for row in part if not isinstance(row, str))
+                yield batch, widths
+
+    def __iter__(self) -> Iterator:
+        for batch, widths in self._batches():
+            yield from list_tokens(batch, widths)
+
+    def batches(self) -> Iterator[list | Columns]:
+        """The rows' tokens, up to `ROW_BATCH` rows at a time: by column if
+        they're all numbers but for a boundname, else by row."""
+        for batch, widths in self._batches():
+            if isinstance(batch, ItemTable) and (numbers := batch.token_columns()):
+                names = batch.columns.get("boundname")
+                yield Columns(numbers, None if names is None else names.tolist())
+            else:
+                yield list_tokens(batch, widths)
+
+    def arrays(self) -> Iterator[np.ndarray | None]:
+        """The rows' tokens as 2D arrays of floats, up to `ROW_BATCH` rows
+        each, or None for rows not all numbers or not all as long."""
+        for batch, widths in self._batches():
+            if isinstance(batch, ItemTable) and "boundname" not in batch.columns:
+                if cols := batch.token_columns():
+                    yield np.column_stack(cols).astype(np.float64, copy=False)
+                    continue
+            try:
+                yield np.array(list_tokens(batch, widths), dtype=np.float64)
+            except (TypeError, ValueError):
+                yield None
 
     def __len__(self) -> int:
         return sum(len(part) for part in self._parts)

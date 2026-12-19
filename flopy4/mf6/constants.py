@@ -12,3 +12,6 @@ GRID_DIMS: dict[int, tuple[tuple[str, str], ...]] = {
     2: (("nlay", "layer"), ("ncpl", "cell")),
     1: (("nodes", "node"),),
 }
+
+# the most list rows to make tuples or text of at once
+ROW_BATCH = 10_000

@@ -489,7 +489,6 @@
     "END PERIOD 5",
     "",
     "BEGIN PERIOD 6",
-    "",
     "END PERIOD 6",
     "",
     "BEGIN PERIOD 7",
@@ -497,7 +496,6 @@
     "END PERIOD 7",
     "",
     "BEGIN PERIOD 8",
-    "",
     "END PERIOD 8",
     "",
     "BEGIN PERIOD 9",
@@ -505,7 +503,6 @@
     "END PERIOD 9",
     "",
     "BEGIN PERIOD 10",
-    "",
     "END PERIOD 10",
     "",
     "BEGIN PERIOD 11",
@@ -513,7 +510,6 @@
     "END PERIOD 11",
     "",
     "BEGIN PERIOD 12",
-    "",
     "END PERIOD 12"
   ]
 }

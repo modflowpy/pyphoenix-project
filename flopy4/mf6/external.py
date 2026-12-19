@@ -66,7 +66,7 @@ class _Target:
     values: "xr.DataArray | Rows"
     binary: bool
     hash: str | None = None  # the values' hash when loaded
-    records: np.ndarray | None = None  # a list's rows, for a binary file
+    spec: list[tuple[str, int]] | None = None  # a list's row layout, if binary
     # written to a file because `WriteContext.array_format` says to, and
     # where to if it can't be `path`, absolute, normalized
     forced: bool = False
@@ -282,8 +282,8 @@ def _write_targets(
 
     for t in writes:
         if isinstance(t.values, Rows):
-            if t.records is not None:
-                _write_binary_list_file(t.path, t.records)
+            if t.spec is not None:
+                _write_binary_list_file(t.path, t.values, t.spec)
             else:
                 _write_list_file(t.path, t.values)
         elif t.binary:
@@ -438,19 +438,19 @@ def _list_target(
         # of beforehand: a period's (MAXBOUND), not every other's (TDIS's
         # PERIODDATA), so only its own ListIO makes another one binary
         fmt = "open/close"
-    records = None
+    spec = None
     if fmt == "binary":
         spec = rows.binary_spec()
-        records = None if spec is None else _binary_records(rows, spec)
-        if records is None:
+        if spec is None or any(_binary_records(table, spec) is None for table in rows.arrays()):
+            spec = None
             if io.format == "binary":
                 warn(f"{where}: MF6 can't read these rows from a binary file; writing them as text")
             fmt = "open/close"
         elif io.format is None and (threshold := context.binary_threshold) is not None:
-            if records.nbytes <= threshold:
+            if len(rows) * _binary_list_dtype(spec).itemsize <= threshold:
                 if io.path is None:
                     return None
-                fmt, records = "open/close", None
+                fmt, spec = "open/close", None
     binary = fmt == "binary"
     path = io.path
     if path is None:
@@ -458,9 +458,7 @@ def _list_target(
         if kper is not None:
             stem += f"_p{kper + 1}"
         path = filename.parent / f"{stem}.{'bin' if binary else 'txt'}"
-    return _Target(
-        block_name, key, None, where, _absolute(path, root), rows, binary, io.hash, records
-    )
+    return _Target(block_name, key, None, where, _absolute(path, root), rows, binary, io.hash, spec)
 
 
 def _absolute(path: Path, root: Path) -> Path:
@@ -546,7 +544,7 @@ def _write_list_file(path: Path, rows: Rows) -> None:
     as in the block."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as f:
-        f.write(data2lines(rows, inset="") + "\n")
+        f.writelines(data2lines(rows, inset=""))
 
 
 def _binary_list_dtype(spec: "list[tuple[str, int]]") -> np.dtype:
@@ -554,15 +552,12 @@ def _binary_list_dtype(spec: "list[tuple[str, int]]") -> np.dtype:
     return np.dtype([(f"f{i}", piece, (n,)) for i, (piece, n) in enumerate(spec)])
 
 
-def _binary_records(rows: Rows, spec: "list[tuple[str, int]]") -> np.ndarray | None:
-    """`rows` as a binary list file's records, laid out by `spec`, or None
-    if they don't fit it: a word where a number goes (a time series'
-    name), a fraction where an integer does, or another count of values."""
-    try:
-        table = np.array(list(rows), dtype=np.float64)
-    except (TypeError, ValueError):
-        return None
-    if table.ndim != 2 or table.shape[1] != sum(n for _, n in spec):
+def _binary_records(table: np.ndarray | None, spec: "list[tuple[str, int]]") -> np.ndarray | None:
+    """A `table` of rows (see `Rows.arrays`) as a binary list file's records,
+    laid out by `spec`, or None if they don't fit it: a word where a number
+    goes (a time series' name), a fraction where an integer does, or another
+    count of values."""
+    if table is None or table.ndim != 2 or table.shape[1] != sum(n for _, n in spec):
         return None
     records = np.empty(len(table), dtype=_binary_list_dtype(spec))
     start = 0
@@ -579,11 +574,16 @@ def _binary_records(rows: Rows, spec: "list[tuple[str, int]]") -> np.ndarray | N
     return records
 
 
-def _write_binary_list_file(path: Path, records: np.ndarray) -> None:
-    """Write `records` as MF6 reads an OPEN/CLOSE (BINARY) list file: each
-    row's values back to back, with no header (see `read_binary_list_file`)."""
+def _write_binary_list_file(path: Path, rows: Rows, spec: "list[tuple[str, int]]") -> None:
+    """Write `rows`, which fit `spec`, as MF6 reads an OPEN/CLOSE (BINARY)
+    list file: each row's values back to back, with no header (see
+    `read_binary_list_file`)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(records.tobytes())
+    with path.open("wb") as f:
+        for table in rows.arrays():
+            records = _binary_records(table, spec)
+            assert records is not None  # as `_list_target` checked
+            f.write(records.tobytes())
 
 
 # --- reading ---------------------------------------------------------------

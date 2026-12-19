@@ -1,6 +1,8 @@
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from functools import partial
 from io import StringIO
+from itertools import islice
 from pathlib import PurePath
 from typing import Any, Literal
 
@@ -9,7 +11,9 @@ import xarray as xr
 from numpy.typing import NDArray
 
 from flopy4.mf6._types import Scalar
+from flopy4.mf6.constants import ROW_BATCH
 from flopy4.mf6.lazy import Slabs, is_lazy
+from flopy4.mf6.number_text import Columns, array_text, columns_text, map_in_order
 from flopy4.mf6.write_context import ArrayFormat, FloatPrecision, WriteContext
 
 _NUMBER_RE = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
@@ -194,10 +198,10 @@ def array2string(value: NDArray, precision: "FloatPrecision | None" = None) -> s
 
     if np.issubdtype(value.dtype, np.floating):
         if precision is None or precision == "lossless":
-            return "\n".join(" ".join(map(repr, row)) for row in value.tolist())
+            return array_text(value)
         format = f"%.{precision}e"
     elif np.issubdtype(value.dtype, np.integer):
-        format = "%d"
+        return array_text(value)
     else:
         format = "%s"
 
@@ -251,25 +255,40 @@ def array2text(
     """
     if data.ndim > 3:
         raise ValueError(f"Arrays with ndim > 3 are not supported, got ndim={data.ndim}")
-    if data.ndim < 2:
-        before = indent
-        for slab in Slabs(data):
+
+    def text(piece: tuple[str, NDArray]) -> str:
+        before, values = piece
+        return before + array2string(values, precision).replace("\n", "\n" + indent)
+
+    yield from map_in_order(text, _array_pieces(data, indent))
+    if data.ndim < 2 or 0 not in data.shape:
+        yield "\n"
+
+
+def _array_pieces(data: Any, indent: str) -> Iterator[tuple[str, NDArray]]:
+    """Yield up to `_BATCH` of an array's values at a time, with the text
+    that goes before them."""
+    before = indent
+    for slab in Slabs(data):
+        if data.ndim < 2:
             slab = np.atleast_1d(slab)
             for i in range(0, len(slab), _BATCH):
-                yield before + array2string(slab[i : i + _BATCH], precision)
+                yield before, slab[i : i + _BATCH]
                 before = " "
-        yield "\n"
-        return
-    for slab in Slabs(data):
+            continue
         for layer in slab if slab.ndim == 3 else [slab]:
-            if layer.shape[1] > _BATCH:
+            ncol = layer.shape[1]
+            if ncol > _BATCH:
                 for row in layer:
-                    yield from array2text(row, precision, indent)
+                    for i in range(0, ncol, _BATCH):
+                        yield before, row[i : i + _BATCH]
+                        before = " "
+                    before = "\n" + indent
                 continue
-            step = _BATCH // max(layer.shape[1], 1)
+            step = _BATCH // max(ncol, 1)
             for i in range(0, len(layer), step):
-                text = array2string(layer[i : i + step], precision)
-                yield indent + text.replace("\n", "\n" + indent) + "\n"
+                yield before, layer[i : i + step]
+                before = "\n" + indent
 
 
 def array_lines(value: xr.DataArray, name: str, context: WriteContext) -> Iterator[str]:
@@ -323,13 +342,31 @@ def list_file_record(value: Sequence) -> str:
     return f"OPEN/CLOSE {quote_if_needed(path)}{binary}"
 
 
-def data2lines(value: Sequence, inset: str = " ") -> str:
+def data2lines(value: Iterable, inset: str = " ") -> Iterator[str]:
     """
-    Pre-format list data rows to a single newline-joined string.
+    Yield list rows' text in pieces, a line per row, each ending with a
+    newline. Rows are joined many at a time, as iterating over them in a
+    Jinja template is much slower.
+    """
 
-    Replaces per-row Jinja2 template iteration (which incurs sandbox
-    getattr overhead for every cell) with a single Python string join.
-    Functionally equivalent to the list macro's ``{% for row %}{{ record(row) }}``
-    loop but ~10x faster for large packages.
-    """
-    return "\n".join(inset + " ".join(quote_if_needed(x) for x in row) for row in value)
+    def text(batch: list | Columns) -> str:
+        if isinstance(batch, Columns):
+            names = batch.boundnames
+            if names is not None:
+                names = [quote_if_needed(name) if name else "" for name in names]
+            return columns_text(Columns(batch.numbers, names), inset)
+        return "".join([inset + " ".join(map(quote_if_needed, row)) + "\n" for row in batch])
+
+    if (batches := getattr(value, "batches", None)) is None:
+        rows = iter(value)
+        batches = partial(iter, lambda: list(islice(rows, ROW_BATCH)), [])
+    yield from map_in_order(text, batches())
+
+
+def list_lines(value: Sequence) -> Iterator[str]:
+    """Yield a list's text in pieces: its rows, or the OPEN/CLOSE record for
+    one `write_external_lists` wrote to a file."""
+    if record := list_file_record(value):
+        yield f" {record}\n"
+    else:
+        yield from data2lines(value)
