@@ -59,7 +59,8 @@ def array_how(
     an array whose values are all equal is CONSTANT; unless it's marked
     `layered`, a layered array whose layers each are is LAYERED CONSTANT.
     A lazy array skips the constant checks (they'd compute it) and is
-    INTERNAL, LAYERED for a layered one.
+    INTERNAL, LAYERED for a layered one, unless marked `layered`, whose
+    layers are each checked as they're written.
     """
     # arrays of fields MF6 reads from NetCDF are marked by egress
     if netcdf and value.attrs.get("netcdf", False):
@@ -75,7 +76,7 @@ def array_how(
     internal = (value.attrs.get("format") or array_format) == "internal"
     as_layers = value.attrs.get("layered") if layered else False
     if as_layers:
-        return "layered internal" if lazy else "layered mixed"
+        return "layered mixed"
     if lazy:
         return "layered internal" if as_layers is None else "internal"
     if not internal and value.max() == value.min():
@@ -113,23 +114,15 @@ def binary_option(value: xr.DataArray, layer: int | None = None) -> str:
 
 
 def layer_is_constant(
-    value: xr.DataArray, layer: int, array_format: "ArrayFormat | None" = None
+    value: xr.DataArray, layer: int, data: NDArray, array_format: "ArrayFormat | None" = None
 ) -> bool:
-    """Whether to write a layer of layered `value` CONSTANT: if all its
-    values are equal, unless its `ArrayIO.format` (else the whole
-    array's, else `array_format`, the context's) is "internal"."""
+    """Whether to write a layer of layered `value`, whose values are `data`,
+    CONSTANT: if they're all equal, unless its `ArrayIO.format` (else the
+    whole array's, else `array_format`, the context's) is "internal"."""
     fmt = value.attrs.get("layer_format", {}).get(layer) or value.attrs.get("format")
     if (fmt or array_format) == "internal":
         return False
-    return is_constant(value.isel(nlay=layer))
-
-
-def is_constant(value: xr.DataArray) -> bool:
-    """Whether every value of `value` is the same. False for a lazy array,
-    which would have to be computed to tell."""
-    if is_lazy(value.data):
-        return False
-    return bool(value.max() == value.min())
+    return bool(data.max() == data.min())
 
 
 def format_float(value: float, precision: "FloatPrecision | None" = None) -> str:
@@ -320,16 +313,18 @@ def array_lines(value: xr.DataArray, name: str, context: WriteContext) -> Iterat
     else:
         yield "\n"
         paths = value.attrs.get("layer_open_close", {}) if how == "layered mixed" else {}
-        layers = Slabs(value.data)
+        layers = Slabs(value.data, skip=paths)
         for k in range(len(value)):
             if k in paths:
                 yield open_close(paths[k], k)
-            elif how == "layered constant" or (
-                how == "layered mixed" and layer_is_constant(value, k, context.array_format)
+                continue
+            data = layers[k]  # computed to write it in any case
+            if how == "layered constant" or (
+                how == "layered mixed" and layer_is_constant(value, k, data, context.array_format)
             ):
-                yield f" CONSTANT {array2const(value[k], precision)}\n"
+                yield f" CONSTANT {array2const(xr.DataArray(data), precision)}\n"
             else:
-                yield from internal(layers[k], k)
+                yield from internal(data, k)
 
 
 def list_file_record(value: Sequence) -> str:

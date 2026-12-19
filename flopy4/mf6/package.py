@@ -35,7 +35,7 @@ from flopy4.mf6.item import (
 from flopy4.mf6.item_table import ItemTable
 from flopy4.mf6.keys import key_errors
 from flopy4.mf6.lazy import Recorder, recording
-from flopy4.mf6.load_context import LoadContext
+from flopy4.mf6.load_context import Chunks, LoadContext
 from flopy4.mf6.period_arrays import (
     check_grid_periods,
     check_series_link_ends,
@@ -911,6 +911,7 @@ class Package(Component, ABC):
         name: "str | None" = None,
         *,
         context: LoadContext | None = None,
+        chunks: "Chunks | None" = None,
     ) -> "Package":
         """Load from an MF6 text input file.
 
@@ -931,6 +932,9 @@ class Package(Component, ABC):
             By default, relative paths in the file resolve against its
             own directory. To load a file from a simulation on its own,
             give the simulation directory as the context's workspace.
+        chunks :
+            Load the arrays in files of their own lazily, as dask arrays
+            (see ``LoadContext.chunks``). Overrides the context's.
         """
         from flopy4.mf6.codec.reader import load as _codec_load
         from flopy4.mf6.converter.ingress.structure import structure_component
@@ -939,6 +943,8 @@ class Package(Component, ABC):
         context = context or LoadContext(workspace=path.parent)
         if dims:
             context = attrs.evolve(context, dims=dims)
+        if chunks is not None:
+            context = attrs.evolve(context, chunks=chunks)
         with open(path) as _f:
             _raw = _codec_load(_f)
         _pkg = structure_component(_raw, cls, context=context, name=name)

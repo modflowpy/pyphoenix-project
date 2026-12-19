@@ -2,13 +2,14 @@
 control records, text or binary."""
 
 import os
+import shutil
 import struct
 import threading
 import warnings
-from collections.abc import Iterator
+from collections.abc import Collection, Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import attrs
 import numpy as np
@@ -18,16 +19,20 @@ import xarray as xr
 from flopy4.mf6.codec.reader.transformer.rows import array_values
 from flopy4.mf6.codec.writer.filters import array2text, data2lines
 from flopy4.mf6.item_table import Rows
-from flopy4.mf6.lazy import Slabs
+from flopy4.mf6.lazy import Slabs, same_values, source_files
 from flopy4.mf6.write_context import ArrayFormat, WriteContext, array_hash
+
+if TYPE_CHECKING:
+    from flopy4.mf6.lazy_load import ArrayFile
 
 _session = threading.local()
 
 
 class ExternalFileError(ValueError):
     """An array's or list's file can't be written as given, with
-    `WriteContext.strict` on. See `write_external_arrays` and
-    `write_external_lists`."""
+    `WriteContext.strict` on (see `write_external_arrays` and
+    `write_external_lists`), or has changed since an array was loaded
+    lazily from it (see `LoadContext.chunks`)."""
 
 
 def in_write_session() -> bool:
@@ -36,21 +41,35 @@ def in_write_session() -> bool:
 
 
 @contextmanager
-def write_session() -> Iterator[None]:
+def write_session(arrays: Iterable[Any] = ()) -> Iterator[None]:
     """Track the files written for OPEN/CLOSE arrays and lists across one
     `write()` call tree, so that those of different components naming one
-    file are checked against each other. A nested session joins the
-    outermost."""
+    file are checked against each other, and none that `arrays` still read
+    (those loaded lazily, see `LoadContext.chunks`) is written over. A
+    nested session joins the outermost."""
     if getattr(_session, "files", None) is not None:
         yield
         return
     _session.files = {}
     _session.moved = {}
+    _session.sources = _sources(arrays)
     try:
         yield
     finally:
         _session.files = None
         _session.moved = None
+        _session.sources = None
+
+
+def _sources(arrays: Iterable[Any]) -> "dict[Path, list[ArrayFile]]":
+    """The files `arrays` read, if lazy, by path (see `_real`)."""
+    sources: dict[Path, list[ArrayFile]] = {}
+    for array in arrays:
+        for file in source_files(array):
+            files = sources.setdefault(_real(file.path), [])
+            if file not in files:
+                files.append(file)
+    return sources
 
 
 @attrs.define(eq=False)
@@ -73,6 +92,7 @@ class _Target:
     own: Path | None = None
     # the layered array's slabs, shared by its layers' targets
     layers: Slabs | None = None
+    file: "ArrayFile | None" = None  # that it was loaded from lazily, unchanged since
 
     def data(self) -> Any:
         """The values to write: a layer's, from the layered array's slabs,
@@ -82,9 +102,23 @@ class _Target:
             return self.layers[self.layer]
         return cast(xr.DataArray, self.values).data
 
-    def unchanged(self) -> bool:
+    def unchanged(self, sources: "dict[Path, list[ArrayFile]]") -> bool:
         """Whether the values are as loaded from the file."""
-        return self.hash is not None and self.hash == _hash(self.values)
+        if self.hash is None:
+            return False
+        for file in (f for files in sources.values() for f in files):
+            if file.hash == self.hash:  # loaded lazily
+                return file == self.file or self.held_by(file)
+        return self.hash == _hash(self.values)
+
+    def held_by(self, file: "ArrayFile") -> bool:
+        """Whether `file` has the values."""
+        return not isinstance(self.values, Rows) and file.holds(self.values.data)
+
+    def written_like(self, file: "ArrayFile", context: WriteContext) -> bool:
+        """Whether writing the values `file` has would give such a file."""
+        lossless = context.float_precision in (None, "lossless")
+        return file.factor is None and file.binary == self.binary and (self.binary or lossless)
 
 
 @attrs.frozen
@@ -92,6 +126,7 @@ class _Written:
     label: str
     values: "xr.DataArray | Rows"
     binary: bool
+    file: "ArrayFile | None" = None
 
 
 def _warner(context: WriteContext):
@@ -118,7 +153,7 @@ def write_external_arrays(
 
     `root` is the simulation directory, which every path is relative to,
     `filename` the component's file, relative to it, and `label` names the
-    component in warnings. Two rules keep a write from losing data:
+    component in warnings. Three rules keep a write from losing data:
 
     - A file outside `root` (and the component file's directory) is never
       written to. The array is written beside the component's file
@@ -135,7 +170,13 @@ def write_external_arrays(
       `array_format` says to isn't written inline, but to a file of its
       own, named as if it had no path.
 
-    With `context.strict`, either rule raises `ExternalFileError` instead,
+    - A file an array loaded lazily still reads (see `LoadContext.chunks`)
+      is never written over: the array being written goes to a new file
+      beside it, with a warning. An array with the values the file has is
+      written by leaving the file as it is, and one as loaded from a file
+      elsewhere, by copying it, if it'd be written in the same format.
+
+    With `context.strict`, any of the rules raises `ExternalFileError` instead,
     before any file of the component is written.
     """
     targets: list[_Target] = []
@@ -199,6 +240,9 @@ def _write_targets(
         files, moved = {}, {}
     if not targets:
         return data
+    sources = getattr(_session, "sources", None)
+    if sources is None:
+        sources = _sources(t.values.data for t in targets if not isinstance(t.values, Rows))
     warn = _warner(context)
     # the component's own directory is being written to anyway, even if
     # outside the simulation's (a standalone component's file can be)
@@ -210,7 +254,7 @@ def _write_targets(
             continue
         # arrays sharing an outside file share its copy
         if (new := moved.get(t.path)) is None:
-            new = _unique(home / t.path.name, claimed)
+            new = _unique(home / t.path.name, claimed, sources)
             warn(
                 f"{t.label}: {t.path} is outside the simulation directory {root}; "
                 f"writing it to {new} instead"
@@ -235,7 +279,7 @@ def _write_targets(
         inline.extend(kept)
         for t in alone:
             assert t.own is not None
-            t.path = _unique(t.own, claimed)
+            t.path = _unique(t.own, claimed, sources)
             claimed.add(t.path)
             queue.append((t.path, [t]))
         if not alone:
@@ -248,7 +292,7 @@ def _write_targets(
     while queue:
         path, group = queue.pop(0)
         if (differ := _disagree(group)) is not None:
-            unchanged = [t for t in group if t.unchanged()]
+            unchanged = [t for t in group if t.unchanged(sources)]
             changed = [t for t in group if not any(t is u for u in unchanged)]
             if unchanged and changed and _disagree(unchanged) is None:
                 warn(
@@ -268,7 +312,7 @@ def _write_targets(
         first = group[0]
         if (written := files.get(path)) is not None:
             differ = None
-            if not _equal(written.values, first.values):
+            if not _equal(written, first):
                 differ = "with different values"
             elif written.binary != first.binary:
                 differ = "binary" if written.binary else "as text"
@@ -278,10 +322,34 @@ def _write_targets(
                     f"which {written.label} wrote {differ}; {apart(group)}."
                 )
             continue
+        if (read := sources.get(_real(path))) is not None:
+            same = (f for f in read if first.written_like(f, context))
+            kept = next((f for f in same if f == first.file or first.held_by(f)), None)
+            if kept is not None:
+                first.file = kept
+            else:
+                new = _unique(path, claimed, sources)
+                warn(
+                    f"{path}: {', '.join(t.label for t in group)} would be written over "
+                    f"this file, which lazily loaded arrays still read; writing to {new} "
+                    "instead"
+                )
+                claimed.add(new)
+                for t in group:
+                    t.path = new
+        if first.file is not None:
+            if first.written_like(first.file, context):
+                first.file.check()
+            else:
+                first.file = None
         writes.append(first)
 
     for t in writes:
-        if isinstance(t.values, Rows):
+        if t.file is not None:
+            if _real(t.path) != _real(t.file.path):
+                t.path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(t.file.path, t.path)
+        elif isinstance(t.values, Rows):
             if t.spec is not None:
                 _write_binary_list_file(t.path, t.values, t.spec)
             else:
@@ -290,7 +358,7 @@ def _write_targets(
             _write_binary_file(t.path, t.data(), t.key, t.layer)
         else:
             _write_file(t.path, t.data(), context)
-        files[t.path] = _Written(t.label, t.values, t.binary)
+        files[t.path] = _Written(t.label, t.values, t.binary, t.file)
 
     skip = {id(t) for t in inline}
     out = {name: dict(block) if isinstance(block, dict) else block for name, block in data.items()}
@@ -340,7 +408,12 @@ def _targets(
     if kper is not None:
         stem += f"_p{kper + 1}"
 
-    slabs = Slabs(value.data)
+    # the files of an array as loaded from them lazily: one, or a layer's each
+    files = value.attrs.get("files", ())
+    nlay = value.sizes.get("nlay", 1)
+    # a layer still as loaded from its file is kept or copied, not computed
+    kept = [k for k, f in enumerate(files) if f is not None] if len(files) == nlay else []
+    slabs = Slabs(value.data, skip=kept)
 
     def target(layer: int | None) -> _Target | None:
         values = value if layer is None else value.isel(nlay=layer)
@@ -368,6 +441,7 @@ def _targets(
             forced=own_format is None and fmt == context.array_format,
             own=own,
             layers=None if layer is None else slabs,
+            file=files[layer or 0] if len(files) == (1 if layer is None else nlay) else None,
         )
 
     by_layer = "nlay" in value.dims and (
@@ -375,7 +449,7 @@ def _targets(
         or (value.attrs.get("path") is None and value.attrs.get("layered") is not False)
     )
     if by_layer:
-        targets = [target(layer) for layer in range(value.sizes["nlay"])]
+        targets = [target(layer) for layer in range(nlay)]
     else:
         targets = [target(None)]
     return [t for t in targets if t is not None]
@@ -476,10 +550,16 @@ def _relative(path: Path, root: Path) -> PurePosixPath:
     return PurePosixPath(path.as_posix())
 
 
-def _unique(path: Path, claimed: set[Path]) -> Path:
-    """`path`, or with a ``_1``, ``_2``, ... suffix if it's claimed."""
+def _real(path: Path) -> Path:
+    """`path` with its symlinks followed, to compare with another."""
+    return Path(os.path.realpath(path))
+
+
+def _unique(path: Path, claimed: set[Path], read: Collection[Path] = ()) -> Path:
+    """`path`, or with a ``_1``, ``_2``, ... suffix if it's claimed, or
+    among the files (see `_real`) still `read`."""
     candidate, n = path, 0
-    while candidate in claimed:
+    while candidate in claimed or _real(candidate) in read:
         n += 1
         candidate = path.with_name(f"{path.stem}_{n}{path.suffix}")
     return candidate
@@ -488,17 +568,21 @@ def _unique(path: Path, claimed: set[Path]) -> Path:
 def _disagree(group: list[_Target]) -> str | None:
     """How the arrays of `group`, sharing a file, disagree, or None."""
     first = group[0]
-    if not all(_equal(first.values, t.values) for t in group[1:]):
+    if not all(_equal(first, t) for t in group[1:]):
         return "hold different values"
     if not all(t.binary == first.binary for t in group[1:]):
         return "aren't all binary or all text"
     return None
 
 
-def _equal(a: "xr.DataArray | Rows", b: "xr.DataArray | Rows") -> bool:
-    if isinstance(a, Rows) or isinstance(b, Rows):
-        return isinstance(a, Rows) and isinstance(b, Rows) and a.hash() == b.hash()
-    return a.shape == b.shape and bool(np.array_equal(np.asarray(a), np.asarray(b)))
+def _equal(a: "_Target | _Written", b: "_Target | _Written") -> bool:
+    """Whether two arrays, or lists, hold the same values."""
+    if isinstance(a.values, Rows) or isinstance(b.values, Rows):
+        lists = isinstance(a.values, Rows) and isinstance(b.values, Rows)
+        return lists and _hash(a.values) == _hash(b.values)
+    if a.file is not None and a.file == b.file and a.values.shape == b.values.shape:
+        return True
+    return same_values(a.values.data, b.values.data)
 
 
 def _hash(values: "xr.DataArray | Rows") -> str:
