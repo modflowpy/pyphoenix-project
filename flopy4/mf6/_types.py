@@ -8,6 +8,7 @@ from typing import Any, Protocol, TypeAlias, TypeVar
 
 import attrs
 import numpy as np
+import xarray as xr
 
 from flopy4.utils import fortran_float
 
@@ -26,9 +27,8 @@ class _ArrayLike(Protocol[_DT]):
     Matches anything exposing `.dtype`/`.shape` like `numpy.ndarray` does —
     `dask.array.Array`, and other duck arrays (sparse, cupy, xarray-backed,
     ...) — without enumerating specific libraries or importing them here.
-    Used for griddata and READARRAY period fields, which may be dask-backed
-    (see `codec/writer/filters.py`'s `array2chunks`, which streams
-    dask-backed arrays without materializing them).
+    Used for griddata and READARRAY period fields, which may be lazy
+    (see `lazy.py`; the writer streams them).
     """
 
     @property
@@ -124,6 +124,13 @@ def to_array(dtype) -> Callable[[Any], np.ndarray]:
 
 def _is_dask(x: Any) -> bool:
     return type(x).__module__.split(".")[0] == "dask"
+
+
+def reshape(v: Any, shape: tuple) -> Any:
+    """`v` as a numpy array of `shape`, or a dask array if it's one or a
+    DataArray of one."""
+    data = v.data if isinstance(v, xr.DataArray) else v
+    return (data if _is_dask(data) else np.asarray(data)).reshape(shape)
 
 
 def array_eq(a: Any, b: Any) -> bool:

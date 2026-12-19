@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from flopy4.mf6._types import _is_dask
 from flopy4.mf6.constants import FILL_DNODATA, FILL_FLOAT64, FILL_INT64
 from flopy4.mf6.enums import NetCDFFormat
 from flopy4.mf6.model import Model
@@ -97,6 +98,11 @@ def _input_packages(model: Model):
             yield sub, f"{prefix}{stype}{counts[stype]}"
 
 
+def _as_array(value: Any, dtype: type) -> Any:
+    """`value` as an array of `dtype`: dask if it is, else numpy."""
+    return value.astype(dtype) if _is_dask(value) else np.asarray(value, dtype=dtype)
+
+
 def _package_states(package: Package, nper: int) -> "dict | None":
     """The values a package's exported period arrays hold in each period
     (see `Package.period_states`), or None if it has none."""
@@ -108,7 +114,9 @@ def _package_states(package: Package, nper: int) -> "dict | None":
         and f.metadata.get("block") == "period"
         and f.metadata.get("reader") != "readarray"
     ]
-    return package.period_states(names, nper) if names else None
+    if not names:
+        return None
+    return package.period_states(names, nper)
 
 
 def _tdis_start_text(model: Model, time: "Time") -> str | None:
@@ -348,11 +356,11 @@ class NetCDFModel(BaseModel, NetCDFInput):
                     if val is None:
                         continue
                     _dtype = _PKG_DTYPE_MAP.get(to_field_type(f.type), np.float64)
-                    arr = np.asarray(val, dtype=_dtype)
+                    arr = _as_array(val, _dtype)
                     # Only broadcast scalars to full grid for nodes-shaped fields
                     shape_meta = f.metadata.get("shape", ())
                     if "nodes" in shape_meta and arr.size < _nodes:
-                        arr = np.full(_nodes, arr.ravel()[0], dtype=_dtype)
+                        arr = np.broadcast_to(arr.ravel()[0], _nodes)
                     p["params"].append({"name": f.name, "data": arr})
                 elif f.metadata.get("fk") and states is not None:
                     # dynamically named arrays (RCHA's aux): one param per
@@ -377,7 +385,7 @@ class NetCDFModel(BaseModel, NetCDFInput):
                     if val is None:
                         continue
                     _dtype = _PKG_DTYPE_MAP.get(to_field_type(f.type), np.float64)
-                    p["params"].append({"name": f.name, "data": np.asarray(val, dtype=_dtype)})
+                    p["params"].append({"name": f.name, "data": _as_array(val, _dtype)})
                 elif states is not None and f.name in states:
                     # period arrays: the values held in each period; an
                     # index array is integer, 1-based in the file
@@ -749,7 +757,7 @@ class NetCDFParam(BaseModel, NetCDFInput):
     attrs: "NetCDFParamAttrs"
     encodings: "NetCDFParamEncodings"
     dtype: np.dtype = Field()
-    data: np.ndarray | None = None
+    data: Any = None  # a numpy or dask array
 
     # Allow Pydantic to handle non-native types (numpy)
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -925,10 +933,12 @@ class NetCDFParam(BaseModel, NetCDFInput):
 
     @field_validator("data", mode="before")
     @classmethod
-    def validate_data(cls, v: np.ndarray) -> np.ndarray:
+    def validate_data(cls, v: Any) -> Any:
         """
         validate parameter data
         """
+        if not (v is None or isinstance(v, np.ndarray) or _is_dask(v)):
+            raise ValueError(f"invalid param data type {type(v)}, expected a numpy or dask array.")
         return v
 
     @staticmethod

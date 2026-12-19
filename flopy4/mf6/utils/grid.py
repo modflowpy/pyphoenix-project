@@ -292,7 +292,8 @@ class StructuredGrid(LegacyStructuredGrid):
 
     def _cell_coords(self) -> dict:
         """The coordinates of an array on the grid's cells: x/y, and the
-        cells' elevations."""
+        cells' elevations. Give them to an array with ``assign_coords``,
+        which shares them; the ``DataArray`` constructor copies them."""
         return {k: v for k, v in self._coords.items() if k in ("x", "y", "z", "z_top", "z_bot")}
 
     @property
@@ -361,7 +362,8 @@ class StructuredGrid(LegacyStructuredGrid):
 
         coords = self._cell_coords()
         return (
-            xr.DataArray(legacy_delz, coords=coords, dims=dims)
+            xr.DataArray(legacy_delz, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
             # z is 3D, not 1D, so don't set as index
@@ -387,7 +389,8 @@ class StructuredGrid(LegacyStructuredGrid):
             k: v.isel(layer=0) if "layer" in v.dims else v for k, v in self._cell_coords().items()
         }
         return (
-            xr.DataArray(legacy_top, coords=coords, dims=dims)
+            xr.DataArray(legacy_top, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
         )
@@ -408,7 +411,8 @@ class StructuredGrid(LegacyStructuredGrid):
 
         coords = self._cell_coords()
         return (
-            xr.DataArray(legacy_botm, coords=coords, dims=dims)
+            xr.DataArray(legacy_botm, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
             # z is 3D, not 1D, so don't set as index
@@ -430,7 +434,8 @@ class StructuredGrid(LegacyStructuredGrid):
 
         coords = self._cell_coords()
         return (
-            xr.DataArray(legacy_idomain, coords=coords, dims=dims)
+            xr.DataArray(legacy_idomain, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
             # z is 3D, not 1D, so don't set as index
@@ -522,7 +527,7 @@ class StructuredGrid(LegacyStructuredGrid):
         # z_l1, z_l2, ...: per-layer cell center elevation, always written.
         # Split per layer because face-indexed variables have no layer
         # dimension to reference a combined z(layer, nmesh_face) (CF-1.13 5.2).
-        _z = self._coords["z"].values
+        _z = self._coords["z"].data
         for k in range(self.nlay):
             _varname = f"z_l{k + 1}"
             ds = ds.assign({_varname: (["nmesh_face"], _z[k].flatten())})
@@ -741,7 +746,7 @@ class StructuredGrid(LegacyStructuredGrid):
 
         # z: cell center elevation, distinct from the discrete layer index.
         # Always written, independent of CRS/NCF configuration.
-        ds = ds.assign({"z": (["layer", "y", "x"], self._coords["z"].values)})
+        ds = ds.assign({"z": (["layer", "y", "x"], self._coords["z"].data)})
         if _units is not None:
             ds["z"].attrs["units"] = _units
         ds["z"].attrs["standard_name"] = "altitude"
@@ -809,11 +814,14 @@ class StructuredGrid(LegacyStructuredGrid):
         x_bnds = node_x[face_nodes - 1]  # (nfaces, 4)
         y_bnds = node_y[face_nodes - 1]  # (nfaces, 4)
 
+        # Not from xcellcenters/ycellcenters: flopy computes botm for them.
+        face_x, face_y = self.get_coords(*np.meshgrid(*self.xycenters))
+
         return {
             "node_x": node_x,
             "node_y": node_y,
-            "face_x": self.xcellcenters.flatten(),
-            "face_y": self.ycellcenters.flatten(),
+            "face_x": face_x.flatten(),
+            "face_y": face_y.flatten(),
             "face_nodes": face_nodes,
             "x_bnds": x_bnds,
             "y_bnds": y_bnds,
@@ -971,27 +979,19 @@ class VertexGrid(LegacyVertexGrid):
         dict
             Dictionary with 'x', 'y', 'z' coordinate DataArrays
         """
-        # Access the parent class's properties directly, guarding with
-        # try/finally so _legacy is always reset even if an exception occurs.
-        self.legacy = True
-        try:
-            xcellcenters = self.xcellcenters
-            ycellcenters = self.ycellcenters
-            legacy_top = self.top
-            legacy_botm = self.botm
-        finally:
-            self.legacy = False
+        # Access the parent class's properties directly, as for StructuredGrid.
+        legacy_top = LegacyVertexGrid.top.fget(self)
+        legacy_botm = LegacyVertexGrid.botm.fget(self)
 
-        # If spatial data is not provided, use default coordinates (indices)
-        if xcellcenters is None:
-            x = np.arange(self.ncpl, dtype=float)
+        # If spatial data is not provided, use default coordinates (indices).
+        # Not from xcellcenters/ycellcenters: flopy computes botm for them.
+        cells = self._cell2d if self._cell2d is not None else self._cell1d
+        if cells is None:
+            x = y = np.arange(self.ncpl, dtype=float)
         else:
-            x = xcellcenters
-
-        if ycellcenters is None:
-            y = np.arange(self.ncpl, dtype=float)
-        else:
-            y = ycellcenters
+            x, y = to_world(
+                [c[1] for c in cells], [c[2] for c in cells], self._xoff, self._yoff, self._angrot
+            )
 
         # Cell elevations, as for StructuredGrid.
         dims = ("layer", "cell")
@@ -1015,7 +1015,8 @@ class VertexGrid(LegacyVertexGrid):
 
     def _cell_coords(self) -> dict:
         """The coordinates of an array on the grid's cells: x/y, and the
-        cells' elevations."""
+        cells' elevations. Give them to an array with ``assign_coords``,
+        which shares them; the ``DataArray`` constructor copies them."""
         return {k: v for k, v in self._coords.items() if k in ("x", "y", "z", "z_top", "z_bot")}
 
     @property
@@ -1053,7 +1054,8 @@ class VertexGrid(LegacyVertexGrid):
 
         coords = self._cell_coords()
         return (
-            xr.DataArray(legacy_delz, coords=coords, dims=dims)
+            xr.DataArray(legacy_delz, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
             # z is 3D, not 1D, so don't set as index
@@ -1079,7 +1081,8 @@ class VertexGrid(LegacyVertexGrid):
             k: v.isel(layer=0) if "layer" in v.dims else v for k, v in self._cell_coords().items()
         }
         return (
-            xr.DataArray(legacy_top, coords=coords, dims=dims)
+            xr.DataArray(legacy_top, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
         )
@@ -1100,7 +1103,8 @@ class VertexGrid(LegacyVertexGrid):
 
         coords = self._cell_coords()
         return (
-            xr.DataArray(legacy_botm, coords=coords, dims=dims)
+            xr.DataArray(legacy_botm, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
             # z is 3D, not 1D, so don't set as index
@@ -1122,7 +1126,8 @@ class VertexGrid(LegacyVertexGrid):
 
         coords = self._cell_coords()
         return (
-            xr.DataArray(legacy_idomain, coords=coords, dims=dims)
+            xr.DataArray(legacy_idomain, dims=dims)
+            .assign_coords(coords)
             .set_xindex("x", PandasIndex)
             .set_xindex("y", PandasIndex)
             # z is 3D, not 1D, so don't set as index
@@ -1168,7 +1173,7 @@ class VertexGrid(LegacyVertexGrid):
             # z_l1, z_l2, ...: per-layer cell center elevation, always written.
             # Split per layer because face-indexed variables have no layer
             # dimension to reference a combined z(layer, nmesh_face) (CF-1.13 5.2).
-            _z = self._coords["z"].values
+            _z = self._coords["z"].data
             for k in range(self.nlay):
                 _varname = f"z_l{k + 1}"
                 ds = ds.assign({_varname: (["nmesh_face"], _z[k])})
@@ -1311,11 +1316,14 @@ class VertexGrid(LegacyVertexGrid):
         x_bnds[mask] = FILL_FLOAT64
         y_bnds[mask] = FILL_FLOAT64
 
+        # As for StructuredGrid, not from xcellcenters/ycellcenters.
+        face_x, face_y = self.get_coords([c[1] for c in self.cell2d], [c[2] for c in self.cell2d])
+
         return {
             "node_x": node_x,
             "node_y": node_y,
-            "face_x": self.xcellcenters,
-            "face_y": self.ycellcenters,
+            "face_x": face_x,
+            "face_y": face_y,
             "face_nodes": face_nodes,
             "x_bnds": x_bnds,
             "y_bnds": y_bnds,

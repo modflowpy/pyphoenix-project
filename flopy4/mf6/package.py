@@ -15,7 +15,7 @@ from modflow_devtools.dfns.schema import split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
-from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef
+from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef, _is_dask, reshape
 from flopy4.mf6.component import Component
 from flopy4.mf6.constants import GRID_DIMS, MF6
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
@@ -34,11 +34,13 @@ from flopy4.mf6.item import (
 )
 from flopy4.mf6.item_table import ItemTable
 from flopy4.mf6.keys import key_errors
+from flopy4.mf6.lazy import Recorder, recording
 from flopy4.mf6.load_context import LoadContext
 from flopy4.mf6.period_arrays import (
     check_grid_periods,
     check_series_link_ends,
     dense,
+    has_value,
     is_cleared,
     is_grid_package,
     split_tas,
@@ -74,6 +76,9 @@ _BOUND_OPS: dict = {
     ">=": operator.ge,
 }
 
+
+# lazy idomains' active cells (see `Package._active_cells`), by dask name
+_ACTIVE: dict[str, np.ndarray] = {}
 
 _NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([ed][+-]?\d+)?", re.IGNORECASE)
 
@@ -447,16 +452,15 @@ class Package(Component, ABC):
         is split by period (see ``flopy4.mf6.period_arrays``). In a grid
         package, a period with no stress in any cell is stored as ``None``,
         and aux can only be given in a period the stress array is active
-        in, including later periods it fills forward into (see also
-        `flopy4.mf6.period_arrays.check_grid_periods`). In a layer package,
-        ``None`` ends a time-array series link (see
+        in, including later periods it fills forward into. Which cells
+        have values is checked when it's written (`_check_grid_periods`). In
+        a layer package, ``None`` ends a time-array series link (see
         `flopy4.mf6.period_arrays.check_series_link_ends`)."""
         grid = is_grid_package(type(self))
         # one {kper: array-or-None} dict per non-fk stress field (RIVG has
         # several) -- kept separate, not merged, so a period counts as
         # active if any field is, not whichever field was declared last
         stress_periods: list[dict[int, Any]] = []
-        stress_by_name: dict[str, dict[int, Any]] = {}
         named: list = []
         for f in fields:
             if not (f.metadata.get("fill_forward") and is_array(f)):
@@ -482,16 +486,15 @@ class Package(Component, ABC):
                         raise ValueError(f"{f.name} can't come from a time-array series ({a})")
                     return a
                 if flat and a.ndim > 1:
+                    if _is_dask(a):
+                        # chunks whole along all but the first axis, so each is
+                        # a run of the flat array and shaping it like the grid
+                        # again, to write it, needn't regroup values
+                        a = a.rechunk({i: -1 for i in range(1, a.ndim)})
                     a = a.ravel()
                 if integer and isinstance(a, np.ndarray):
                     a = a.astype(np.int64)
-                # (not computing a dask array to check)
-                if (
-                    grid
-                    and not f.metadata.get("fk")
-                    and isinstance(a, np.ndarray)
-                    and is_cleared(a)
-                ):
+                if grid and not f.metadata.get("fk") and is_cleared(a):
                     return None
                 return a
 
@@ -504,7 +507,6 @@ class Package(Component, ABC):
             else:
                 periods = {k: _normalize(a, k) for k, a in (to_period_dict(value) or {}).items()}
                 stress_periods.append(periods)
-                stress_by_name[f.name] = periods
             if not grid:
                 check_series_link_ends(f.name, periods)
             self.__dict__[f.name] = periods
@@ -527,8 +529,6 @@ class Package(Component, ABC):
                     f"{f.name} given in periods {extra} with no stress arrays, "
                     "or a sibling stress field is explicitly cleared there"
                 )
-        if grid:
-            check_grid_periods(stress_by_name, named[0][1] if named else None)
 
     def _set_dim_from_rows(
         self, dim: str, nrows: int, bound: str | None = None, required: bool = False
@@ -743,11 +743,24 @@ class Package(Component, ABC):
     def write(self, format: str = MF6, context: Optional[WriteContext] = None) -> None:
         self._sync_dims()
         self._check_periods()
+        # Check a grid package's period arrays before writing anything, unless
+        # some are dask arrays. Those are checked after, from what the write
+        # computed (see `Recorder`), so they're only computed once. So if the
+        # check fails, some files may already be written.
+        grid = self._grid_periods()
+        arrays = [a for p in grid or () for v in p.values() for a in v.values()]
+        lazy = {a.name for a in arrays if _is_dask(a)}
+        if grid and not lazy:
+            self._check_grid_periods(*grid)
         self._check_tas_refs()
         self._check_ts_refs()
         self._check_obs_ids()
         self._check_keys()
-        super().write(format=format, context=context)
+        recorder = Recorder(lazy, has_value) if lazy else None
+        with recording(recorder):
+            super().write(format=format, context=context)
+        if grid and recorder is not None:
+            self._check_grid_periods(*grid, computed=recorder.results)
 
     def _check_keys(self) -> None:
         """Raise if a key is repeated or names nothing (see
@@ -779,6 +792,37 @@ class Package(Component, ABC):
                         f"{prefix}: MF6 period {kper + 1} is past NPER ({nper}); "
                         "MF6 won't read this block"
                     )
+
+    def _grid_periods(self) -> tuple[dict[str, dict[int, Any]], dict[int, dict[str, Any]]] | None:
+        """A grid package's stress and aux periods, if it has arrays to check
+        against each other (see `flopy4.mf6.period_arrays.check_grid_periods`)."""
+        if not is_grid_package(type(self)):
+            return None
+        stress: dict[str, dict[int, Any]] = {}
+        aux: dict[int, dict[str, Any]] = {}
+        for f in self._period_array_fields():
+            periods = self._period_dict(f) or {}
+            if f.metadata.get("fk"):
+                aux = periods
+            else:
+                stress[f.name] = periods
+        if len(stress) == 1 and not aux:
+            return None  # nothing to compare
+        return stress, aux
+
+    def _check_grid_periods(
+        self,
+        stress: Mapping[str, Mapping[int, Any]],
+        aux: Mapping[int, Mapping[str, Any]],
+        computed: Mapping[str, np.ndarray] = {},
+    ) -> None:
+        """Raise if a grid package's period arrays don't have values in the
+        cells MF6 would read them in (see
+        `flopy4.mf6.period_arrays.check_grid_periods`)."""
+        try:
+            check_grid_periods(stress, aux, domain=self._active_cells(), computed=computed)
+        except ValueError as e:
+            raise ValueError(f"{type(self).__name__} {self.name}: {e}") from None
 
     def _check_tas_refs(self) -> None:
         """Raise if a time-array series reference names a series none of
@@ -1054,7 +1098,19 @@ class Package(Component, ABC):
         """The model's active cells, flat by user node, if it has a grid."""
         dis = getattr(self._parent, "dis", None)
         idomain = getattr(dis, "idomain", None)
-        return None if idomain is None else np.asarray(idomain).ravel() > 0
+        if idomain is None:
+            return None
+        data = getattr(idomain, "data", idomain)
+        if not _is_dask(data):
+            return np.asarray(idomain).ravel() > 0
+        # read a lazy one once for all the model's packages
+        if (active := _ACTIVE.get(data.name)) is None:
+            active = np.asarray(data).ravel() > 0
+            active.flags.writeable = False
+            if len(_ACTIVE) >= 4:
+                _ACTIVE.pop(next(iter(_ACTIVE)))
+            _ACTIVE[data.name] = active
+        return active
 
     def period_states(
         self, names: Optional[list[str]] = None, nper: Optional[int] = None
@@ -1063,6 +1119,7 @@ class Package(Component, ABC):
         default) hold in each period, as MF6 holds them (see
         `flopy4.mf6.period_state`): ``{tag: (nper, ...)}``, a field's tag its
         name, and an aux field's ``aux:<name>`` for each auxiliary name.
+        Fields given as dask arrays give dask arrays.
         ``nper`` defaults as in `period_array`. Raises if a field asked for,
         or given, can't be sized."""
         fields = self._period_array_fields()
@@ -1108,7 +1165,7 @@ class Package(Component, ABC):
         package, an array a block doesn't give is held at that block's
         boundary cells, and an empty block clears every array. Without it,
         periods the field doesn't give are filled with ``FILL_DNODATA``
-        (floats) or ``FILL_INT64`` (integers).
+        (floats) or ``FILL_INT64`` (integers). Stays lazy if dask-backed.
 
         Dynamically named arrays (aux) give ``{name: (nper, ...)}``. ``nper``
         defaults to the simulation's, else to one past the last period any of
@@ -1182,7 +1239,7 @@ class Package(Component, ABC):
         if names and names[0] not in ("nodes", "ncpl"):
             # not on the cells (DIS's delr/delc): one dim per shape name
             dims = tuple(_AXIS_DIMS.get(n, n) for n in names)
-            return xr.DataArray(arr, dims=dims, name=field_name)
+            return xr.DataArray(reshape(arr, np.shape(arr)), dims=dims, name=field_name)
         nper = arr.shape[0] if period else None
         _d = self._array_dims("nlay", "nrow", "ncol", "ncpl", "nodes")
         _nlay = _d.get("nlay", 1)
@@ -1195,13 +1252,13 @@ class Package(Component, ABC):
             _ncpl = _d["nodes"] // _nlay
         lead: tuple[int, ...] = () if nper is None else (nper,)
         if _nrow is not None and _ncol is not None:
-            arr = arr.reshape(*lead, _nlay, _nrow, _ncol)
+            arr = reshape(arr, (*lead, _nlay, _nrow, _ncol))
             width = 3
         elif _ncpl is not None:
-            arr = arr.reshape(*lead, _nlay, _ncpl)
+            arr = reshape(arr, (*lead, _nlay, _ncpl))
             width = 2
         else:
-            arr = arr.reshape(*lead, -1)
+            arr = reshape(arr, (*lead, -1))
             width = 1
         dims = tuple(d for _, d in GRID_DIMS[width])
         if nper is not None:
@@ -1234,12 +1291,13 @@ class Package(Component, ABC):
         top, botm = getattr(dis, "top", None), getattr(dis, "botm", None)
         shape = tuple(da.sizes[d] for d in cells)
         if cells[0] == "layer" and top is not None and botm is not None:
-            if np.size(botm) == np.prod(shape):
-                da = da.assign_coords(z_coords(top, np.reshape(botm, shape), cells))
+            size = np.prod(np.shape(botm))  # not np.size, which computes a dask array
+            if size == np.prod(shape):
+                da = da.assign_coords(z_coords(top, reshape(botm, shape), cells))
             elif da.name == "top" and dis is self and shape[0] == 1:
                 # top is the top layer's cells' tops, so it's on layer 0
-                full = (np.size(botm) // np.prod(shape[1:]), *shape[1:])
-                zc = z_coords(top, np.reshape(botm, full), cells)
+                full = (size // np.prod(shape[1:]), *shape[1:])
+                zc = z_coords(top, reshape(botm, full), cells)
                 da = da.assign_coords({k: (d, v[:1], a) for k, (d, v, a) in zc.items()})
         if "col" not in da.dims:
             return da

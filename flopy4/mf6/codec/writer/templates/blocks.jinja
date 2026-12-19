@@ -2,7 +2,14 @@
 {% for block_name, block_value in blocks.items() %}
 BEGIN {{ block_name|block_begin }}
 {% for field_name, field_value in block_value.items() if (field_value) is not none -%}
+{% if field_value|field_type == 'array' %}
+{# looped over here, as a macro would hold all its text in memory #}
+{% for text in field_value|array_lines(field_name, context) %}
+{{ text -}}
+{% endfor %}
+{% else %}
 {{ macros.field(field_name, field_value) }}
+{%- endif %}
 {%- endfor %}
 END {{ block_name|block_end }}
 

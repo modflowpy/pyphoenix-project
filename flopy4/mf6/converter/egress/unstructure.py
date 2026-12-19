@@ -8,7 +8,6 @@ import numpy as np
 import xarray as xr
 from modflow_devtools.dfns import dim_value
 
-from flopy4._imports import isinstance_of
 from flopy4.mf6._types import TimeArraySeriesRef
 from flopy4.mf6.block import block_list_type
 from flopy4.mf6.component import Component, WorkspaceComponent
@@ -18,6 +17,7 @@ from flopy4.mf6.converter.ingress.structure import _init_key, _per_header
 from flopy4.mf6.dims_provider_methods import DimsProviderMethods
 from flopy4.mf6.item import Item, conditional_fields, dim_lookup, item_list_type, sized_by
 from flopy4.mf6.item_table import ItemTable, Rows
+from flopy4.mf6.lazy import derived
 from flopy4.mf6.package import Package
 from flopy4.mf6.period_arrays import is_cleared, is_grid_package
 from flopy4.mf6.record import Record, record_type
@@ -105,7 +105,9 @@ def _period_dataarray(
         value = np.asarray(value)
     if meta.get("index"):
         value = _to_file_index(value)
-    return _mark_netcdf(_grid_shaped(value, meta, nlay, layer), meta)
+    shaped = _grid_shaped(value, meta, nlay, layer)
+    derived(shaped.data, value)
+    return _mark_netcdf(shaped, meta)
 
 
 def materialize(data: Any) -> Any:
@@ -162,15 +164,11 @@ def _ncelldim(value: Package) -> int | None:
 def _wrap_array(value: Any) -> xr.DataArray:
     """Wrap a numpy array, scalar, or string default as an xr.DataArray.
 
-    Dask arrays are preserved as-is so the codec writer can stream them
-    chunk-by-chunk via array2chunks without materializing the full array.
+    Lazy arrays stay lazy, for the writer to stream.
     """
     if isinstance(value, xr.DataArray):
         return value
     if isinstance(value, np.ndarray):
-        return xr.DataArray(value)
-    # Preserve dask arrays — the writer streams them via array2chunks.
-    if isinstance_of(value, "dask.array.core", "Array"):
         return xr.DataArray(value)
     if isinstance(value, str):
         try:

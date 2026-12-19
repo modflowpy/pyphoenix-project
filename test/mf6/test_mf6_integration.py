@@ -2999,9 +2999,7 @@ def test_tas_arrays_written_by_row(function_tmpdir):
 
 def test_grid_arrays_with_unit_dim_written_by_row(function_tmpdir):
     """A structured grid layer with ncol=1 must still be written one value
-    per row, not collapsed onto a single line -- the squeeze in
-    array2chunks used to drop that genuine size-1 axis along with the
-    chunking axis it was meant to remove."""
+    per row, not collapsed onto a single line."""
     sim = Simulation(
         name="rows",
         workspace=function_tmpdir,

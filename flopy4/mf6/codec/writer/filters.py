@@ -1,15 +1,16 @@
 import re
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from io import StringIO
 from pathlib import PurePath
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import xarray as xr
 from numpy.typing import NDArray
 
 from flopy4.mf6._types import Scalar
-from flopy4.mf6.write_context import ArrayFormat, FloatPrecision
+from flopy4.mf6.lazy import Slabs, is_lazy
+from flopy4.mf6.write_context import ArrayFormat, FloatPrecision, WriteContext
 
 _NUMBER_RE = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
 
@@ -53,9 +54,8 @@ def array_how(
     Unless its `ArrayIO.format` (or else `array_format`) is "internal",
     an array whose values are all equal is CONSTANT; unless it's marked
     `layered`, a layered array whose layers each are is LAYERED CONSTANT.
-    A dask-backed array skips the constant checks (they'd compute it) and
-    is INTERNAL, LAYERED for a layered one: the writer streams it
-    chunk-by-chunk via array2chunks without full materialization.
+    A lazy array skips the constant checks (they'd compute it) and is
+    INTERNAL, LAYERED for a layered one.
     """
     # arrays of fields MF6 reads from NetCDF are marked by egress
     if netcdf and value.attrs.get("netcdf", False):
@@ -67,12 +67,12 @@ def array_how(
     layered = "nlay" in value.dims
     if "layer_open_close" in value.attrs and layered:
         return "layered mixed"
-    dask = hasattr(value.data, "blocks")
+    lazy = is_lazy(value.data)
     internal = (value.attrs.get("format") or array_format) == "internal"
     as_layers = value.attrs.get("layered") if layered else False
     if as_layers:
-        return "layered internal" if dask else "layered mixed"
-    if dask:
+        return "layered internal" if lazy else "layered mixed"
+    if lazy:
         return "layered internal" if as_layers is None else "internal"
     if not internal and value.max() == value.min():
         return "constant"
@@ -121,9 +121,9 @@ def layer_is_constant(
 
 
 def is_constant(value: xr.DataArray) -> bool:
-    """Whether every value of `value` is the same. False for a dask array,
+    """Whether every value of `value` is the same. False for a lazy array,
     which would have to be computed to tell."""
-    if hasattr(value.data, "blocks"):
+    if is_lazy(value.data):
         return False
     return bool(value.max() == value.min())
 
@@ -163,69 +163,6 @@ def array2const(value: xr.DataArray, precision: "FloatPrecision | None" = None) 
     if np.issubdtype(value.dtype, np.floating):
         return format_float(value.max().item(), precision)
     return value.ravel()[0]
-
-
-def array2chunks(value: xr.DataArray, chunks: Mapping[Hashable, int] | None = None):
-    """
-    Yield chunks from a dask-backed array of up to 3 dimensions.
-    Always (re)chunked to the given sizes, a dictionary mapping
-    dimension names to chunk sizes -- a cheap no-op if the array
-    already matches, so a caller can't rely on its own chunking
-    being preserved.
-
-    If chunk sizes are not specified, chunk the array with at
-    most 2 dimensions per chunk, where:
-
-    - If the array is 3D, assume the first dimension is the
-    vertical (i.e. layers) and the others horizontal (rows and
-    columns, in that order), and yield a chunk per layer, such
-    that an array with indices (k, i, j) becomes k chunks, each
-    of shape (i, j).
-
-    - If the array is 1D or 2D, yield it as a single chunk.
-
-    If the array is not a dask array, yield it as a single chunk.
-    """
-
-    if hasattr(value.data, "blocks"):
-        # a dask array's own `.chunks` is never None, so it can't signal
-        # "not yet chunked" -- always (re)chunk to the scheme below (a
-        # cheap no-op if it already matches) rather than trusting
-        # whatever chunking the caller happened to construct it with
-        if chunks is None:
-            match value.ndim:
-                case 1:
-                    # 1D array, single chunk
-                    chunks = {value.dims[0]: value.shape[0]}
-                case 2:
-                    # 2D array, single chunk
-                    chunks = {value.dims[0]: value.shape[0], value.dims[1]: value.shape[1]}
-                case 3:
-                    # 3D array, chunk for each layer
-                    chunks = {
-                        value.dims[0]: 1,
-                        value.dims[1]: value.shape[1],
-                        value.dims[2]: value.shape[2],
-                    }
-        value = value.chunk(chunks)
-        for chunk in value.data.blocks:
-            computed = chunk.compute()
-            # a block's leading axis may hold more than one layer (an
-            # explicit `chunks` argument isn't required to use 1) --
-            # always split it one layer at a time, never squeeze it,
-            # so a genuine row/col axis of size 1 is never touched
-            if computed.ndim == 3:
-                yield from computed
-            else:
-                yield computed
-    elif value.ndim == 3:
-        # regular 3D array, a chunk per layer -- iterating already drops
-        # the layer axis, leaving each layer's real (row, col) shape
-        for layer in value.values:
-            yield layer
-    else:
-        # regular array, single chunk -- already the right shape
-        yield value.values
 
 
 def array2string(value: NDArray, precision: "FloatPrecision | None" = None) -> str:
@@ -287,6 +224,93 @@ def quote_if_needed(value: Scalar) -> str:
     if '"' not in value:
         return f'"{value}"'
     raise ValueError(f"MF6 can't represent a value with both quote types: {value!r}")
+
+
+# the most values to format at once
+_BATCH = 2**16
+
+
+def array2text(
+    data: Any, precision: "FloatPrecision | None" = None, indent: str = ""
+) -> Iterator[str]:
+    """
+    Yield an array's text in pieces, ending with a newline: a line per row
+    of a 2D or 3D array, a layer after the other, or one line for a 1D or
+    0D array. Only a slab of a lazy array is computed at a time (see
+    `Slabs`), and at most ``_BATCH`` values are formatted at once, so the
+    text of an array bigger than memory can be written as it's made.
+
+    Parameters
+    ----------
+    data : array
+        Array to convert, numpy or lazy
+    precision : int or "lossless", optional
+        Number of decimal places for float output, as for `array2string`
+    indent : str, optional
+        What to start each line with
+    """
+    if data.ndim > 3:
+        raise ValueError(f"Arrays with ndim > 3 are not supported, got ndim={data.ndim}")
+    if data.ndim < 2:
+        before = indent
+        for slab in Slabs(data):
+            slab = np.atleast_1d(slab)
+            for i in range(0, len(slab), _BATCH):
+                yield before + array2string(slab[i : i + _BATCH], precision)
+                before = " "
+        yield "\n"
+        return
+    for slab in Slabs(data):
+        for layer in slab if slab.ndim == 3 else [slab]:
+            if layer.shape[1] > _BATCH:
+                for row in layer:
+                    yield from array2text(row, precision, indent)
+                continue
+            step = _BATCH // max(layer.shape[1], 1)
+            for i in range(0, len(layer), step):
+                text = array2string(layer[i : i + step], precision)
+                yield indent + text.replace("\n", "\n" + indent) + "\n"
+
+
+def array_lines(value: xr.DataArray, name: str, context: WriteContext) -> Iterator[str]:
+    """Yield an array's text in pieces: its keyword, if it has a name, and
+    its control record(s) (see `array_how`), with the values after an
+    INTERNAL one."""
+    how = array_how(value, bool(context.use_netcdf), context.array_format)
+    if how == "netcdf":
+        yield f" {name.upper()} NETCDF\n"
+        return
+    if name:
+        yield f" {name.upper()}{' LAYERED' if 'layered' in how else ''}\n"
+    precision = context.float_precision
+
+    def open_close(path, layer: int | None = None) -> str:
+        options = binary_option(value, layer) + iprn_option(value, layer)
+        return f" OPEN/CLOSE {quote_if_needed(path)}{options}\n"
+
+    def internal(data: Any, layer: int | None = None) -> Iterator[str]:
+        yield f" INTERNAL{iprn_option(value, layer)}\n"
+        yield from array2text(data, precision, indent="  ")
+
+    if how == "constant":
+        yield f" CONSTANT {array2const(value, precision)}\n\n"
+    elif how == "external":
+        yield open_close(value.attrs["open_close"]) + "\n"
+    elif how == "internal":
+        yield from internal(value.data)
+    else:
+        yield "\n"
+        paths = value.attrs.get("layer_open_close", {}) if how == "layered mixed" else {}
+        layers = Slabs(value.data)
+        for k in range(len(value)):
+            if k in paths:
+                yield open_close(paths[k], k)
+            elif how == "layered constant" or (
+                how == "layered mixed" and layer_is_constant(value, k, context.array_format)
+            ):
+                yield f" CONSTANT {array2const(value[k], precision)}\n"
+            else:
+                yield from internal(layers[k], k)
 
 
 def list_file_record(value: Sequence) -> str:

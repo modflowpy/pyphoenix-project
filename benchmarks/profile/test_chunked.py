@@ -1,8 +1,8 @@
 """NPF arrays from numpy vs. dask: writing, ``to_xarray`` and loading.
 
 The package is built directly from arrays, with no parsing, so writing
-shows the dask streaming path on its own: the writer iterates dask blocks
-a layer at a time, never holding the whole array. Sizes: `small`, 500K
+shows the array writer on its own. It times `dumps`, which returns the
+whole text; writing to a file holds a few chunks at a time. Sizes: `small`, 500K
 nodes (5 x 100 x 1000), and `large`, 10M (20 x 500 x 1000; slow).
 
 - `test_npf_write` -- unstructure and write to text.

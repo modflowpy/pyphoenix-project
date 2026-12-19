@@ -3413,11 +3413,10 @@ def test_external_array_path_is_posix():
     """An external array's OPEN/CLOSE path is written with POSIX separators."""
     from pathlib import PureWindowsPath
 
-    from flopy4.mf6.codec.writer import _JINJA_ENV
+    from flopy4.mf6.codec.writer import dumps
 
-    macros = _JINJA_ENV.get_template("macros.jinja").module
     value = xr.DataArray(np.ones(3), attrs={"open_close": PureWindowsPath("data\\top.dat")})
-    out = str(macros.array("top", value, how="external"))  # type: ignore[attr-defined]
+    out = dumps({"griddata": {"top": value}})
     assert "OPEN/CLOSE data/top.dat" in out
 
 

@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from flopy4._imports import isinstance_of
+from flopy4.mf6._types import reshape
 from flopy4.mf6.legacy import LegacyKwargs
 
 if TYPE_CHECKING:
@@ -101,10 +102,8 @@ class DisvMethods(metaclass=_LegacyInputs):
             nlay=nlay,
             ncpl=ncpl,
             top=self.top,
-            botm=np.asarray(self.botm).reshape(nlay, ncpl) if self.botm is not None else None,
-            idomain=(
-                np.asarray(self.idomain).reshape(nlay, ncpl) if self.idomain is not None else None
-            ),
+            botm=reshape(self.botm, (nlay, ncpl)) if self.botm is not None else None,
+            idomain=reshape(self.idomain, (nlay, ncpl)) if self.idomain is not None else None,
             vertices=self.grid_vertices(),
             cell2d=self.grid_cell2d(),
         )
@@ -137,7 +136,9 @@ class DisvMethods(metaclass=_LegacyInputs):
             "nvert": grid.nvert,
             "top": grid.top,
             "botm": grid.botm,
-            "idomain": np.asarray(grid.idomain) if grid.idomain is not None else None,
+            "idomain": (
+                reshape(grid.idomain, grid.idomain.shape) if grid.idomain is not None else None
+            ),
             # model (local) coordinates; xorigin/yorigin/angrot place them
             "vertices": [tuple(v[:3]) for v in grid._vertices],
             "cell2d": cell2d,
