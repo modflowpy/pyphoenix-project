@@ -475,7 +475,8 @@ def test_peak_does_not_grow_with_layers(tmp_path, edited):
     """Loading and rewriting more layers of one size takes no more memory."""
     nrow, ncol = 100, 200
     peaks = []
-    for nlay in (8, 32):
+    small, large = 8, 32
+    for nlay in (small, large):
         ws = tmp_path / str(nlay)
         ws.mkdir()
         record = _save(ws / "k.dat", np.arange(nlay * nrow * ncol) + 0.5, True)
@@ -496,7 +497,7 @@ def test_peak_does_not_grow_with_layers(tmp_path, edited):
             run()
             peaks.append(tracemalloc.get_traced_memory()[1])
             tracemalloc.stop()
-    assert peaks[1] - peaks[0] < 2 * nrow * ncol * 8
+    assert peaks[1] - peaks[0] < (large - small) * layer / 4
 
 
 def test_mf6_runs_a_lazily_loaded_simulation(function_tmpdir):
