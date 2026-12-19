@@ -135,6 +135,39 @@ def test_values_in_inactive_cells_do_not_matter(tmp_path, source, idomain, lazy)
     np.testing.assert_array_equal(loaded.cond[0], TWO)
 
 
+@pytest.mark.parametrize("lazy", [False, True])
+def test_aux_alone_sets_no_cells(tmp_path, source, lazy):
+    """A period whose stress field has values only in inactive cells has no
+    boundaries, whatever cells its aux arrays give, as in MF6's
+    test_gwf_arraygrid_idomain.py (agidom05)."""
+    dis = Dis(nlay=1, nrow=1, ncol=4, botm=np.array([-1.0]))
+    gwf = Gwf(name="m", workspace=tmp_path, dis=dis, dims={"nper": 2})
+    fields = dict(
+        q={0: np.array([1.0, NO, NO, 2.0]), 1: np.array([NO, NO, 3.0, NO])},
+        aux={0: {"mult": np.array([0.5, NO, NO, 2.0])}, 1: {"mult": ALL}},
+    )
+    wel = Welg(
+        parent=gwf,
+        filename="m.welg",
+        auxiliary=["mult"],
+        **(_convert(fields, source.lazy) if lazy else fields),
+    )
+    gwf.dis.idomain = np.array([[[1, 1, 0, 1]]])
+    wel.write()
+
+    # MF6 stores nothing for that period, so aux fills forward from period 0
+    gwf.dims["nper"] = 3
+    q = {**fields["q"], 2: np.array([NO, 5.0, NO, NO])}
+    wel = Welg(
+        parent=gwf,
+        filename="m.welg",
+        auxiliary=["mult"],
+        **(_convert({**fields, "q": q}, source.lazy) if lazy else {**fields, "q": q}),
+    )
+    with pytest.raises(ValueError, match="period 2: q sets other cells than aux 'mult'"):
+        wel.write()
+
+
 def test_one_value_is_in_every_active_cell(tmp_path):
     """A period given as one value matches arrays with a value in each of the
     model's active cells, and any array given before it in the block."""

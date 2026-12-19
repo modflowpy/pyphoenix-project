@@ -131,9 +131,11 @@ def check_grid_periods(
 
     In each period block, the first array written (stress fields as declared,
     then aux) with a value in any cell sets the active cells, and MF6 keeps
-    values only there. So each other array in the block needs a value in every
-    active cell, and an array filled forward from an earlier block needs the same
-    active cells it was last given with. A clear (None) must clear every
+    values only there. An aux array sets them only if the block gives no stress
+    field, so a block whose stress fields have no value in an active cell has
+    no boundaries. Each other array in the block then needs a value in every
+    active cell, and an array filled forward from an earlier block needs the
+    same active cells it was last given with. A clear (None) must clear every
     stress field given in its block, and a cleared field must be given again
     before a later block with active cells.
 
@@ -150,8 +152,7 @@ def check_grid_periods(
     for kper in sorted({k for p in stress.values() for k in p} | set(aux or {})):
         block = {n: p[kper] for n, p in stress.items() if kper in p}
         block |= {f"aux {n!r}": a for n, a in (aux or {}).get(kper, {}).items()}
-        for name in block:
-            last.pop(name, None)
+        removed = {n: last.pop(n) for n in block if n in last}
         stress_given = {n for n in stress if kper in stress[n]}
         nones = {n for n in stress_given if block[n] is None}
         if nones and nones != stress_given:
@@ -172,10 +173,12 @@ def check_grid_periods(
             if domain is not None:
                 has = has & domain
             given[name] = has
-            if has.any():
+            if (name in stress_given or not stress_given) and has.any():
                 first, active = name, has
                 break
         if active is None:
+            # MF6 stores nothing for a block with no boundaries
+            last |= removed
             cleared |= stress_given
             continue
         if cleared:
