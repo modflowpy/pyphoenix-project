@@ -496,7 +496,6 @@ def test_peak_does_not_grow_with_layers(tmp_path, edited):
             run()
             peaks.append(tracemalloc.get_traced_memory()[1])
             tracemalloc.stop()
-    # growing with layers would add 24 layers; allow a quarter for overhead
     assert peaks[1] - peaks[0] < (32 - 8) * layer / 4
 
 
