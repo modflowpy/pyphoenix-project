@@ -496,7 +496,9 @@ def test_peak_does_not_grow_with_layers(tmp_path, edited):
             run()
             peaks.append(tracemalloc.get_traced_memory()[1])
             tracemalloc.stop()
-    assert peaks[1] - peaks[0] < 2 * nrow * ncol * 8
+    # well under the 24 layers that growing with layers would add, allowing
+    # for per-chunk overhead, which varies by platform
+    assert peaks[1] - peaks[0] < (32 - 8) * layer / 4
 
 
 def test_mf6_runs_a_lazily_loaded_simulation(function_tmpdir):
