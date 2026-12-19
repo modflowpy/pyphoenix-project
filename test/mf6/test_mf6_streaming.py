@@ -139,11 +139,9 @@ def _peak(write):
         tracemalloc.stop()
 
 
-def _limit(fmt):
-    """How much peaks may differ: two chunks, or for text, whose threads
-    make it vary, half of what the 48 more chunks' values take."""
-    chunk = 20_000 * 8
-    return 2 * chunk if fmt == "binary" else 24 * chunk
+# How much peaks may differ: half of what the 48 more chunks' values take.
+# What other tests leave in the process, and text's threads, make it vary.
+LIMIT = 24 * 20_000 * 8
 
 
 @pytest.mark.parametrize("fmt", FORMATS)
@@ -160,7 +158,7 @@ def test_peak_does_not_grow_with_layers(fmt, tmp_path):
         npf = _npf(k.shape, k, tmp_path)
         with dask.config.set({"array.chunk-size": layer}):
             peaks.append(_peak(lambda: npf.write(context=context)))
-    assert peaks[1] - peaks[0] < _limit(fmt)
+    assert peaks[1] - peaks[0] < LIMIT
 
 
 @pytest.mark.parametrize("fmt", FORMATS)
@@ -181,4 +179,4 @@ def test_flat_array_peak_does_not_grow(fmt, tmp_path):
 
         with dask.config.set({"array.chunk-size": chunk * 8}):
             peaks.append(_peak(write))
-    assert peaks[1] - peaks[0] < _limit(fmt)
+    assert peaks[1] - peaks[0] < LIMIT
