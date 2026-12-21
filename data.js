@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797293594335,
+  "lastUpdate": 1797861854541,
   "repoUrl": "https://github.com/modflowpy/pyphoenix-project",
   "entries": {
     "flopy4 benchmarks": [
@@ -972,6 +972,106 @@ window.BENCHMARK_DATA = {
             "value": 1.268723983000001,
             "unit": "s",
             "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "wpbonelli",
+            "username": "wpbonelli",
+            "email": "wbonelli@ucar.edu"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "b4a4f0fe2646d73b999d12f50b02599575c88f7f",
+          "message": "relax memory checking (#585)\n\nI think this should close #584",
+          "timestamp": "2026-12-19T21:25:23Z",
+          "url": "https://github.com/modflowpy/pyphoenix-project/commit/b4a4f0fe2646d73b999d12f50b02599575c88f7f"
+        },
+        "date": 1797861851639,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "load (standard): flopy4",
+            "value": 0.37519564300000496,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (standard): flopy4 / flopy3",
+            "value": 0.2967989799754977,
+            "unit": "ratio",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (large): flopy4",
+            "value": 7.285275981999973,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (large): flopy4 / flopy3",
+            "value": 0.2569562638094387,
+            "unit": "ratio",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (standard): flopy4",
+            "value": 0.4682166360000082,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (standard): flopy4 / flopy3",
+            "value": 0.2528152685096106,
+            "unit": "ratio",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (large): flopy4",
+            "value": 9.563637703999973,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (large): flopy4 / flopy3",
+            "value": 0.31069735518249825,
+            "unit": "ratio",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (standard): flopy4",
+            "value": 0.73108131299999,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (standard): flopy4 / flopy3",
+            "value": 0.26087836519430424,
+            "unit": "ratio",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (large): flopy4",
+            "value": 6.247858052999959,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (large): flopy4 / flopy3",
+            "value": 0.19442119936348567,
+            "unit": "ratio",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          },
+          {
+            "name": "cold start: flopy4",
+            "value": 1.2689173950000026,
+            "unit": "s",
+            "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
           }
         ]
       }
