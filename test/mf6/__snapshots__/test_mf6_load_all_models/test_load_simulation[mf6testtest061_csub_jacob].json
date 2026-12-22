@@ -36,7 +36,7 @@
       "under_relaxation": null
     },
     "npf": "<Npf npf>",
-    "obs": "<Obs head_obs>",
+    "obs": "<Obs obs>",
     "oc": "<Oc oc>",
     "print_flows": false,
     "print_input": false,
@@ -217,49 +217,6 @@
     "nrow": 1,
     "top": "float64[35] 79acb3d65324900c"
   },
-  "simulation/fig4_base/head_obs": {
-    "__type__": "Obs",
-    "continuous": {
-      "__table__": "ContinuousBlock",
-      "continuous": [
-        {
-          "__table__": "Continuous",
-          "id2": [
-            null
-          ],
-          "id_": "int64[1, 3] 9ab10cee512bd19e",
-          "n": 1,
-          "obsname": [
-            "w3_1_1"
-          ],
-          "obstype": [
-            "head"
-          ]
-        }
-      ],
-      "n": 1,
-      "output": {
-        "__table__": "Output",
-        "binary": "bool[1] 5ba93c9db0cff93f",
-        "n": 1,
-        "obs_output_file_name": [
-          "gwf_calib_obs.csv"
-        ]
-      }
-    },
-    "digits": 10,
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 35,
-      "ncpl": 35,
-      "nlay": 3,
-      "nodes": 105,
-      "nrow": 1
-    },
-    "filename": "fig4_base.obs",
-    "name": "head_obs",
-    "print_input": true
-  },
   "simulation/fig4_base/ic": {
     "__type__": "Ic",
     "dims": {
@@ -302,6 +259,49 @@
     "save_saturation": false,
     "save_specific_discharge": true,
     "thickstrt": false
+  },
+  "simulation/fig4_base/obs": {
+    "__type__": "Obs",
+    "continuous": {
+      "__table__": "ContinuousBlock",
+      "continuous": [
+        {
+          "__table__": "Continuous",
+          "id2": [
+            null
+          ],
+          "id_": "int64[1, 3] 9ab10cee512bd19e",
+          "n": 1,
+          "obsname": [
+            "w3_1_1"
+          ],
+          "obstype": [
+            "head"
+          ]
+        }
+      ],
+      "n": 1,
+      "output": {
+        "__table__": "Output",
+        "binary": "bool[1] 5ba93c9db0cff93f",
+        "n": 1,
+        "obs_output_file_name": [
+          "gwf_calib_obs.csv"
+        ]
+      }
+    },
+    "digits": 10,
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 35,
+      "ncpl": 35,
+      "nlay": 3,
+      "nodes": 105,
+      "nrow": 1
+    },
+    "filename": "fig4_base.obs",
+    "name": "obs",
+    "print_input": true
   },
   "simulation/fig4_base/oc": {
     "__type__": "Oc",

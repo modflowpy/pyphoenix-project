@@ -143,7 +143,7 @@
     " DIS6 test036_twrihfb_nr.dis dis",
     " CHD6 test036_twrihfb_nr.ibound.chd CHD-IB",
     " DRN6 test036_twrihfb_nr.drn DRN",
-    " HFB6 test036_twrihfb_nr.hfb HFB",
+    " HFB6 test036_twrihfb_nr.hfb hfb",
     " IC6 test036_twrihfb_nr.ic ic",
     " NPF6 test036_twrihfb_nr.npf npf",
     " OC6 test036_twrihfb_nr.oc oc",

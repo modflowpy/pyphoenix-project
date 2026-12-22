@@ -130,7 +130,7 @@
     " NPF6 fig4_base.npf npf",
     " OC6 fig4_base.oc oc",
     " STO6 fig4_base.sto sto",
-    " OBS6 fig4_base.obs head_obs",
+    " OBS6 fig4_base.obs obs",
     "END PACKAGES"
   ],
   "fig4_base.npf": [

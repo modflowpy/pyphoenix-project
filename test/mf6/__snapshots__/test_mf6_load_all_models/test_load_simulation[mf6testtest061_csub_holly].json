@@ -38,7 +38,7 @@
       "under_relaxation": null
     },
     "npf": "<Npf npf>",
-    "obs": "<Obs head_obs>",
+    "obs": "<Obs obs>",
     "oc": "<Oc oc>",
     "print_flows": false,
     "print_input": false,
@@ -313,7 +313,50 @@
     "nrow": 1,
     "top": "float64[1] 05fe405753166f12"
   },
-  "simulation/holly/head_obs": {
+  "simulation/holly/ic": {
+    "__type__": "Ic",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 1,
+      "ncpl": 1,
+      "nlay": 14,
+      "nodes": 14,
+      "nrow": 1
+    },
+    "export_array_ascii": false,
+    "export_array_netcdf": false,
+    "filename": "holly.ic",
+    "name": "ic",
+    "strt": "float64[14] 08791266cde8fbab"
+  },
+  "simulation/holly/npf": {
+    "__type__": "Npf",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 1,
+      "ncpl": 1,
+      "nlay": 14,
+      "nodes": 14,
+      "nrow": 1
+    },
+    "export_array_ascii": false,
+    "export_array_netcdf": false,
+    "filename": "holly.npf",
+    "highest_cell_saturation": false,
+    "icelltype": "int64[14] 5c0168621a045c60",
+    "k": "float64[14] 28173ea4190683c0",
+    "k22overk": false,
+    "k33": "float64[14] 9ab11409d5a89c07",
+    "k33overk": false,
+    "name": "npf",
+    "perched": false,
+    "print_flows": false,
+    "save_flows": true,
+    "save_saturation": false,
+    "save_specific_discharge": false,
+    "thickstrt": false
+  },
+  "simulation/holly/obs": {
     "__type__": "Obs",
     "continuous": {
       "__table__": "ContinuousBlock",
@@ -392,51 +435,8 @@
       "nrow": 1
     },
     "filename": "holly.gwf.obs",
-    "name": "head_obs",
+    "name": "obs",
     "print_input": true
-  },
-  "simulation/holly/ic": {
-    "__type__": "Ic",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 1,
-      "ncpl": 1,
-      "nlay": 14,
-      "nodes": 14,
-      "nrow": 1
-    },
-    "export_array_ascii": false,
-    "export_array_netcdf": false,
-    "filename": "holly.ic",
-    "name": "ic",
-    "strt": "float64[14] 08791266cde8fbab"
-  },
-  "simulation/holly/npf": {
-    "__type__": "Npf",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 1,
-      "ncpl": 1,
-      "nlay": 14,
-      "nodes": 14,
-      "nrow": 1
-    },
-    "export_array_ascii": false,
-    "export_array_netcdf": false,
-    "filename": "holly.npf",
-    "highest_cell_saturation": false,
-    "icelltype": "int64[14] 5c0168621a045c60",
-    "k": "float64[14] 28173ea4190683c0",
-    "k22overk": false,
-    "k33": "float64[14] 9ab11409d5a89c07",
-    "k33overk": false,
-    "name": "npf",
-    "perched": false,
-    "print_flows": false,
-    "save_flows": true,
-    "save_saturation": false,
-    "save_specific_discharge": false,
-    "thickstrt": false
   },
   "simulation/holly/oc": {
     "__type__": "Oc",
