@@ -678,6 +678,9 @@ def _resolve_bindings(cls: type, rows_by_block: dict, context: LoadContext) -> d
             values = read_row(row, f.metadata["row"], target_cls, kwargs.get("models", []))
             fname = str(values.pop("filename"))
             name = values.pop("name", None)
+            if kind != "list":
+                # MF6 ignores a single-instance package's pname and names it by type
+                name = None
             values.pop("ftype")
             # the rest are references, set like a built child's
             refs = [v for value in values.values() for v in referenced(value)]

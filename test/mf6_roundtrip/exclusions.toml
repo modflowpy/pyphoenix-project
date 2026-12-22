@@ -41,3 +41,7 @@ reason = "the test overwrites the GWF budget file's face flows before the PRT ru
 pattern = "test_prt_libmf6_*.py::*"
 reason = "macOS: libmf6 and the mf6 executable differ at round-off, which PRT amplifies (particle paths, heads); a re-run differs"
 platforms = ["darwin"]
+
+[[exclude]]
+pattern = "test_gwf_obs_blocks.py::test_obs_header_text[[]hash_name]"
+reason = "an OBS file name starting with '#', which MF6 reads as a file name; flopy4 reads '#' anywhere on a line as a comment"
