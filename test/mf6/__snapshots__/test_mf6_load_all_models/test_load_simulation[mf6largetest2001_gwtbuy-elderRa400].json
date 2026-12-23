@@ -270,7 +270,7 @@
     "mst": "<Mst mst>",
     "mwt": [],
     "name": "gwt_elder",
-    "obs": "<Obs obs_0>",
+    "obs": "<Obs obs>",
     "oc": "<Oc oc>",
     "print_flows": false,
     "print_input": false,
@@ -393,7 +393,7 @@
     "save_flows": false,
     "zero_order_decay": false
   },
-  "simulation/gwt_elder/obs_0": {
+  "simulation/gwt_elder/obs": {
     "__type__": "Obs",
     "continuous": {
       "__table__": "ContinuousBlock",
@@ -435,7 +435,7 @@
       "nrow": 1
     },
     "filename": "gwt_elder.obs",
-    "name": "obs_0",
+    "name": "obs",
     "print_input": false
   },
   "simulation/gwt_elder/oc": {

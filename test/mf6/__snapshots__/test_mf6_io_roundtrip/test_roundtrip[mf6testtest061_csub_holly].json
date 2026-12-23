@@ -192,7 +192,7 @@
     " NPF6 holly.npf npf",
     " OC6 holly.oc oc",
     " STO6 holly.sto sto",
-    " OBS6 holly.gwf.obs head_obs",
+    " OBS6 holly.gwf.obs obs",
     "END PACKAGES"
   ],
   "holly.npf": [

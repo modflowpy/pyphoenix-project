@@ -203,6 +203,30 @@ def test_load_names_unnamed_packages_as_mf6(written_sim):
     assert gwf.npf.name == "npf"
 
 
+def test_load_ignores_single_package_pname(written_sim):
+    """MF6 ignores the pname of a single-instance package, OBS included,
+    and names it by its type, so pnames that repeat another package's or
+    are new load, and are written as the type."""
+    (written_sim / "mymodel.obs").write_text("BEGIN options\nEND options\n")
+    nam_path = written_sim / "mymodel.nam"
+    nam = nam_path.read_text()
+    for row, named in [
+        ("IC6 mymodel.ic ic", "IC6 mymodel.ic npf"),
+        ("OC6 mymodel.oc oc", "OC6 mymodel.oc output\n OBS6 mymodel.obs npf"),
+    ]:
+        assert row in nam
+        nam = nam.replace(row, named)
+    nam_path.write_text(nam)
+
+    gwf = next(iter(Simulation.load(written_sim / "mfsim.nam").models))
+    assert (gwf.ic.name, gwf.npf.name, gwf.oc.name, gwf.obs.name) == ("ic", "npf", "oc", "obs")
+
+    gwf.write()
+    rewritten = (written_sim / "mymodel.nam").read_text()
+    for row in ["IC6 mymodel.ic ic", "OC6 mymodel.oc oc", "OBS6 mymodel.obs obs"]:
+        assert row in rewritten
+
+
 def test_load_disambiguates_ga_variant(tmp_path):
     """Real MF6 writes "CHD6" for both Chd and Chdg (see
     Component.ftype) -- the namefile row alone can't tell them apart, so

@@ -76,7 +76,7 @@
     "evt": [],
     "filename": "test036_twrihfb.nam",
     "ghb": [],
-    "hfb": "<Hfb HFB>",
+    "hfb": "<Hfb hfb>",
     "ic": "<Ic ic>",
     "lak": [],
     "list_": "test036_twrihfb.lst",
@@ -197,30 +197,6 @@
     },
     "ts": []
   },
-  "simulation/test036_twrihfb/HFB": {
-    "__type__": "Hfb",
-    "dims": {
-      "ncelldim": 3,
-      "ncol": 15,
-      "ncpl": 225,
-      "nlay": 5,
-      "nodes": 1125,
-      "nrow": 15
-    },
-    "filename": "test036_twrihfb.hfb",
-    "maxhfb": 8,
-    "name": "HFB",
-    "print_input": true,
-    "stress_period_data": {
-      "0": {
-        "__table__": "StressPeriodData",
-        "cellid1": "int64[8, 3] 02dceaba8b46f882",
-        "cellid2": "int64[8, 3] 72e6bd24c0aff195",
-        "hydchr": "float64[8] 0b5723e83d65ca4a",
-        "n": 8
-      }
-    }
-  },
   "simulation/test036_twrihfb/RCH": {
     "__type__": "Rcha",
     "dims": {
@@ -260,6 +236,30 @@
     "nogrb": false,
     "nrow": 15,
     "top": "float64[225] 45e1ac5b66c81f62"
+  },
+  "simulation/test036_twrihfb/hfb": {
+    "__type__": "Hfb",
+    "dims": {
+      "ncelldim": 3,
+      "ncol": 15,
+      "ncpl": 225,
+      "nlay": 5,
+      "nodes": 1125,
+      "nrow": 15
+    },
+    "filename": "test036_twrihfb.hfb",
+    "maxhfb": 8,
+    "name": "hfb",
+    "print_input": true,
+    "stress_period_data": {
+      "0": {
+        "__table__": "StressPeriodData",
+        "cellid1": "int64[8, 3] 02dceaba8b46f882",
+        "cellid2": "int64[8, 3] 72e6bd24c0aff195",
+        "hydchr": "float64[8] 0b5723e83d65ca4a",
+        "n": 8
+      }
+    }
   },
   "simulation/test036_twrihfb/ic": {
     "__type__": "Ic",
