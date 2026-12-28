@@ -1255,7 +1255,7 @@ class _Load(ComponentLoad):
         """An untagged list's value (see `record_list_io`)."""
         value: "LazyTable | ItemTable | None" = None
         lazy = self.context.chunks is not None
-        if f.metadata.get("fill_forward") and (lazy or _in_binary_file(rows)):
+        if lazy or _in_binary_file(rows):
             context = attrs.evolve(self.context, dims=self.dims)
             value = _lazy_rows(rows, context, item_cls, *self.layout(item_cls))
             if value is not None and not lazy:  # read by column, now

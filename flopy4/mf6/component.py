@@ -864,7 +864,7 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
         its own directory; to load a model on its own, give the
         simulation directory as the context's workspace. `chunks` loads
         the arrays in files of their own lazily, as dask arrays, and the
-        period lists (see `LoadContext.chunks`, which it overrides).
+        lists (see `LoadContext.chunks`, which it overrides).
         """
         if chunks is not None:
             from flopy4.mf6.load_context import LoadContext

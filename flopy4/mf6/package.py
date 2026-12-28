@@ -934,7 +934,7 @@ class Package(Component, ABC):
             give the simulation directory as the context's workspace.
         chunks :
             Load the arrays in files of their own lazily, as dask arrays,
-            and the period lists (see ``LoadContext.chunks``). Overrides the context's.
+            and the lists (see ``LoadContext.chunks``). Overrides the context's.
         """
         from flopy4.mf6.codec.reader import load as _codec_load
         from flopy4.mf6.converter.ingress.structure import structure_component

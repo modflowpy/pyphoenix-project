@@ -60,8 +60,9 @@ class LoadContext:
     only the chunk is read. A text file is read whole, so one holding
     every layer is a single chunk.
 
-    Lazy too are period lists of plain columns (WEL's, CHD's) in a file of
-    their own, binary or of only numbers, each a `lazy_list.LazyTable`.
+    Lazy too are lists of plain columns (WEL's periods, DISV's vertices)
+    in a file of their own, binary or of only numbers, each a
+    `lazy_list.LazyTable`.
     One with words (boundnames, time series' names) or comments is read as
     it's loaded. A list's rows are read up to 10,000 at a time, whatever
     the chunks. Editing one reads all of it into memory."""

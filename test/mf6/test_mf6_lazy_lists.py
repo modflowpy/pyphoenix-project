@@ -12,7 +12,7 @@ import pytest
 
 from flopy4.mf6.constants import ROW_BATCH
 from flopy4.mf6.external import ExternalFileError
-from flopy4.mf6.gwf import Chd, Dis, Gwf, Ic, Npf, Oc, Wel
+from flopy4.mf6.gwf import Chd, Dis, Disv, Gwf, Ic, Npf, Oc, Wel
 from flopy4.mf6.item_table import ItemTable
 from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.lazy_load import ListFile
@@ -213,6 +213,28 @@ def test_other_text_is_read_at_load(tmp_path, text, options):
     rows = _lazy(path).stress_period_data[0]
     assert not _is_lazy(rows)
     assert rows == _load(path).stress_period_data[0]
+
+
+def test_list_outside_periods(tmp_path, binary, reads):
+    """A list in a block other than a period's is lazy too."""
+    n = 7
+    xy = np.arange(2 * n, dtype=float).reshape(n, 2) / 4
+    if binary:
+        records = np.empty(n, dtype=[("iv", "<i4"), ("xy", "<f8", 2)])
+        records["iv"], records["xy"] = np.arange(1, n + 1), xy
+        (tmp_path / "v.dat").write_bytes(records.tobytes())
+    else:
+        lines = (f"{i + 1} {x!r} {y!r}\n" for i, (x, y) in enumerate(xy.tolist()))
+        (tmp_path / "v.dat").write_text("".join(lines))
+    (tmp_path / "m.disv").write_text(
+        f"BEGIN DIMENSIONS\n NLAY 1\n NCPL 1\n NVERT {n}\nEND DIMENSIONS\n"
+        "BEGIN GRIDDATA\n TOP\n  CONSTANT 1.0\n BOTM\n  CONSTANT 0.0\nEND GRIDDATA\n"
+        f"BEGIN VERTICES\n OPEN/CLOSE v.dat{' (BINARY)' if binary else ''}\nEND VERTICES\n"
+    )
+    lazy = Disv.load(tmp_path / "m.disv", chunks="auto")
+    assert _is_lazy(lazy.vertices) and not reads
+    assert lazy.nvert == n
+    assert lazy.vertices == Disv.load(tmp_path / "m.disv").vertices
 
 
 def test_inline_and_empty_lists_are_read_at_load(tmp_path):
