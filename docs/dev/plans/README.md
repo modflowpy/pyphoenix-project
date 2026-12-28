@@ -28,6 +28,9 @@ testing) sit one level up. For what's scheduled, and in what order, see
 | [xarray/representation.md](xarray/representation.md) | the spec: grid dims and coordinates, the tree, period data, how it relates to netCDF, CF, UGRID and MF6 NetCDF |
 | [xarray/export.md](xarray/export.md) | lossless `to_xarray`/`from_xarray`, `dense()`, `flatten()`, cell layouts |
 | [xarray/out-of-core.md](xarray/out-of-core.md) | larger-than-memory models (FUNC-8): streaming writes, lazy load, lazy lists, a faster text writer, the tests that prove them |
+| [xarray/out-of-core-refresh.md](xarray/out-of-core-refresh.md) | working note for carrying out out-of-core.md: decisions and branches, measured 2026-12-14 |
+| [xarray/lazy-io-optimizations.md](xarray/lazy-io-optimizations.md) | lazy I/O fixes found benchmarking a large iMOD Python dump, the local benchmark harness, and the comparison with iMOD Python |
+| [xarray/lazy-arrays-stack.md](xarray/lazy-arrays-stack.md) | the two stacks above regrouped into PRs: what merged, what's left to open |
 | [xarray/datetime-periods.md](xarray/datetime-periods.md) | datetime period keys (#518), then `create_tdis` (#226) |
 | [xarray/rotated-grid-index.md](xarray/rotated-grid-index.md) | DIS coordinates, rotation, `CellIndex`, z selection, the accessor, and what's next |
 | [xarray/rch-evt-layer.md](xarray/rch-evt-layer.md) | z coordinates for RCHA/EVTA arrays |
@@ -58,6 +61,7 @@ testing) sit one level up. For what's scheduled, and in what order, see
 | [io/converter-simplification.md](io/converter-simplification.md) | one schema-driven structure/unstructure path, with the classes as the only runtime schema, typed loader moved off to `typed-loader` (unmerged `simplify-converter` branch) |
 | [io/converter-rebase.md](io/converter-rebase.md) | rebasing `simplify-converter` onto develop, with the typed loader kept current on a stacked `typed-loader` branch |
 | [io/loader-comparison.md](io/loader-comparison.md) | the basic and typed loaders measured against each other |
+| [io/external-ref.md](io/external-ref.md) | not started: OPEN/CLOSE parsed as a reference object that structuring reads through |
 
 ## Maintenance
 
