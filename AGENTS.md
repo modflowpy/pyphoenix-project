@@ -59,11 +59,6 @@ Follow existing MODFLOW 6 and FloPy vocabulary. Do not invent bespoke terms for 
 | **name file** | "namefile" (in user-facing prose) | Two words, matching `mf6io`. |
 | `from_row`, `from_path`, `from_tokens` | `.of(...)` | Use Pythonic `from_*` classmethod constructors, not Java-style `.of()`. |
 
-### Internal Identifiers and Theory Jargon
-
-- Choose plain, self-explanatory internal names. Avoid overloaded names (for example, naming an index parameter `cells` while storing chunk bounds on `self.cells`) and cryptic helpers (`_held`, `_kept`).
-- Keep programming-language and database-theory jargon (*lens*, *complement*, *observational equivalence*, *binding-time analysis*) out of code, docstrings, and user documentation. Use it sparingly even in design notes, and only if it clarifies a concrete design question.
-
 ## Writing Style
 
 Write plain, direct, natural technical English in the voice of a groundwater modeler and scientific Python developer. Use `docs/examples/quickstart.py` as the reference voice for user-facing guides.
@@ -81,18 +76,15 @@ Follow the **NumPy docstring convention** (enforced by Ruff `D` rules on all new
 
 Do not over-compress prose to sound "terse". Specifically avoid:
 
-- **Verbless fragment docstrings**: write `"Return the cell shape for a package."`, not `"The shape a cellid indexes."`.
-- **Inverted or archaic syntax**: avoid *"Lazy are griddata and period arrays..."*, *"Of a binary file only the chunk is read"*, *"observations excepted"*.
-- **Stacked possessives**: avoid *"the array's values' hash"*, *"a `(field, layer)` entry's is for..."*.
-- **Dangling pronouns and vague deictics**: avoid *"found here, and only they're held"*, *"one such"*, *"the values MF6 holds there"*. Repeat the noun so the sentence reads unambiguously on the first pass.
-- **Clipped sentences missing nouns**: write *"requires enough memory"*, not *"takes a computer with enough"*.
+- **Verbless fragment docstrings**: use complete imperative sentences rather than noun phrases.
+- **Inverted or archaic syntax**: use standard subject–verb–object word order.
+- **Stacked possessives**: rephrase chains of possessives instead of nesting them.
+- **Dangling pronouns and vague deictics**: repeat the noun so the sentence reads unambiguously on the first pass.
+- **Clipped sentences missing nouns**: spell out implied nouns instead of dropping them.
 
 ### Error Messages
 
-Write clear, actionable error messages that state what failed, which argument/file/column caused it, and what was expected:
-
-- Good: `ValueError(f"Expected {n} rows starting at {start}, got mismatched lengths for columns: {bad}")`
-- Avoid: `ValueError(f"expected {n} rows from {start}, got another count of {bad}")`
+Write clear, actionable error messages that state what failed, which argument, file, or column caused it, and what was expected.
 
 ## Pre-PR Editorial Checklist
 
