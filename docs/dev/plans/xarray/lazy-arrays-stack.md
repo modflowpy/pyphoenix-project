@@ -83,5 +83,5 @@ The faster-writes peak tests use one bound for every format, half of what
 the added chunks' values take: binary's two-chunk bound failed under xdist
 when other test files shared the worker.
 
-Drop `refs/tmp/lazy-arrays-v1` and `-v2` and the stale local branches in
-the worktree once done.
+`refs/tmp/lazy-arrays-v1` and `-v2`, the stale local branches and the local
+copies of merged branches are deleted (2026-12-28).
