@@ -1,152 +1,68 @@
-# Plan: OPEN/CLOSE as a lazy reference
+# Plan: parse an OPEN/CLOSE record once
 
-Status: proposed 2026-10-26, not started. Builds on the move of the file
-readers into `flopy4/mf6/external.py` (in `develop` since #513). "Today" predates
-lazy external arrays (#582): `_read_open_close_values` now also takes `lazy`.
+Status: not started. Waits for `lazy-lists` to merge, since both touch the
+same functions in `structure.py`.
 
-## Goal
+## Problem
 
-The parser turns an `OPEN/CLOSE` control record or block redirect into a
-small reference object: what file, and how it's to be read. It does no I/O.
-Structuring, which knows the workspace, the dimensions and the field's
-type, calls the object to read the file. The parser stays free of file I/O
-and model knowledge, and structuring stops picking control records apart
-from token rows.
+The basic loader reads an OPEN/CLOSE record, for an array or a list block,
+as a generic token row. `flopy4/mf6/converter/ingress/structure.py` picks
+that row apart in several places, each stripping the file name's quotes
+and looking for `BINARY` / `(BINARY)` on its own:
 
-## Today
+- the array's values (`_read_open_close_values`);
+- the array's round-trip settings: file, binary, IPRN (`_control_io`);
+- the list block's rows (`_resolve_open_close_rows`);
+- the list block's round-trip settings (`_list_io`);
+- on `lazy-lists`, two more: the lazy list's file and its binary check.
 
-- **Basic loader** (the only one wired into `Package.load` / `_load_mf6`):
-  an `OPEN/CLOSE` line is a generic token row. `structure.py` recognises it
-  and pulls out the parts:
-  - `_read_control_record` / `_read_open_close_values` / `_strip_quotes`
-    for arrays;
-  - `_array_format` for the `ArrayIO` (format, path, IPRN) kept for
-    round-tripping;
-  - `_resolve_open_close_rows` for a list block that's only an `OPEN/CLOSE`
-    line.
-- **Typed loader** (not wired in yet): the grammar already parses the
-  record (`external: "open/close"i filename [factor] [binary] [iprn]`,
-  plus `open_close_redirect` for blocks). The transformer emits
-  `{"type": "external", "value": Path, "factor": ..., "binary": ..., "iprn": ...}`
-  and stops, because resolving the path needs the workspace
-  (`typed.py`, comment in `array`). A LAYERED array mixing layers keeps
-  each OPEN/CLOSE layer as a bare `Path`.
-- **Reading**: `external.read_array_file`, `read_list_file` and
-  `read_binary_list_file` take an absolute path and do the reading.
+FACTOR is parsed once (`_factor`) and shared with INTERNAL, so it stays as
+it is.
 
-## Design
+## Fix
 
-One frozen attrs class in `flopy4/mf6/external.py`, since the same record
-is used for arrays and list blocks and only the consumer knows which:
+A small frozen attrs record for an OPEN/CLOSE row, parsed once from the
+tokens: the file name as written, quotes stripped, not resolved; binary;
+IPRN. Every place above takes it in place of the row. Reading stays where
+it is: `read_array_file` and the lazy array file object (`lazy_load.py`)
+for arrays, `read_list_file` / `read_binary_list_file` and the lazy list
+for lists. The record does no I/O and holds no `LoadContext`.
 
-```python
-@attrs.frozen
-class OpenClose:
-    """An OPEN/CLOSE record: a file to read values or rows from, as
-    written, not yet read."""
+Put it next to the readers in `flopy4/mf6/external.py`, or in
+`structure.py` if nothing else needs it.
 
-    path: PurePath          # as written, quotes stripped, not resolved
-    binary: bool = False
-    factor: float | None = None
-    iprn: int | None = None
+The parser and transformers don't change: recognising the record stays in
+structuring, so there's no extra check in the basic transformer's per-row
+path.
 
-    def read_array(self, context: LoadContext, dtype, count: int) -> np.ndarray: ...
-    def read_rows(self, context: LoadContext, spec=None) -> list: ...
-    def array_io(self) -> ArrayIO: ...
-```
+## Earlier plan, dropped
 
-- `read_array` resolves `path` with `context.resolve` and calls
-  `read_array_file`. It does **not** apply `factor`: the caller applies it,
-  the same way it does for INTERNAL and CONSTANT. That keeps one place that
-  applies factors.
-- `read_rows` calls `read_list_file`, or `read_binary_list_file` when
-  `binary` (it then needs `spec`; structuring still builds that with
-  `_binary_list_row_spec`, since that needs `item_cls`).
-- `array_io` replaces `_array_format`'s token parsing for OPEN/CLOSE:
-  `ArrayIO(format="binary" if binary else "open/close", path=..., iprn=...)`.
-- `LoadContext` stays out of the parser: the object only receives it when
-  read.
+The plan from 2026-10-26 had the transformers emit an `OpenClose` object
+with `read_array` / `read_rows` methods. Since then:
 
-Open question: should `OpenClose` remember which file it came from, for
-error messages ("in gwf.npf: OPEN/CLOSE k.dat: expected 300 values, got
-200")? Recommendation: yes, an optional `source` field the transformer sets
-when it has one. The basic transformer knows its buffer but not its file
-name, so this may need the reader to pass the name down; decide when doing
-step 2.
+- #544 merged with the typed loader parked (`typed-loader-parked`), so
+  nothing on develop loads through the typed transformer, and changing what
+  it emits changes no load. If the typed loader is rebuilt, its `external`
+  and `open_close_redirect` rules can emit the record above in place of the
+  `{"type": "external"}` dict and bare `Path`s.
+- #582 added the lazy array file object, which already holds a resolved
+  path, binary and factor and reads on demand, so a `read_array` method
+  would duplicate it. Deferring the read past loading, out of scope then,
+  is done for arrays (#582) and lists (`lazy-lists`).
 
 ## Steps
 
-### 1. The class
-
-Add `OpenClose` to `external.py` with the three methods, and unit tests for
-each (text, binary, quoted path, relative path resolved against a
-workspace, too few values). No callers yet.
-
-### 2. Typed transformer emits it
-
-- `external` returns an `OpenClose` instead of the dict; `factor`, `iprn`
-  and `binary` are its fields. Quotes are stripped here.
-- `open_close_redirect` returns one too.
-- A LAYERED array's OPEN/CLOSE layers are `OpenClose` objects, not bare
-  `Path`s, so `array` keeps them as they are.
-- Update the typed-grammar tests in `test/mf6/test_mf6_reader.py`.
-
-This fits step 3b of [`typed-loader-wiring.md`](../archive/typed-loader-wiring.md) ("Arrays are
-`{"control": ..., "data": np.ndarray | Path | scalar, ...}`"): `Path`
-becomes `OpenClose`. Do it as part of 3b if that's under way, otherwise on
-its own.
-
-### 3. Basic transformer emits it (optional, decide after step 2)
-
-The basic transformer could also turn a row whose first token is
-`OPEN/CLOSE` into an `OpenClose`. That would let `structure.py` drop
-`_read_open_close_values`, `_strip_quotes`, the OPEN/CLOSE half of
-`_array_format`, and the detection in `_resolve_open_close_rows`, before
-the typed loader is wired in.
-
-Costs to check first:
-- It's a check on every row's first token in the basic transformer's hot
-  path. Measure with `pixi run -e dev bench-parse` (ask before running the
-  full benchmarks).
-- The basic grammar is generic, so it can't tell a real control record from
-  a list row that happens to start with the word `OPEN/CLOSE`. No MF6 input
-  has such a row, but say so in a comment.
-
-If the cost is noticeable, skip this step: the basic loader's
-token-parsing code goes away anyway once the typed loader replaces it.
-
-### 4. Structuring reads through it
-
-- `_read_control_record`: when the record is an `OpenClose`, call
-  `read_array` then apply `factor`; take the `ArrayIO` from `array_io()`.
-- `_resolve_open_close_rows`: when the block's only content is an
-  `OpenClose`, call `read_rows`.
-- Delete whatever token parsing the producers no longer need (all of it if
-  step 3 is done, else only the typed path's share of it).
+1. After `lazy-lists` merges, fetch and branch off upstream/develop in a new
+   worktree in `~/dev/`.
+2. Add the record and its parse, with unit tests: plain, quoted name,
+   `BINARY`, `(BINARY)`, IPRN, missing file name (the error the loader
+   raises today).
+3. Switch each place above to it; delete the duplicated token parsing.
 
 ## Tests
 
-- Targeted: `test/mf6/test_mf6_external_arrays.py`,
-  `test/test_package_load.py` (`test_dis_griddata_open_close_binary_real`
-  and the OPEN/CLOSE list tests), `test/mf6/test_mf6_reader.py`,
-  `test/mf6/test_mf6_io_roundtrip.py`.
-- Round trip: a loaded OPEN/CLOSE array (text and binary) still writes
-  back as OPEN/CLOSE to the same file with the same IPRN.
-- Ask before running the full suite or `test_mf6_load_all_models.py`.
-
-## Done when
-
-- Neither transformer emits a bare `Path` or an `{"type": "external"}`
-  dict for OPEN/CLOSE.
-- No code outside `external.py` opens an OPEN/CLOSE file.
-- Structuring doesn't parse OPEN/CLOSE tokens (only if step 3 is done;
-  otherwise only the basic loader's path still does, until it's retired).
-
-## Not in scope
-
-- **Deferring the read past structuring**, e.g. keeping `OpenClose` in the
-  loaded model and reading on first access, or reading big files into dask
-  arrays. The object makes that possible later, but it changes what a
-  loaded model holds and when errors surface, so it needs its own design.
-- Other file references (`TS6 FILEIN`, `OBS6 FILEIN`, etc.): they load
-  whole components, not values, and already go through child loading.
+`test/mf6/test_mf6_external_arrays.py`, `test/mf6/test_mf6_external_lists.py`,
+`test/mf6/test_mf6_lazy_lists.py`, `test/test_package_load.py` (the
+OPEN/CLOSE tests), `test/mf6/test_mf6_io_roundtrip.py`. A loaded OPEN/CLOSE
+array or list, text and binary, still writes back to the same file with the
+same IPRN.

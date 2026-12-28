@@ -61,7 +61,7 @@ testing) sit one level up. For what's scheduled, and in what order, see
 | [io/converter-simplification.md](io/converter-simplification.md) | one schema-driven structure/unstructure path, with the classes as the only runtime schema, typed loader moved off to `typed-loader` (unmerged `simplify-converter` branch) |
 | [io/converter-rebase.md](io/converter-rebase.md) | rebasing `simplify-converter` onto develop, with the typed loader kept current on a stacked `typed-loader` branch |
 | [io/loader-comparison.md](io/loader-comparison.md) | the basic and typed loaders measured against each other |
-| [io/external-ref.md](io/external-ref.md) | not started: OPEN/CLOSE parsed as a reference object that structuring reads through |
+| [io/external-ref.md](io/external-ref.md) | not started: parse an OPEN/CLOSE record once in the loader, after `lazy-lists` |
 
 ## Maintenance
 

@@ -207,8 +207,8 @@ gives its main gain: writing unchanged arrays back without reading them. Reconsi
 if slow loads become a complaint.
 
 The deferred reader is an xarray `BackendArray`, so #516 and #368
-(`engine="mf6"`) share it, built on the `OpenClose` object in the external-ref
-work. Binary files can use `np.memmap`.
+(`engine="mf6"`) share it, built on the lazy array file object (#582).
+Binary files can use `np.memmap`.
 
 ### Lists
 
