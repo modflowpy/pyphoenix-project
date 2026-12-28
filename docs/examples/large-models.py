@@ -1,14 +1,15 @@
 # # Large models
 #
-# A model's data can be bigger than the computer's memory. Give flopy4 arrays
-# and lists that are read or computed a piece at a time, and it creates, writes
-# and loads the model without holding all of any of them. This page shows how,
-# with a model small enough to run here.
+# When a model's input data exceeds available RAM, you can pass FloPy 4 lazy
+# arrays and lists that are read or computed in chunks. FloPy 4 constructs,
+# writes, and loads the model without materializing the full arrays or lists
+# in memory. This guide demonstrates the workflow using a small runnable model.
 #
-# It needs the optional dependencies: `pip install flopy4[optional]`.
+# Lazy I/O requires the optional dependencies: `pip install flopy4[optional]`.
 #
-# MODFLOW 6 itself reads the whole model into memory, so running one this big
-# takes a computer with enough, or a model split to run in parallel.
+# Note that MODFLOW 6 itself loads the full model into memory at runtime, so
+# running a very large model still requires enough RAM on the target machine
+# or a model partitioned to run in parallel.
 
 # ### Imports
 
@@ -32,13 +33,14 @@ workspace.mkdir(exist_ok=True)
 
 # ### Lazy arrays
 #
-# A [dask](https://docs.dask.org/en/stable/array.html) array is split into
-# chunks, each read or computed when it's needed. Any package takes one where it
-# takes a numpy array. How much memory a write takes depends on the size of the
-# chunks, not the array's, so use a chunk per layer, or smaller ones if a layer
-# is big.
+# A [Dask](https://docs.dask.org/en/stable/array.html) array is split into
+# chunks that are read or computed on demand. Any package field that accepts
+# a NumPy array also accepts a Dask array. Peak memory during writing depends
+# on chunk size rather than total array size, so chunk by layer (or smaller
+# blocks if individual layers are large).
 #
-# These are made from a formula. Yours may come from files: `da.from_zarr`, or
+# The example below generates arrays synthetically; in practice, they usually
+# come from on-disk datasets such as `da.from_zarr` or
 # `xarray.open_dataset(..., chunks=...)` for NetCDF.
 
 nlay, nrow, ncol = 5, 40, 50
@@ -51,8 +53,8 @@ k = (10.0 / (layer + 1) + row / nrow) * da.ones(shape, chunks=chunks)
 botm = -10.0 * (layer + 1) * da.ones(shape, chunks=chunks)
 k
 
-# Give a value that's the same in every cell as a number, like `top=0.0` below.
-# It takes no memory, and is written as `CONSTANT`.
+# Pass uniform arrays as scalars (such as `top=0.0` below). Scalars use
+# negligible memory and are written with a `CONSTANT` control record.
 
 nper = 3
 sim = Simulation(
@@ -70,17 +72,18 @@ ims = Ims(parent=sim, models=[gwf])
 
 assert isinstance(npf.k, da.Array)  # still not computed
 
-# The same goes for period arrays, like recharge.
+# Period arrays (such as `Rcha.recharge`) work the same way.
 
 rates = da.random.default_rng(0).random((nper, nrow, ncol), chunks=(1, nrow, ncol)) * 1e-3
 rcha = Rcha(parent=gwf, recharge={kper: rates[kper] for kper in range(nper)})
 
 # ### Lazy lists
 #
-# A list takes a `LazyTable` in place of its rows: the package's row class, how
-# many rows there are, and a function that gives any range of them by column. It's
-# called for up to 10,000 rows at a time, and may be called for the same rows
-# again, so it must give the same ones.
+# For list-based input, pass a `LazyTable` instead of an in-memory sequence of
+# rows. It takes the package's row class, the total row count, and a callable
+# returning a column dictionary for any `[start, stop)` slice. FloPy 4 requests
+# up to 10,000 rows at a time and may request the same slice more than once, so
+# the callable must be deterministic.
 
 nwells = 1500
 
@@ -99,59 +102,65 @@ assert len(wel.stress_period_data[0]) == nwells
 
 # ### Writing
 #
-# Write large arrays and lists to binary files. They're smaller and faster to
-# write than text, and can be read back a piece at a time.
+# Write large arrays and lists to external binary files (`OPEN/CLOSE ... (BINARY)`).
+# Binary files are smaller and faster to write than ASCII files, and can be read
+# back selectively in chunks.
 
 with WriteContext(array_format="binary", list_format="binary"):
     sim.write()
 
 sorted(p.name for p in workspace.iterdir())
 
-# A package with more than one stress array, or auxiliary variables, is checked
-# as it's written: each active cell must have a value in all of them, or none.
-# That reads them once more, so a lazy stress array is computed twice. If
-# computing one is slow, save it first (`da.to_zarr`) and use the saved copy.
+# Note: grid-array stress packages with multiple stress arrays or auxiliary
+# variables are validated during writing to verify that every active cell has
+# values in either all arrays or none. This validation requires an extra pass,
+# so a lazy stress array is computed twice. If computing an array is expensive,
+# persist it first (for example, with `da.to_zarr`) and pass the saved array.
 
 # ### Loading
 #
-# `load()` reads everything into memory. With `chunks`, it leaves arrays in files
-# of their own to be read when they're used. `"auto"` gives a chunk per layer,
-# and `{"layer": 10}` one per 10 layers.
+# By default, `Simulation.load()` reads all data eagerly into memory. Passing
+# `chunks` keeps external arrays (`OPEN/CLOSE`) lazy so they are read on demand.
+# Use `chunks="auto"` for one chunk per layer, or `chunks={"layer": 10}` to
+# group 10 layers per chunk.
 
 loaded = Simulation.load(workspace / "mfsim.nam", chunks="auto")
 npf = loaded.models[0].npf
 npf.k
 
-# A package holds an array like `k` flat, as MODFLOW 6 does. Use `to_xarray()` to
-# select by layer, row and column. It stays lazy, so this reads only the third
-# layer's values and elevations:
+# Packages store gridded arrays flat (1-D), matching MODFLOW 6. Use
+# `to_xarray()` to index by `(layer, row, col)` while staying lazy — the
+# selection below reads only the third layer's conductivity and elevations:
 
 third = npf.to_xarray()["k"].isel(layer=2)
 assert isinstance(third.data, da.Array)
 assert np.array_equal(third, k[2].compute())
 
-# Lists in files of their own are lazy too. A slice reads its own rows.
+# External list files are loaded lazily as well. Slicing a `LazyTable` reads
+# only the requested rows.
 
 wel = loaded.models[0].wel[0]
 rows = wel.stress_period_data[0]
 print(len(rows), rows[:2])
 assert rows.lazy
 
-# What's lazy depends on the file:
+# Lazy loading behavior depends on the external file format:
 #
-# | | Binary | Text |
+# | Input type | Binary external file | ASCII external file |
 # |---|---|---|
-# | Array | reads only the chunk | reads the whole file, so use a file per layer |
-# | List | reads only the rows | reads only the rows, if it has only numbers |
+# | Array | reads only the requested chunk | reads the full file (use one file per layer) |
+# | List | reads only the requested rows | reads only the requested rows if numeric-only |
 #
-# Values written in the package's own file are read at load. So are lists with
-# boundnames, time series names or comments, and those of packages like SFR whose
-# rows are settings.
+# Data written inline (`INTERNAL` or directly in a package block) are always
+# loaded eagerly. External lists containing boundnames, time-series names, or
+# inline comments, as well as keyword-led period blocks (such as SFR), are also
+# loaded eagerly.
 
-# ### Changing a loaded model
+# ### Modifying a loaded model
 #
-# Work on a lazy array gives another lazy array. To change a list without reading
-# all of it, make a new one from the old one.
+# Operations on a lazy Dask array produce another lazy array. To transform a
+# lazy list without loading it into memory, wrap it in a new `LazyTable` that
+# reads slices from the original table.
 
 
 def halved(start, stop):
@@ -162,8 +171,8 @@ def halved(start, stop):
 npf.k = npf.k * 2
 wel.stress_period_data[0] = LazyTable(Wel.StressPeriodData, len(rows), halved)
 
-# Writing to another directory copies the files of what hasn't changed, without
-# reading their values.
+# When writing to a new workspace, unchanged external files are copied directly
+# without reading or deserializing their contents.
 
 loaded.workspace = workspace / "changed"
 loaded.write()
@@ -172,27 +181,30 @@ changed = Simulation.load(loaded.workspace / "mfsim.nam", chunks="auto").models[
 assert np.array_equal(changed.npf.k.compute(), 2 * k.ravel().compute())
 assert np.array_equal(changed.wel[0].stress_period_data[0].columns["q"], wells(0, nwells)["q"] / 2)
 
-# Until it's written, a lazy model depends on the files it was loaded from:
+# Until written, a lazily loaded model still depends on its source external
+# files:
 #
-# * Don't change or delete them. Using values from a file that has changed since
-#   raises an error.
-# * Writing to the same directory never replaces a file that's still needed. If
-#   `k` depends on its own file, as above, its new values go to a new file beside
-#   it, with a warning.
+# * Do not modify or delete those source files; reading from a file that has
+#   changed since loading raises an error.
+# * Writing back to the same workspace never overwrites a source file that a
+#   lazy array or list still reads from. If `k` derives from its own source
+#   file (as above), FloPy 4 writes the updated data to a new sibling file and
+#   emits a warning.
 
-# ### What reads everything
+# ### Operations that trigger full materialization
 #
-# These hold a whole array or list in memory:
+# The following operations load an entire array or list into memory:
 #
-# * `np.asarray(npf.k)`, `npf.k.compute()` and plotting a whole array
-# * editing a lazy list in place, like `rows[0].q = 0.0`
-# * a list's column, like `rows.columns["q"]`
-# * a list package's `to_dataframe()` or `to_xarray()`
+# * `np.asarray(npf.k)`, `npf.k.compute()`, or plotting an entire array
+# * Modifying a lazy list in place (for example, `rows[0].q = 0.0`)
+# * Accessing a full column from a lazy list (for example, `rows.columns["q"]`)
+# * Calling `to_dataframe()` or `to_xarray()` on a list-based package
 #
-# To look at part of an array, select it first, as above.
+# To inspect a subset of a large array, slice it first via `to_xarray().isel(...)`.
 
 # ### Running
 #
-# The files are the same as for a model made from numpy arrays.
+# The written input files are identical to those produced from in-memory NumPy
+# arrays and can be run directly with MODFLOW 6.
 
 loaded.run()
