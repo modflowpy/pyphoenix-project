@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797861854541,
+  "lastUpdate": 1798471389345,
   "repoUrl": "https://github.com/modflowpy/pyphoenix-project",
   "entries": {
     "flopy4 benchmarks": [
@@ -1072,6 +1072,106 @@ window.BENCHMARK_DATA = {
             "value": 1.2689173950000026,
             "unit": "s",
             "extra": "INTEL(R) XEON(R) PLATINUM 8573C, Linux, Python 3.11.16"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "mjreno",
+            "username": "mjreno",
+            "email": "renomik@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "064218bc0f953ee14c0bb0072bc4e4ff9bf4ebff",
+          "message": "fix(load): ignore single-instance package pnames on load (#586)",
+          "timestamp": "2026-12-23T12:54:59Z",
+          "url": "https://github.com/modflowpy/pyphoenix-project/commit/064218bc0f953ee14c0bb0072bc4e4ff9bf4ebff"
+        },
+        "date": 1798471386226,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "load (standard): flopy4",
+            "value": 0.39917343999999844,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (standard): flopy4 / flopy3",
+            "value": 0.27632420808022856,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (large): flopy4",
+            "value": 7.878984078999963,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load (large): flopy4 / flopy3",
+            "value": 0.25148629472145084,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (standard): flopy4",
+            "value": 0.4952766440000005,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (standard): flopy4 / flopy3",
+            "value": 0.22278612084971677,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (large): flopy4",
+            "value": 10.557434602000058,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "load-materialize (large): flopy4 / flopy3",
+            "value": 0.30777306715919805,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (standard): flopy4",
+            "value": 0.8475843840000152,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (standard): flopy4 / flopy3",
+            "value": 0.22977813720507584,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (large): flopy4",
+            "value": 7.050578327000039,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "write (large): flopy4 / flopy3",
+            "value": 0.18586171841915544,
+            "unit": "ratio",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
+          },
+          {
+            "name": "cold start: flopy4",
+            "value": 1.3014643070000034,
+            "unit": "s",
+            "extra": "AMD EPYC 7763 64-Core Processor, Linux, Python 3.11.16"
           }
         ]
       }
