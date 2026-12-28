@@ -68,6 +68,7 @@ notes used to live. Live plans are in the [index](../README.md).
 | [typed-loader-wiring.md](typed-loader-wiring.md) | making the typed loader a selectable alternative | superseded by [converter-simplification.md](../io/converter-simplification.md) (unmerged `simplify-converter`) |
 | [typed-loader-perf.md](typed-loader-perf.md) | load performance work | done (#474-#484); paused |
 | [optimization-plan.md](optimization-plan.md) | input-load optimizations, basic loader first | superseded by [typed-loader-perf.md](typed-loader-perf.md) |
+| [optimization-remaining.md](optimization-remaining.md) | its 2026-10-26 rewrite: profiling, next steps 6-11 | not checked against develop |
 | [load-baseline-plan.md](load-baseline-plan.md) | baseline load benchmarks, flopy3 vs. flopy4 | folded into #482 |
 | [benchmark-infra-plan.md](benchmark-infra-plan.md) | benchmark infrastructure | done (#482) |
 | [io-benchmark-results.md](io-benchmark-results.md) | flopy4 vs. flopy3 IO benchmark, 2026-10-16 | stale |
