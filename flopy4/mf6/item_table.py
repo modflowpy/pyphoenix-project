@@ -369,7 +369,7 @@ class ItemTable(MutableSequence):
             return self._n > 0
         return any(v is not None for v in col.tolist())
 
-    def with_words(self) -> Iterator["ItemTable"]:
+    def _non_numeric_batches(self) -> Iterator["ItemTable"]:
         """Yield table batches that may contain non-numeric tokens (e.g., time-series names)."""
         yield self
 

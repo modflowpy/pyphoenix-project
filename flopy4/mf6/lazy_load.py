@@ -60,7 +60,7 @@ class ArrayFile:
     index: bool = False  # True when file values are 1-based indices converted to 0-based
 
     @classmethod
-    def of(cls, path: Path, dtype: npt.DTypeLike, count: int, binary: bool) -> "ArrayFile":
+    def from_path(cls, path: Path, dtype: npt.DTypeLike, count: int, binary: bool) -> "ArrayFile":
         """Create an ``ArrayFile`` for ``path``, validating header and size if binary."""
         stat = path.stat()
         file = cls(
@@ -185,7 +185,7 @@ class ListFile:
     offsets: tuple[int, ...] = attrs.field(default=(), repr=False)  # see ``_scan_rows``
 
     @classmethod
-    def of(
+    def from_path(
         cls,
         path: Path,
         item_cls: type[Item],
@@ -275,11 +275,11 @@ def lazy_list(
     """Return a ``LazyTable`` for the external list file at ``path``, or ``None``.
 
     Returns ``None`` when the file cannot be read lazily and should be loaded
-    eagerly instead (see ``ListFile.of``).
+    eagerly instead (see ``ListFile.from_path``).
     """
-    if (file := ListFile.of(path, item_cls, context, spec)) is None:
+    if (file := ListFile.from_path(path, item_cls, context, spec)) is None:
         return None
-    return LazyTable(item_cls, file.n, file.read, file)
+    return LazyTable(item_cls, file.n, file.read, _file=file)
 
 
 def from_file_index(value: np.ndarray) -> np.ndarray:

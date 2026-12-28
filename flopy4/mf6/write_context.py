@@ -13,11 +13,11 @@ from attrs import define, field, frozen
 if TYPE_CHECKING:
     from threading import local
 
-ArrayFormat = Literal["constant", "internal", "open/close", "binary"]
+ArrayFormat = Literal["constant", "internal", "external", "binary"]
 """Control-record format for writing an array.
 
 Supports ``CONSTANT`` (``"constant"``), ``INTERNAL`` (``"internal"``),
-ASCII external ``OPEN/CLOSE`` (``"open/close"``), and binary external
+ASCII external ``OPEN/CLOSE`` (``"external"``), and binary external
 ``OPEN/CLOSE (BINARY)`` (``"binary"``). ``"constant"`` falls back to
 ``INTERNAL`` when values are not uniform. When unset, the writer uses an
 external file if ``ArrayIO.path`` is set, otherwise ``CONSTANT`` or
@@ -26,11 +26,11 @@ external file if ``ArrayIO.path`` is set, otherwise ``CONSTANT`` or
 
 INLINE_FORMATS = ("constant", "internal")
 
-ListFormat = Literal["internal", "open/close", "binary"]
+ListFormat = Literal["internal", "external", "binary"]
 """Format for writing list rows.
 
 Supports inline block rows (``"internal"``), ASCII external ``OPEN/CLOSE``
-(``"open/close"``), and binary external ``OPEN/CLOSE (BINARY)`` (``"binary"``).
+(``"external"``), and binary external ``OPEN/CLOSE (BINARY)`` (``"binary"``).
 When unset, the writer uses an external file if ``ListIO.path`` is set,
 otherwise inline rows.
 """
@@ -66,7 +66,7 @@ class ArrayIO:
         ``INTERNAL`` or ``OPEN/CLOSE``; ignored for ``CONSTANT`` records.
     path : Path, optional
         External file path relative to the simulation directory, used when
-        ``format`` is ``"open/close"`` (implied when ``path`` is given without
+        ``format`` is ``"external"`` (implied when ``path`` is given without
         a format) or ``"binary"``. When omitted, a default filename is derived
         from the component and field next to the component's input file. Paths
         outside the simulation directory are redirected next to the component
@@ -123,7 +123,7 @@ class ListIO:
     ----------
     path : Path, optional
         External file path relative to the simulation directory, used when
-        ``format`` is ``"open/close"`` (implied when ``path`` is given without
+        ``format`` is ``"external"`` (implied when ``path`` is given without
         a format) or ``"binary"``. When omitted, a default filename is derived
         from the component, field, and period next to the component's input
         file. Paths outside the simulation directory are redirected next to the
@@ -196,7 +196,7 @@ class WriteContext:
         exactly.
     array_format : ArrayFormat, optional
         Default control-record format for arrays unless overridden by an
-        ``ArrayIO.format`` entry in this context. ``"open/close"`` and
+        ``ArrayIO.format`` entry in this context. ``"external"`` and
         ``"binary"`` write arrays to external files (one file per layer for
         layered arrays). Overrides formats from lower-precedence contexts and
         clears their paths when set to an inline format. Conflicting arrays
@@ -204,7 +204,7 @@ class WriteContext:
         instead of falling back to inline output. Overridden by ``use_netcdf``.
     list_format : ListFormat, optional
         Default output format for lists unless overridden by a ``ListIO.format``
-        entry in this context. ``"open/close"`` and ``"binary"`` write
+        entry in this context. ``"external"`` and ``"binary"`` write
         standalone block lists (such as period data) to external files.
         ``"binary"`` applies only to period lists whose length MF6 knows
         beforehand; other lists and lists containing text columns are written

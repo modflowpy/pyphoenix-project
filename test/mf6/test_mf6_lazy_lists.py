@@ -370,7 +370,7 @@ def test_write_unchanged_reads_nothing(wel, reads, tmp_path):
     assert _load(tmp_path / "out" / "m.wel").stress_period_data == lazy.stress_period_data
 
 
-@pytest.mark.parametrize("fmt", ["internal", "open/close", "binary"])
+@pytest.mark.parametrize("fmt", ["internal", "external", "binary"])
 def test_write_in_another_format(wel, fmt, tmp_path):
     lazy, eager = _lazy(wel), _load(wel)
     lists = {("stress_period_data", k): ListIO(format=fmt) for k in (0, 2)}
@@ -434,7 +434,7 @@ def test_list_given_to_another_package_is_copied(tmp_path, binary, reads):
     other = Wel(stress_period_data={0: rows})
     other.dims.update(DIMS)
     other.filename = str(ws / "other.wel")
-    other.write(context=WriteContext(list_format="binary" if binary else "open/close"))
+    other.write(context=WriteContext(list_format="binary" if binary else "external"))
     assert reads == []
     assert Wel.load(ws / "other.wel", dims=DIMS).stress_period_data[0] == rows
 
@@ -454,7 +454,7 @@ def _reader(calls=None, n=N):
     return read
 
 
-@pytest.mark.parametrize("fmt", [None, "open/close", "binary"])
+@pytest.mark.parametrize("fmt", [None, "external", "binary"])
 def test_build(tmp_path, fmt):
     n = ROW_BATCH + 5
     calls = []
@@ -619,7 +619,7 @@ def test_peak_does_not_grow_with_rows(tmp_path, binary, edited):
     assert big < 1.5 * small
 
 
-@pytest.mark.parametrize("fmt", ["open/close", "binary"])
+@pytest.mark.parametrize("fmt", ["external", "binary"])
 def test_mf6_runs_a_lazily_loaded_simulation(function_tmpdir, fmt):
     """MF6 gives the same heads from a simulation as written, and loaded
     lazily and written elsewhere, some of its lists edited or built."""

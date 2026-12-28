@@ -159,7 +159,7 @@ def test_grid_states_match_numpy():
             np.testing.assert_array_equal(out[tag], expected[tag])
 
 
-@pytest.mark.parametrize("array_format", ["internal", "open/close", "binary"])
+@pytest.mark.parametrize("array_format", ["internal", "external", "binary"])
 def test_write_reads_each_chunk_once(source, tmp_path, array_format):
     q = {k: source.lazy(v, LAYER) for k, v in enumerate(_stress())}
     welg = Welg(parent=_gwf(), q=q, filename=tmp_path / "m.welg")

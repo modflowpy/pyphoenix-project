@@ -30,22 +30,22 @@ class _Source:
     files: list[Any]  # external list files read so far by this table or upstream lazy tables
 
     @classmethod
-    def of(
+    def from_reader(
         cls,
         item_cls: type[Item],
         n: int,
         read: Any,
-        file: Any,
-        widths: Mapping[str, int | None] | None = None,
+        file: Any = None,
+        column_widths: Mapping[str, int | None] | None = None,
     ) -> "_Source":
-        """Build a row source from ``read``, inferring column widths from row 0 or ``widths``."""
+        """Build a row source from ``read``, inferring widths from row 0 or ``column_widths``."""
         files = [] if file is None else [file]
         fields = attrs.fields_dict(item_cls)  # type: ignore[arg-type]
-        if widths is not None:
-            if unknown := set(widths) - set(fields):
+        if column_widths is not None:
+            if unknown := set(column_widths) - set(fields):
                 raise ValueError(f"Unknown field(s) {sorted(unknown)} for {item_cls.__qualname__}")
-            names = tuple(name for name in fields if name in widths)
-            return cls(item_cls, n, read, file, names, dict(widths), files)
+            names = tuple(name for name in fields if name in column_widths)
+            return cls(item_cls, n, read, file, names, dict(column_widths), files)
         given = _read(read, 0, 1, files) if n else {}
         columns = given.columns if isinstance(given, ItemTable) else given
         if unknown := set(columns) - set(fields):
@@ -161,12 +161,6 @@ class LazyTable(ItemTable):
 
         Numeric columns must contain numeric values in every row. The callback
         may be called more than once for the same slice.
-    file : Any, optional
-        Backing ``lazy_load.ListFile`` when loaded from an external list file.
-    widths : mapping of str to int or None, optional
-        Numeric column widths declared upfront to avoid reading row 0 during
-        initialization. Maps each column name to its per-row element count (or
-        ``None`` for scalar columns).
 
     Notes
     -----
@@ -181,12 +175,15 @@ class LazyTable(ItemTable):
         item_cls: type[Item],
         n: int,
         read: "Callable[[int, int], ItemTable | Mapping[str, Any]]",
-        file: Any = None,
-        widths: Mapping[str, int | None] | None = None,
+        *,
+        _file: Any = None,
+        _column_widths: Mapping[str, int | None] | None = None,
     ) -> None:
         self.item_cls = item_cls
         self._n = n
-        self._source: _Source | None = _Source.of(item_cls, n, read, file, widths)
+        self._source: _Source | None = _Source.from_reader(
+            item_cls, n, read, file=_file, column_widths=_column_widths
+        )
         self._columns: dict[str, np.ndarray] = {}
 
     @property
@@ -227,7 +224,7 @@ class LazyTable(ItemTable):
         for start in range(0, self._n, ROW_BATCH):
             yield self[start : start + ROW_BATCH]
 
-    def with_words(self) -> Iterator[ItemTable]:
+    def _non_numeric_batches(self) -> Iterator[ItemTable]:
         if self._source is None:
             yield self
         elif len(self._source.widths) < len(self._source.names):

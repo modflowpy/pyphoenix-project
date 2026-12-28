@@ -152,7 +152,7 @@ def write_external_arrays(
     """Write external array files for ``data`` and mark them for ``OPEN/CLOSE`` output.
 
     Writes any annotated array whose resolved format (see ``_file_format``) is
-    ``"open/close"`` or ``"binary"`` to its configured ``ArrayIO.path`` (or a
+    ``"external"`` or ``"binary"`` to its configured ``ArrayIO.path`` (or a
     generated path beside ``filename``). Layered arrays not marked
     ``layered=False`` are written one file per layer. Arrays designated for
     NetCDF export are left untouched.
@@ -484,9 +484,9 @@ def _file_format(
 ) -> ArrayFormat | None:
     """Resolve the external file format for ``values``, or return ``None`` for inline.
 
-    Returns ``"open/close"`` or ``"binary"`` from ``own`` (the array's
+    Returns ``"external"`` or ``"binary"`` from ``own`` (the array's
     ``ArrayIO.format``), falling back to ``context.array_format`` (subject to
-    ``binary_threshold`` for binary output), or ``"open/close"`` when
+    ``binary_threshold`` for binary output), or ``"external"`` when
     ``has_path`` is ``True``. An explicit ``ArrayIO.path`` takes precedence
     over an inline ``array_format`` because lower-precedence paths have already
     been cleared by ``WriteContext.over``.
@@ -499,11 +499,11 @@ def _file_format(
             if values.size * _binary_dtype(values.dtype).itemsize <= threshold:
                 fmt = None
     if fmt is None and has_path:
-        fmt = "open/close"
+        fmt = "external"
     return fmt if fmt in _FILE_FORMATS else None
 
 
-_FILE_FORMATS = ("open/close", "binary")
+_FILE_FORMATS = ("external", "binary")
 
 
 def _list_target(
@@ -526,7 +526,7 @@ def _list_target(
     if fmt is None and context.list_format in _FILE_FORMATS:
         fmt = context.list_format
     if fmt is None and io.path is not None:
-        fmt = "open/close"
+        fmt = "external"
     if fmt not in _FILE_FORMATS or not len(rows):
         return None
     if not alone:
@@ -537,7 +537,7 @@ def _list_target(
         # MF6 reads a binary list only into a block it knows the length
         # of beforehand: a period's (MAXBOUND), not every other's (TDIS's
         # PERIODDATA), so only its own ListIO makes another one binary
-        fmt = "open/close"
+        fmt = "external"
     spec = None
     if fmt == "binary":
         spec = rows.binary_spec()
@@ -552,12 +552,12 @@ def _list_target(
             spec = None
             if io.format == "binary":
                 warn(f"{where}: MF6 can't read these rows from a binary file; writing them as text")
-            fmt = "open/close"
+            fmt = "external"
         elif io.format is None and (threshold := context.binary_threshold) is not None:
             if len(rows) * _binary_list_dtype(spec).itemsize <= threshold:
                 if io.path is None:
                     return None
-                fmt, spec = "open/close", None
+                fmt, spec = "external", None
     binary = fmt == "binary"
     path = io.path
     if path is None:

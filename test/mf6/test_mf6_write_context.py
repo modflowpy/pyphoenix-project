@@ -285,7 +285,7 @@ def test_resolve_merges_list_entries():
     assert resolved.list_io("spd", 1) == ListIO(path="b.txt", format="binary")
     assert resolved.list_io("spd", 2) == ListIO(path="a.bin", format="binary")
     loaded = WriteContext(lists={"spd": ListIO(path="a.bin", format="binary")})
-    text = WriteContext.resolve(WriteContext(list_format="open/close"), loaded)
+    text = WriteContext.resolve(WriteContext(list_format="external"), loaded)
     assert text.lists == {"spd": ListIO(path="a.bin")}
     inline = WriteContext.resolve(WriteContext(list_format="internal"), loaded)
     assert inline.lists == {"spd": ListIO()}

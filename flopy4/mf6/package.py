@@ -1507,7 +1507,7 @@ def _rows_ts_names(rows: Any) -> list[str]:
     if not isinstance(rows, ItemTable):
         return [name for row in rows for name in _ts_names(row)]
     names: list[str] = []
-    for part in rows.with_words():
+    for part in rows._non_numeric_batches():
         for f in attrs.fields(part.item_cls):  # type: ignore[arg-type]
             col = part.columns.get(f.name)
             if col is None or col.dtype != object or not f.metadata.get("time_series"):

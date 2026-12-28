@@ -196,7 +196,7 @@ def _read_external_values(
     """
     path = context.resolve(record.fname)
     if lazy:
-        return ArrayFile.of(path, dtype, length, record.binary)
+        return ArrayFile.from_path(path, dtype, length, record.binary)
     return read_array_file(path, dtype, length, binary=record.binary)
 
 
@@ -255,7 +255,7 @@ def _lazy_rows(
     """Return a `LazyTable` for an external list block, or ``None`` to load eagerly.
 
     Returns ``None`` when the list is inline, when ``item_cls`` is a union, or
-    when the external file cannot be read incrementally (see `ListFile.of`).
+    when the external file cannot be read incrementally (see `ListFile.from_path`).
     """
     if not isinstance(item_cls, type):
         return None
@@ -300,7 +300,7 @@ def _list_io(
         hash = table.hash()
     return ListIO(
         path=Path(record.fname),
-        format="binary" if record.binary else "open/close",
+        format="binary" if record.binary else "external",
         hash=hash,
     )
 
@@ -410,7 +410,7 @@ def _control_io(vrow: list, values: "np.ndarray | ArrayFile") -> ArrayIO:
     return ArrayIO(
         iprn=iprn,
         path=Path(record.fname),
-        format="binary" if record.binary else "open/close",
+        format="binary" if record.binary else "external",
         hash=values.hash if isinstance(values, ArrayFile) else array_hash(values),
     )
 
@@ -529,7 +529,7 @@ class _Grid:
     ncpl: int
 
     @classmethod
-    def of(cls, dims: Mapping[str, int]) -> "_Grid | None":
+    def from_dims(cls, dims: Mapping[str, int]) -> "_Grid | None":
         """The grid of `dims`, or None if they give no cells."""
         nlay = dims.get("nlay", 1)
         # a component with cells but no layers of its own has only ncpl (NCF)
@@ -1206,7 +1206,7 @@ class _Load(ComponentLoad):
         name -- ``RECHARGE TIMEARRAYSERIES <name>`` -- instead of a control
         record; its value keeps the name (see flopy4.mf6.period_arrays)."""
         row = rows[0]
-        if (grid := _Grid.of(self.dims)) is None:
+        if (grid := _Grid.from_dims(self.dims)) is None:
             return
         tokens = [str(t) for t in row[1:]]
         tas = next(
@@ -1297,7 +1297,7 @@ class _Load(ComponentLoad):
         if (blocks := block_list_type(f.type)) is not None:
             item_cls = blocks.parts()[2]
             return self.parse_list(self.from_files(rows, item_cls), item_cls)
-        if _is_grid_array(f) and (grid := _Grid.of(self.dims)) is not None:
+        if _is_grid_array(f) and (grid := _Grid.from_dims(self.dims)) is not None:
             context = attrs.evolve(self.context, chunks=None)
             value, _, _ = _read_array(parts(rows), 0, f, grid, context, False, f.name)
             return value

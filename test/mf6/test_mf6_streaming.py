@@ -18,7 +18,7 @@ from flopy4.mf6.write_context import ArrayIO, WriteContext
 dask = pytest.importorskip("dask")
 da = pytest.importorskip("dask.array")
 
-FORMATS = ["internal", "open/close", "binary"]
+FORMATS = ["internal", "external", "binary"]
 
 
 @pytest.fixture(autouse=True)

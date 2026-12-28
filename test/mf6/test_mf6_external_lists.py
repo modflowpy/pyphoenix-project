@@ -66,7 +66,7 @@ def test_list_format_binary_writes_period_files(tmp_path):
 
 def test_list_format_open_close_writes_text_files(tmp_path):
     chd = _chd(tmp_path)
-    chd.write(context=WriteContext(list_format="open/close"))
+    chd.write(context=WriteContext(list_format="external"))
     assert _lines(chd.path, "OPEN/CLOSE") == [
         "OPEN/CLOSE m_chd_stress_period_data_p1.txt",
         "OPEN/CLOSE m_chd_stress_period_data_p3.txt",
@@ -96,7 +96,7 @@ def test_list_io_path_and_format(tmp_path):
         "OPEN/CLOSE p1.dat",
         "OPEN/CLOSE m_chd_stress_period_data_p3.bin (BINARY)",
     ]
-    chd.write(context=WriteContext(lists={"stress_period_data": ListIO(format="open/close")}))
+    chd.write(context=WriteContext(lists={"stress_period_data": ListIO(format="external")}))
     assert len(_lines(chd.path, "OPEN/CLOSE")) == 2
 
 
@@ -183,10 +183,10 @@ def test_load_records_list_files(loaded_chd):
     chd, _ = loaded_chd
     lists = chd.write_context.lists
     assert lists == {
-        ("stress_period_data", 0): ListIO(path=Path("p1.txt"), format="open/close"),
+        ("stress_period_data", 0): ListIO(path=Path("p1.txt"), format="external"),
         ("stress_period_data", 1): ListIO(path=Path("p2.bin"), format="binary"),
-        ("stress_period_data", 2): ListIO(path=Path("shared.txt"), format="open/close"),
-        ("stress_period_data", 3): ListIO(path=Path("shared.txt"), format="open/close"),
+        ("stress_period_data", 2): ListIO(path=Path("shared.txt"), format="external"),
+        ("stress_period_data", 3): ListIO(path=Path("shared.txt"), format="external"),
     }
     assert lists[("stress_period_data", 1)].hash == list_hash([[1, 1, 2, 4.0, 0.5]])
 
@@ -231,7 +231,7 @@ def test_internal_beats_loaded_list_files(loaded_chd):
 
 def test_open_close_writes_loaded_binary_list_as_text(loaded_chd):
     chd, out = loaded_chd
-    chd.write(context=WriteContext(list_format="open/close"))
+    chd.write(context=WriteContext(list_format="external"))
     assert _lines(chd.path, "OPEN/CLOSE")[1] == "OPEN/CLOSE p2.bin"
     assert (out / "p2.bin").read_text().split() == ["1", "1", "2", "4.0", "0.5"]
 
@@ -360,7 +360,7 @@ def _sim(workspace: Path) -> Simulation:
     return sim
 
 
-@pytest.mark.parametrize("list_format", ["open/close", "binary"])
+@pytest.mark.parametrize("list_format", ["external", "binary"])
 def test_mf6_reads_list_files(function_tmpdir, list_format):
     """MF6 runs a simulation written with every list in a file of its own
     (period lists binary, with "binary"; OC's and TDIS's text) and gets

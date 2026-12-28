@@ -231,7 +231,7 @@ class _Rows:
         widths |= dict.fromkeys(self.stress, None)
         if self.naux:
             widths["aux"] = self.naux
-        return LazyTable(self.item_cls, int(self.row_offsets[-1]), self.read, widths=widths)
+        return LazyTable(self.item_cls, int(self.row_offsets[-1]), self.read, _column_widths=widths)
 
 
 def _extract_boundary_cells(values: np.ndarray, start: int) -> tuple[np.ndarray, np.ndarray]:
