@@ -125,13 +125,15 @@ Local branches, unpushed, each with a test that failed before its fix
 
 ## Next
 
-1. Open PRs (see "Opening PRs" below).
+1. Done: the fixes were regrouped into the lazy arrays stack's PRs (see
+   [`lazy-arrays-stack.md`](lazy-arrays-stack.md)); "Opening PRs" below is
+   superseded by it.
 2. Optional: a run at a larger subset to confirm, and repeated memory runs
-   against iMOD Python.
-3. Follow-up, own branch: flopy4 writes `SY CONSTANT 0.15` (the DFN's
-   `default_value`) when SY isn't given, but MF6 sets an absent SY to zero
-   (`gwf-sto.f90`), so a model with convertible cells and no SY runs
-   differently.
+   against iMOD Python. Needs `local-bench`.
+3. SY default: closed, no change. MF6 stops with "SY not found" if SY is
+   absent and any cell is convertible, so filling the DFN's 0.15 never makes
+   a model run differently; it only lets through a model MF6 would reject. Flopy4
+   keeps filling DFN defaults for inputs MF6 requires, as flopy3 does.
 
 ## Opening PRs
 

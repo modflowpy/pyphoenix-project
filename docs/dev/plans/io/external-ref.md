@@ -1,7 +1,6 @@
 # Plan: parse an OPEN/CLOSE record once
 
-Status: not started. Waits for `lazy-lists` to merge, since both touch the
-same functions in `structure.py`.
+Status: done on `open-close-record` (fork), PR #590. Archive once it merges.
 
 ## Problem
 
@@ -22,14 +21,14 @@ it is.
 ## Fix
 
 A small frozen attrs record for an OPEN/CLOSE row, parsed once from the
-tokens: the file name as written, quotes stripped, not resolved; binary;
-IPRN. Every place above takes it in place of the row. Reading stays where
+tokens: the file name as written, quotes stripped, not resolved, and
+binary. IPRN isn't on it: INTERNAL takes IPRN too, so it stays with the
+array's write settings, as FACTOR does. Every place above takes it in place of the row. Reading stays where
 it is: `read_array_file` and the lazy array file object (`lazy_load.py`)
 for arrays, `read_list_file` / `read_binary_list_file` and the lazy list
 for lists. The record does no I/O and holds no `LoadContext`.
 
-Put it next to the readers in `flopy4/mf6/external.py`, or in
-`structure.py` if nothing else needs it.
+It's in `structure.py`, since nothing else needs it.
 
 The parser and transformers don't change: recognising the record stays in
 structuring, so there's no extra check in the basic transformer's per-row

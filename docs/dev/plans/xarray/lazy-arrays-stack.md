@@ -74,16 +74,14 @@ the worktree, unused.
 ## Next
 
 Status 2026-12-28: `lazy-arrays` merged as #580, `faster-writes` as #581,
-`lazy-load` as #582, and the peak-test fix as #585. `lazy-lists` (4 commits),
-`grid-lists` (7, on `lazy-lists`) and `large-model-guide` (1, on
-`lazy-lists`) are rebased onto #582 and pushed to the fork, PRs not yet
-opened. Open them in order, each after the one before merges, rebasing the
-rest onto `develop` (squash merges, so `--onto upstream/develop <old base>`).
-`develop` has since gained #583, #585 and #586, so rebase `lazy-lists` first.
+`lazy-load` as #582, the peak-test fix as #585 and `lazy-lists` as #587.
+`grid-lists` (#589) and `large-model-guide` (#588) are rebased onto #587 and
+open. Rebase whichever is left after the other merges (squash merges, so
+`--onto upstream/develop <old base>`).
 
 The faster-writes peak tests use one bound for every format, half of what
 the added chunks' values take: binary's two-chunk bound failed under xdist
 when other test files shared the worker.
 
-Drop `refs/tmp/lazy-arrays-v1` and `-v2`, the stale local branches and the
-`repro_peak*.py` scripts in the worktree once done.
+Drop `refs/tmp/lazy-arrays-v1` and `-v2` and the stale local branches in
+the worktree once done.
