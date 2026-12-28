@@ -4520,18 +4520,18 @@ def test_structure_component_reads_binary_period_rows_with_aux(tmp_path):
         (["OPEN/CLOSE", "k.bin", "binary", "IPRN", "3"], "k.bin", True),
     ],
 )
-def test_open_close_record(row, fname, binary):
-    from flopy4.mf6.converter.ingress.structure import _OpenClose
+def test_external_record(row, fname, binary):
+    from flopy4.mf6.converter.ingress.structure import _ExternalRecord
 
-    record = _OpenClose.of(row)
+    record = _ExternalRecord.from_tokens(row)
     assert (record.fname, record.binary) == (fname, binary)
 
 
-def test_open_close_record_needs_a_file_name():
-    from flopy4.mf6.converter.ingress.structure import _OpenClose
+def test_external_record_requires_filename():
+    from flopy4.mf6.converter.ingress.structure import _ExternalRecord
 
     with pytest.raises(ValueError, match="missing a filename"):
-        _OpenClose.of(["OPEN/CLOSE"])
+        _ExternalRecord.from_tokens(["OPEN/CLOSE"])
 
 
 def test_binary_list_row_spec_rejects_complex_layout():

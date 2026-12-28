@@ -163,27 +163,37 @@ def _strip_quotes(fname: str) -> str:
 
 
 @attrs.frozen
-class _OpenClose:
-    """An OPEN/CLOSE record, an array's or a block's: its file name as
-    written, without quotes, and whether the file is binary."""
+class _ExternalRecord:
+    """Parsed external file reference from an ``OPEN/CLOSE`` control record.
+
+    Attributes
+    ----------
+    fname : str
+        Filename as written in the input file, with enclosing quotes removed.
+    binary : bool
+        Whether the record specifies ``BINARY`` or ``(BINARY)``.
+    """
 
     fname: str
     binary: bool
 
     @classmethod
-    def of(cls, row: list) -> "_OpenClose":
-        """Parse a record's tokens, the keyword first."""
+    def from_tokens(cls, row: list) -> "_ExternalRecord":
+        """Parse an ``OPEN/CLOSE`` token row into an external file reference."""
         if len(row) < 2:
-            raise ValueError("OPEN/CLOSE control record missing a filename")
+            raise ValueError("OPEN/CLOSE control record is missing a filename")
         binary = any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
         return cls(_strip_quotes(str(row[1])), binary)
 
 
-def _read_open_close_values(
-    record: _OpenClose, context: LoadContext, dtype, length: int, lazy: bool = False
+def _read_external_values(
+    record: _ExternalRecord, context: LoadContext, dtype, length: int, lazy: bool = False
 ) -> "np.ndarray | ArrayFile":
-    """The first ``length`` values of an ``OPEN/CLOSE`` control record's
-    file, or if `lazy` the file. FACTOR is applied by the caller."""
+    """Read the first ``length`` values from an external array file.
+
+    If ``lazy`` is True, return an unread `ArrayFile` instead of loading the
+    values. Any ``FACTOR`` scaling is applied by the caller.
+    """
     path = context.resolve(record.fname)
     if lazy:
         return ArrayFile.of(path, dtype, length, record.binary)
@@ -201,39 +211,35 @@ def _binary_list_row_spec(
     return binary_row_spec(item_cls, context.ncelldim(item_cls), sizes, enabled)
 
 
-def _resolve_open_close_rows(
+def _resolve_external_rows(
     rows: list,
     context: LoadContext,
     item_cls: "type[Item] | tuple[type[Item], ...] | None" = None,
     sizes: "Mapping[str, int] | None" = None,
     enabled: "frozenset[str]" = frozenset(),
 ) -> list:
-    """A block's row data can itself be OPEN/CLOSE-redirected
-    to an external file instead of written inline -- MF6 syntax:
-    ``BEGIN PERIOD 1 / OPEN/CLOSE <fname> [(BINARY)] / END PERIOD 1``. Same
-    keyword as griddata's OPEN/CLOSE control record, but a different
-    mechanism: an ASCII-referenced file holds list rows, not a flat
-    numeric array, so it's parsed as an inline block's own content would
-    be rather than through `_read_open_close_values`. A binary-referenced
-    file is decoded directly into the same row-of-tokens shape instead,
-    which needs `item_cls` (a single class,
-    not a union), `sizes`, and `enabled` to know its row layout -- see
-    `_binary_list_row_spec`.
+    """Resolve an external ``OPEN/CLOSE`` list block into its token rows.
 
-    Detects that shape -- a block whose *only* content is one OPEN/CLOSE
-    row -- and returns the referenced file's rows in its place; otherwise
-    returns `rows` unchanged.
+    MODFLOW 6 allows a list block to redirect to an external file via
+    ``BEGIN PERIOD 1 / OPEN/CLOSE <fname> [(BINARY)] / END PERIOD 1``.
+    Unlike external numeric arrays (`_read_external_values`), an ASCII
+    external list file is parsed as block rows, while a binary external
+    list file is decoded using the row layout from ``_binary_list_row_spec``
+    (which requires a single ``item_cls``, not a union).
+
+    If ``rows`` is not a single ``OPEN/CLOSE`` redirection record, return
+    ``rows`` unchanged.
     """
-    if (record := _open_close(rows)) is None:
+    if (record := _parse_external_block(rows)) is None:
         return rows
     path = context.resolve(record.fname)
     if record.binary:
         if item_cls is None or isinstance(item_cls, tuple):
-            raise ValueError(f"{path}: flopy4 doesn't support binary list input here")
+            raise ValueError(f"{path}: binary external list input is not supported for this block")
         if (spec := _binary_list_row_spec(item_cls, context, sizes, enabled)) is None:
             raise ValueError(
-                f"{path}: flopy4 doesn't support binary list input for "
-                f"{item_cls.__name__}'s row layout"
+                f"{path}: binary external list input is not supported for "
+                f"{item_cls.__name__} row layout"
             )
         return read_binary_list_file(path, spec)
     return read_list_file(path)
@@ -246,12 +252,14 @@ def _lazy_rows(
     sizes: "Mapping[str, int]",
     enabled: "frozenset[str]",
 ) -> LazyTable | None:
-    """The rows of the file a block's only row names, to read on request,
-    or None to read the block's rows now: they're in the block, or can't
-    be read in parts (see `ListFile.of`)."""
+    """Return a `LazyTable` for an external list block, or ``None`` to load eagerly.
+
+    Returns ``None`` when the list is inline, when ``item_cls`` is a union, or
+    when the external file cannot be read incrementally (see `ListFile.of`).
+    """
     if not isinstance(item_cls, type):
         return None
-    if (record := _open_close(rows)) is None:
+    if (record := _parse_external_block(rows)) is None:
         return None
     spec = None
     if record.binary:
@@ -261,18 +269,18 @@ def _lazy_rows(
     return lazy_list(path, item_cls, _row_context(item_cls, context, sizes, enabled), spec)
 
 
-def _in_binary_file(rows: list) -> bool:
-    """Whether a block's only row names a binary file."""
-    return (record := _open_close(rows)) is not None and record.binary
+def _is_binary_external_block(rows: list) -> bool:
+    """Return whether a block redirects to a binary external file."""
+    return (record := _parse_external_block(rows)) is not None and record.binary
 
 
-def _open_close(rows: list) -> _OpenClose | None:
-    """The OPEN/CLOSE record that is a block's only row, if it is one, else None."""
+def _parse_external_block(rows: list) -> _ExternalRecord | None:
+    """Parse a block's single ``OPEN/CLOSE`` redirection row, or return ``None``."""
     if isinstance(rows, (NumberRows, BlockRows)):
-        return None  # has numbers (and counting them would read them)
+        return None  # numeric inline rows (counting them would read the block)
     if len(rows) != 1 or not rows[0] or str(rows[0][0]).upper() != "OPEN/CLOSE":
         return None
-    return _OpenClose.of(rows[0])
+    return _ExternalRecord.from_tokens(rows[0])
 
 
 def _list_io(
@@ -281,11 +289,8 @@ def _list_io(
     item_cls: "type[Item] | tuple[type[Item], ...]",
     context: LoadContext,
 ) -> ListIO | None:
-    """How a block (its `rows`) wrote its list, if to a file, to write it
-    back the same way: the file, as written (relative to the simulation
-    directory), whether binary, and the hash of the list read from it,
-    `row_list`. None for a list in its block."""
-    if (record := _open_close(rows)) is None or row_list is None:
+    """Record external file metadata for a loaded list block, or return ``None`` if inline."""
+    if (record := _parse_external_block(rows)) is None or row_list is None:
         return None
     file = row_list.file if isinstance(row_list, LazyTable) else None
     hash = file.hash if file else None
@@ -401,7 +406,7 @@ def _control_io(vrow: list, values: "np.ndarray | ArrayFile") -> ArrayIO:
             break
     if kind == "INTERNAL":
         return ArrayIO(iprn=iprn, format="internal")
-    record = _OpenClose.of(vrow)
+    record = _ExternalRecord.from_tokens(vrow)
     return ArrayIO(
         iprn=iprn,
         path=Path(record.fname),
@@ -465,8 +470,10 @@ def _read_control_record(
         return np.full(shape, v, dtype=dtype), ArrayIO(format="constant"), i + 1
     factor = _factor(vrow, dtype)
     if kind == "OPEN/CLOSE":
-        # read only the values the array needs; a file may hold more
-        array = _read_open_close_values(_OpenClose.of(vrow), context, dtype, length, lazy)
+        # Read only the values the array needs; an external file may hold more.
+        array = _read_external_values(
+            _ExternalRecord.from_tokens(vrow), context, dtype, length, lazy
+        )
         if isinstance(array, ArrayFile):
             return (array := attrs.evolve(array, factor=factor)), _control_io(vrow, array), i + 1
         j = i + 1
@@ -1098,7 +1105,7 @@ class _Load(ComponentLoad):
             value = None if untagged is None else self.untagged(untagged, rows, header)
             return {} if value is None else {untagged: value}
         written = rows
-        rows = _resolve_open_close_rows(rows, self.context)
+        rows = _resolve_external_rows(rows, self.context)
         if not keyed:
             self.bind(name, rows, header)
             return {}
@@ -1251,17 +1258,16 @@ class _Load(ComponentLoad):
             values[f] = value
 
     def from_files(self, rows: list, item_cls: Any) -> list:
-        """A list's rows: its block's, or those of the file (see
-        `_resolve_open_close_rows`) that its only row names."""
+        """Return list rows from an inline block or its external ``OPEN/CLOSE`` file."""
         sizes, enabled = self.layout(item_cls)
         context = attrs.evolve(self.context, dims=self.dims)
-        return _resolve_open_close_rows(rows, context, item_cls, sizes, enabled)
+        return _resolve_external_rows(rows, context, item_cls, sizes, enabled)
 
     def untagged_list(self, f: Any, rows: list, item_cls: Any, header: Any) -> Any:
         """An untagged list's value (see `record_list_io`)."""
         value: "LazyTable | ItemTable | None" = None
         lazy = self.context.chunks is not None
-        if lazy or _in_binary_file(rows):
+        if lazy or _is_binary_external_block(rows):
             context = attrs.evolve(self.context, dims=self.dims)
             value = _lazy_rows(rows, context, item_cls, *self.layout(item_cls))
             if value is not None and not lazy:  # read by column, now
