@@ -130,7 +130,7 @@ third = npf.to_xarray()["k"].isel(layer=2)
 assert isinstance(third.data, da.Array)
 assert np.array_equal(third, k[2].compute())
 
-# Period lists in files of their own are lazy too. A slice reads its own rows.
+# Lists in files of their own are lazy too. A slice reads its own rows.
 
 wel = loaded.models[0].wel[0]
 rows = wel.stress_period_data[0]
@@ -145,8 +145,8 @@ assert rows.lazy
 # | List | reads only the rows | reads only the rows, if it has only numbers |
 #
 # Values written in the package's own file are read at load. So are lists with
-# boundnames, time series names or comments, those of packages like SFR whose
-# rows are settings, and lists outside period blocks.
+# boundnames, time series names or comments, and those of packages like SFR whose
+# rows are settings.
 
 # ### Changing a loaded model
 #
