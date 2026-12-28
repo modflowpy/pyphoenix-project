@@ -1128,12 +1128,36 @@ class Package(Component, ABC):
         Fields given as dask arrays give dask arrays.
         ``nper`` defaults as in `period_array`. Raises if a field asked for,
         or given, can't be sized."""
+        if nper is None:
+            nper = self._default_nper(self._period_array_fields())
+        blocks, shapes, index = self.period_blocks(names)
+        return period_states(
+            blocks, period_mode(type(self)), nper, shapes, self._active_cells(), index
+        )
+
+    def period_blocks(
+        self, names: Optional[list[str]] = None
+    ) -> tuple[dict[int, dict[str, Any]], dict[str, tuple[int, ...]], Optional[str]]:
+        """Collect per-period array blocks for the selected period array fields.
+
+        Parameters
+        ----------
+        names : list[str], optional
+            Field names to include. If omitted, includes all period array fields
+            that declare a shape.
+
+        Returns
+        -------
+        tuple
+            ``(blocks, shapes, index)`` formatted for
+            `flopy4.mf6.period_state.period_states`: a mapping
+            ``{kper: {tag: value}}``, a mapping of each tag to its single-period
+            shape, and the layer-index array tag if present (otherwise ``None``).
+        """
         fields = self._period_array_fields()
         selected = [
             f for f in fields if (f.name in names if names is not None else f.metadata.get("shape"))
         ]
-        if nper is None:
-            nper = self._default_nper(fields)
         blocks: dict[int, dict[str, Any]] = {}
         shapes: dict[str, tuple[int, ...]] = {}
         index = None
@@ -1157,9 +1181,7 @@ class Package(Component, ABC):
                     index = f.name
                 for kper, a in periods.items():
                     blocks.setdefault(kper, {})[f.name] = a
-        return period_states(
-            blocks, period_mode(type(self)), nper, shapes, self._active_cells(), index
-        )
+        return blocks, shapes, index
 
     def period_array(
         self, name: str, nper: Optional[int] = None, fill_forward: bool = True

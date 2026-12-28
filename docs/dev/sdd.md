@@ -99,6 +99,8 @@ ds = ic.to_xarray()
 
 This allows some static structural validation, so invalid arrangements are visible in e.g. IDEs with Intellisense, where `imod-python` defers all validation to runtime.
 
+Boundary data also differ between the two libraries. An `imod-python` boundary package stores its data on a grid in an `xarray.Dataset` (using NaN for cells without a boundary) and converts to list records only when writing, counting `MAXBOUND` in a separate pass. The product represents packages as defined by their DFNs: list-based packages (`Riv`) store rows, grid-array packages (`Rivg`) store arrays, and `grid_to_list` converts from the grid-array form to the list-based form. A converted list behaves like any other list package—it has a known length and rows that can be inspected, modified, and validated before writing. For Dask-backed arrays, conversion scans the array that defines each period's active boundary cells to count rows, whereas `imod-python` defers all array reads until write time.
+
 Dictionary behavior can be bolted on by implementing `MutableMapping`.
 
 Parent/child relationships, array dimension registration/inheritance, and `xarray` conversion are each handled by their own explicit protocol/mixin rather than a single class decorator that manages all of them implicitly.
