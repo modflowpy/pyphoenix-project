@@ -2,7 +2,7 @@
 
 The design is `docs/dev/plans/xarray/out-of-core.md` on `dev-plans`. This is the
 working note for carrying it out. Measured on `a3c4ca92` (origin/develop,
-2026-12-14). Scripts are in `archive/out-of-core-refresh/`; run them from a
+2026-12-14). Scripts are in [`data/out-of-core-refresh/`](data/out-of-core-refresh/); run them from a
 worktree with `pixi run --frozen -e dev python <script> [scratch dir]`.
 
 ## Re-measured
