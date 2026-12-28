@@ -39,13 +39,12 @@ class _Source:
         file: Any,
         widths: Mapping[str, int | None] | None = None,
     ) -> "_Source":
-        """The source `read` gives rows from, its columns typed as its
-        first row's, or as `widths` gives."""
+        """Build a row source from ``read``, inferring column widths from row 0 or ``widths``."""
         files = [] if file is None else [file]
         fields = attrs.fields_dict(item_cls)  # type: ignore[arg-type]
         if widths is not None:
             if unknown := set(widths) - set(fields):
-                raise ValueError(f"{item_cls.__qualname__} has no {sorted(unknown)}")
+                raise ValueError(f"Unknown field(s) {sorted(unknown)} for {item_cls.__qualname__}")
             names = tuple(name for name in fields if name in widths)
             return cls(item_cls, n, read, file, names, dict(widths), files)
         given = _read(read, 0, 1, files) if n else {}
@@ -150,10 +149,12 @@ class LazyTable(ItemTable):
 
         Wel(stress_period_data={0: LazyTable(Wel.StressPeriodData, n, read)})
 
-    A column of numbers must be numbers in every row. Its columns are
-    typed as its first row's, read here, unless ``widths`` gives them: each
-    column of numbers by name, with how many there are in a row (None for
-    one). The rows may be read more than once.
+    Numeric columns must contain numeric values in every row. By default,
+    column types and widths are inferred by reading row 0 during
+    initialization. Pass ``widths`` to declare numeric columns upfront without
+    reading row 0, mapping each column name to its per-row element count
+    (or ``None`` for scalar columns). The ``read`` callback may be called more
+    than once for the same slice.
 
     Editing the list reads all of it into memory, where it stays. Columns
     and slices are copies, and read-only."""

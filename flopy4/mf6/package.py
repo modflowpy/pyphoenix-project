@@ -1138,10 +1138,22 @@ class Package(Component, ABC):
     def period_blocks(
         self, names: Optional[list[str]] = None
     ) -> tuple[dict[int, dict[str, Any]], dict[str, tuple[int, ...]], Optional[str]]:
-        """The period blocks of the period array fields ``names`` (all with a
-        shape, by default), as `flopy4.mf6.period_state.period_states` takes
-        them: ``{kper: {tag: value}}``, each tag's shape in one period, and the
-        layer index array's tag, if any. Tags as in `period_states`."""
+        """Collect per-period array blocks for the selected period array fields.
+
+        Parameters
+        ----------
+        names : list[str], optional
+            Field names to include. If omitted, includes all period array fields
+            that declare a shape.
+
+        Returns
+        -------
+        tuple
+            ``(blocks, shapes, index)`` formatted for
+            `flopy4.mf6.period_state.period_states`: a mapping
+            ``{kper: {tag: value}}``, a mapping of each tag to its single-period
+            shape, and the layer-index array tag if present (otherwise ``None``).
+        """
         fields = self._period_array_fields()
         selected = [
             f for f in fields if (f.name in names if names is not None else f.metadata.get("shape"))

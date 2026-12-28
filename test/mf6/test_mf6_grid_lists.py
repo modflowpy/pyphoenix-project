@@ -1,4 +1,4 @@
-"""Grid packages as their list packages."""
+"""Tests for converting grid-array stress packages to list-based packages."""
 
 import numpy as np
 import pytest
@@ -52,8 +52,7 @@ def test_list_class_not_grid():
 
 
 def test_rows_by_period():
-    """A row per boundary cell in each period with a block; a cleared block
-    has none; an array a block leaves out keeps its values."""
+    """Verify period blocks convert to rows, cleared blocks empty, and omitted arrays persist."""
     gwf = _gwf()
     first = {(0, 0, 0): 1.0, (1, 2, 3): 2.0}
     later = {(0, 0, 0): 3.0, (1, 2, 3): 4.0}
@@ -100,8 +99,7 @@ def test_aux():
 
 @pytest.mark.parametrize("chunk", [1, 7, 60])
 def test_dask_equals_numpy(chunk):
-    """Rows from dask arrays, in chunks of any size, equal numpy's, read
-    whole or a few at a time."""
+    """Verify Dask-backed conversion matches NumPy results across chunk sizes and slices."""
     da = pytest.importorskip("dask.array")
     rng = np.random.default_rng(1)
     given = [np.where(rng.random(SHAPE) < 0.4, rng.random(SHAPE), D) for _ in range(2)]
@@ -128,9 +126,7 @@ def test_dask_equals_numpy(chunk):
 
 
 def test_rows_are_counted_from_the_array_that_sets_the_cells():
-    """The first array a block gives sets its boundary cells, so the rows
-    are counted from it alone; the others are read with the rows, not
-    before."""
+    """Verify row counts scan only the array that defines boundary cells, leaving others lazy."""
     da = pytest.importorskip("dask.array")
     reads: dict[str, int] = {}
 
@@ -148,7 +144,12 @@ def test_rows_are_counted_from_the_array_that_sets_the_cells():
     cond = counted("cond", [1.0, D, D, D])
     rbot = counted("rbot", [0.0, D, 2.0, D])
     rows = _Rows(
-        Riv.StressPeriodData, [cond, stage, rbot], ["cond", "stage", "rbot"], 0, (1, 1, 4), cells=1
+        Riv.StressPeriodData,
+        [cond, stage, rbot],
+        ["cond", "stage", "rbot"],
+        0,
+        (1, 1, 4),
+        key_index=1,
     )
     assert reads == {"stage": 2}
     table = rows.table()
@@ -160,8 +161,7 @@ def test_rows_are_counted_from_the_array_that_sets_the_cells():
 
 
 def test_cells_are_read_once():
-    """Converting and reading every row reads each chunk of the array that
-    sets the boundary cells once."""
+    """Verify converting and reading all rows evaluates each key-array chunk only once."""
     da = pytest.importorskip("dask.array")
     reads: list[int] = []
 
@@ -184,7 +184,7 @@ def test_cells_are_read_once():
     assert cols["stage"].tolist() == stage[stage != D].tolist()
     assert cols["rbot"].tolist() == (stage[stage != D] - 1).tolist()
     assert len(reads) == 3
-    # the cells are held for one read: reading again reads them again
+    # Cached key-array cells are released after the first read; reading again re-evaluates them.
     again = table[0 : len(table)].columns
     assert again["stage"].tolist() == cols["stage"].tolist()
     assert again["rbot"].tolist() == cols["rbot"].tolist()
@@ -192,7 +192,7 @@ def test_cells_are_read_once():
 
 
 def test_mf6_gives_the_same_heads(function_tmpdir):
-    """MF6 gives the same heads from a grid package and its list package."""
+    """Verify MODFLOW 6 produces identical heads for grid-array and converted list packages."""
     from flopy4.mf6.gwf import Ic, Npf, Oc
     from flopy4.mf6.ims import Ims
     from flopy4.mf6.simulation import Simulation
@@ -229,7 +229,7 @@ def test_mf6_gives_the_same_heads(function_tmpdir):
 
 
 def test_periods_without_blocks_cost_nothing():
-    """Converting reads the periods with a block, not every period."""
+    """Verify conversion only inspects periods that define a block."""
     import tracemalloc
 
     rng = np.random.default_rng(3)
