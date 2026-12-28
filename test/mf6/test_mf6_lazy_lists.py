@@ -180,14 +180,39 @@ def test_long_list_reads_only_the_rows_used(tmp_path, binary, reads):
     assert len(reads) == 1
 
 
+def test_long_list_with_comment_lines(tmp_path, reads):
+    """Comment lines are skipped in reading rows, and kept in writing an
+    unchanged list."""
+    n = 2 * ROW_BATCH + 7
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    path = _package(ws, {1: _save(ws / "p1", n, False)}, maxbound=n)
+    lines = (ws / "p1").read_text().splitlines()
+    for i in range(n, -1, -1000):
+        lines.insert(i, "# rows" if i % 2000 else " ! rows")
+    (ws / "p1").write_text("\n".join(lines) + "\n")
+    eager = _load(path).stress_period_data[0]
+    reads.clear()
+    lazy = _lazy(path)
+    rows = lazy.stress_period_data[0]
+    assert _is_lazy(rows) and len(rows) == n
+    at = ROW_BATCH - 2
+    assert rows[at : at + 5] == eager[at : at + 5]
+    assert reads == [("p1", at, at + 5)]
+    assert rows == eager
+    _at(lazy, tmp_path / "out").write()
+    assert (tmp_path / "out" / "p1").read_bytes() == (ws / "p1").read_bytes()
+
+
 @pytest.mark.parametrize(
     "text",
     [
         "1,1,1, 2.5\n\n 1 2 3 1.5d0\n\n",
         "1 1 1 2.5\r\n1 2 3 1.5E+1\r\n",
         "1 1 1 2.5\n1 2 3 -1",
+        "# cells\n1 1 1 2.5\n  ! next\n1 2 3 1.5\n#\n",
     ],
-    ids=["commas", "crlf", "no-newline"],
+    ids=["commas", "crlf", "no-newline", "comment-lines"],
 )
 def test_text_forms(tmp_path, text):
     path = _package(tmp_path / "ws", {1: "OPEN/CLOSE p1"})
@@ -201,11 +226,10 @@ def test_text_forms(tmp_path, text):
     "text, options",
     [
         ("1 1 1 2.5 a\n1 2 3 1.5 b\n", " BOUNDNAMES\n"),
-        ("# cells\n1 1 1 2.5\n", ""),
         ("1 1 1 2.5 # one\n", ""),
         ("1 1 1 2.5\n1 2 3 1.5 7\n", ""),
     ],
-    ids=["boundnames", "comment", "trailing-comment", "widths"],
+    ids=["boundnames", "trailing-comment", "widths"],
 )
 def test_other_text_is_read_at_load(tmp_path, text, options):
     path = _package(tmp_path / "ws", {1: "OPEN/CLOSE p1"}, options=options)

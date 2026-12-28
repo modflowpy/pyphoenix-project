@@ -125,14 +125,25 @@ _NUMBERS[list(b"0123456789+-.eEdD, \t\r\n")] = True
 _SCAN = 1 << 20  # bytes of a text file scanned at a time
 
 
+def _blank_comments(data: bytes) -> bytes:
+    """Lines of text with comment-only lines as spaces, so they're blank
+    and every other line keeps its place."""
+    if b"#" not in data and b"!" not in data:
+        return data
+    return b"\n".join(
+        b" " * len(line) if line.lstrip()[:1] in (b"#", b"!") else line
+        for line in data.split(b"\n")
+    )
+
+
 def _scan_rows(path: Path) -> tuple[int, tuple[int, ...]] | None:
     """How many rows a text list file has, and where every `ROW_BATCH`th
     starts, and the last ends, in bytes. None if it has anything but
-    numbers, or rows of different lengths."""
+    numbers and comment-only lines, or rows of different lengths."""
     n, at, width = 0, 0, None
     offsets: list[int] = []
     with path.open("rb") as f:
-        while data := f.read(_SCAN) + f.readline():
+        while data := _blank_comments(f.read(_SCAN) + f.readline()):
             if not _NUMBERS[np.frombuffer(data, np.uint8)].all():
                 return None
             counts, starts = line_widths(data.replace(b",", b" "))
@@ -170,7 +181,7 @@ class ListFile:
     ) -> "ListFile | None":
         """The file at `path`, which must exist, binary if it has a `spec`,
         or None if its rows can't be read in parts: one with anything but
-        numbers, or none at all."""
+        numbers and comment-only lines, or none at all."""
         if not _plannable(item_cls):  # type: ignore[arg-type]  # lru_cache wants Hashable
             return None
         stat = path.stat()
@@ -217,7 +228,7 @@ class ListFile:
         batch, end = start // ROW_BATCH, -(-stop // ROW_BATCH)
         with self.path.open("rb") as f:
             f.seek(self.offsets[batch])
-            text = f.read(self.offsets[end] - self.offsets[batch])
+            text = _blank_comments(f.read(self.offsets[end] - self.offsets[batch]))
         before = batch * ROW_BATCH
         if stop - start < min(end * ROW_BATCH, self.n) - before:
             # only the lines asked for: parsing costs far more than finding them

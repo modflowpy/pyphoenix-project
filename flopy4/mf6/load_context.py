@@ -63,9 +63,10 @@ class LoadContext:
     Lazy too are lists of plain columns (WEL's periods, DISV's vertices)
     in a file of their own, binary or of only numbers, each a
     `lazy_list.LazyTable`.
-    One with words (boundnames, time series' names) or comments is read as
-    it's loaded. A list's rows are read up to 10,000 at a time, whatever
-    the chunks. Editing one reads all of it into memory."""
+    One with words (boundnames, time series' names) or a comment after a
+    row's values is read as it's loaded. A list's rows are read up to
+    10,000 at a time, whatever the chunks. Editing one reads all of it
+    into memory."""
 
     def resolve(self, path: str | PathLike) -> Path:
         """A path as written in an input file, resolved against the
