@@ -26,9 +26,8 @@ testing) sit one level up. For what's scheduled, and in what order, see
 |---|---|
 | [xarray/overview.md](xarray/overview.md) | layering an MF6 xarray package inside flopy4 so it can be extracted later |
 | [xarray/representation.md](xarray/representation.md) | the spec: grid dims and coordinates, the tree, period data, how it relates to netCDF, CF, UGRID and MF6 NetCDF |
-| [xarray/export.md](xarray/export.md) | lossless `to_xarray`/`from_xarray`, `dense()`, `flatten()`, cell layouts |
-| [xarray/out-of-core.md](xarray/out-of-core.md) | larger-than-memory models (FUNC-8): streaming writes, lazy load, lazy lists, a faster text writer, the tests that prove them |
-| [xarray/lazy-arrays-stack.md](xarray/lazy-arrays-stack.md) | the out-of-core stack and lazy I/O fixes regrouped into PRs: what merged, what's left |
+| [xarray/export.md](xarray/export.md) | lossless `to_xarray`/`from_xarray`, `dense()`, `flatten()`, cell indexing |
+| [xarray/out-of-core.md](xarray/out-of-core.md) | larger-than-memory models (FUNC-8): streaming writes, lazy load, lazy lists, faster text writer, remaining target validation |
 | [xarray/datetime-periods.md](xarray/datetime-periods.md) | datetime period keys (#518), then `create_tdis` (#226) |
 | [xarray/rotated-grid-index.md](xarray/rotated-grid-index.md) | DIS coordinates, rotation, `CellIndex`, z selection, the accessor, and what's next |
 | [xarray/rch-evt-layer.md](xarray/rch-evt-layer.md) | z coordinates for RCHA/EVTA arrays |
@@ -48,7 +47,7 @@ testing) sit one level up. For what's scheduled, and in what order, see
 
 | Doc | What |
 |---|---|
-| [lists/list-fields.md](lists/list-fields.md) | list fields: representation, `ItemTable` storage, row layout |
+| [lists/list-fields.md](lists/list-fields.md) | list fields: representation, `ItemTable` storage, row format |
 | [lists/record-unify.md](lists/record-unify.md) | merging `Item` into `Record` |
 | [lists/binary-list-shapes.md](lists/binary-list-shapes.md) | which blocks MF6 can read binary list input into |
 
@@ -84,7 +83,12 @@ terms the others use.
 | [dfn-spec/dfn-gaps.md](dfn-spec/dfn-gaps.md) | rules MF6 enforces that the DFNs don't state, and memory catalog gaps; for MF6 and devtools developers |
 | [dfn-spec/layout-logical-decisions.md](dfn-spec/layout-logical-decisions.md) | the layout/logical rule applied to MMP issues #226, #229, #259, #345, #523 |
 | [dfn-spec/schema-polymorphism.md](dfn-spec/schema-polymorphism.md) | schema polymorphism (#287) vs. component key roles (devtools #405) |
-| [dfn-spec/ddl-export.md](dfn-spec/ddl-export.md) | working plan, not started: run the DDL slice's rules on real models loaded with flopy4 |
+| [dfn-spec/ddl-export.md](dfn-spec/ddl-export.md) | completed: running the DDL slice's rules on real models loaded with flopy4 (all three stages done) |
+| [dfn-spec/ddl-next-steps.md](dfn-spec/ddl-next-steps.md) | post-DDL roadmap: DFN fixes, binding parameters, and binding navigation |
+| [dfn-spec/parameter-sketch.md](dfn-spec/parameter-sketch.md) | syntax sketch for DFN binding parameters (overview step 4) |
+| [dfn-spec/binding-navigation.md](dfn-spec/binding-navigation.md) | binding-graph navigation and unified conversion (overview steps 5–6) |
+| [dfn-spec/bindings-as-attribute-grammar.md](dfn-spec/bindings-as-attribute-grammar.md) | compiler-theory framing of DFN bindings as an attribute grammar |
+| [dfn-spec/flow-model-param.md](dfn-spec/flow-model-param.md) | follow-up on passing `flow_model` as a binding parameter from `mfsim.nam` |
 
 ## Archive
 

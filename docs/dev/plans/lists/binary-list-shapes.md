@@ -1,8 +1,8 @@
 # Binary list input: which blocks MF6 can read
 
-Which list blocks MF6 can read from a binary OPEN/CLOSE file, and what
-flopy4's external list writing (`list_format`, `ListIO`, #520) does about
-it.
+Which list blocks MF6 can read from a binary external file
+(`OPEN/CLOSE <file> (BINARY)`), and what flopy4's external list writing
+(`list_format`, `ListIO`, `#520`) does about it.
 
 ## The constraint
 
@@ -46,10 +46,10 @@ read this list from binary".
 ## What flopy4 does now
 
 - `list_format="binary"` writes **period** lists binary.
-- Every other list goes to a text OPEN/CLOSE file under that setting,
+- Every other list goes to a text external file under that setting,
   silently.
 - A list whose own `ListIO` says `"binary"`, including one loaded from a
-  binary file, is written binary wherever the row layout allows: the
+  binary file, is written binary wherever the row format allows: the
   caller is claiming MF6 can read it.
 - Rows MF6 can't read from binary at all fall back to text, with a
   warning if the list's own `ListIO` asked for binary. These are:
@@ -73,4 +73,4 @@ read this list from binary".
      would still reject TDIS binary.
    - Newly eligible: DISV VERTICES, LAK PACKAGEDATA/OUTLETS, GNC data,
      exchange data (`nexg`), and TDIS once fixed. Some may still fall back
-     on row layout (CELL2D).
+     on row format (CELL2D).

@@ -15,7 +15,7 @@ parts:
 
   - caption: Guide
     chapters:
-      - file: dev/concepts
+      - file: concepts
         title: Concepts and terminology
       - file: examples/period-data
         title: Period data
@@ -30,6 +30,8 @@ parts:
 
   - caption: Developer Notes
     chapters:
+      - file: dev/glossary
+        title: Developer glossary
       - file: dev/srs
       - file: dev/sdd
       - file: dev/map

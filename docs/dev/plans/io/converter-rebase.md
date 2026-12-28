@@ -35,7 +35,7 @@ Working plan for the rebase. Written 2026-11-04. The plan it carries out is
   still `8d25e4b7`; if it moved, rebase onto whatever it is now and check
   the new PRs against the port table.
 - Never bare `git stash` (shared across worktrees); use WIP commits.
-- Check in with the user after step 3 (rebase resolved, before the ports),
+- Review checkpoint after step 3 (rebase resolved, before the ports),
   after step 7 (`simplify-converter` done, before the typed branch), and
   whenever a snapshot diff shows more than field order and STO's value.
 
@@ -145,7 +145,7 @@ the branch removed.
 
 | develop | port |
 |---|---|
-| #511, #512, #514 binary OPEN/CLOSE list input (`read_binary_list_file`, `_binary_list_row_spec`, IDM-following loader) | into `_Load` list reading (`untagged` / `parse_list` path) |
+| #511, #512, #514 binary external list input (`read_binary_list_file`, `_binary_list_row_spec`, IDM-following loader) | into `_Load` list reading (`untagged` / `parse_list` path) |
 | #513 MF6-style array reading (repeat counts, `/`, error on too few, D exponents); external reading moved to `external.py` | `_read_array` uses `external.py`'s readers; delete the branch's `read_array_file` / `_read_binary_array_values` in `structure.py` |
 | #520 external list writing (`ListIO`, `_list_io`, `list_hash`) | ingress records `ListIO`; `_Unstructure` writes from it |
 | #526 binding rows: `ftype` ClassVar, `metadata["row"]`, `read_row` / `write_row` in `converter/binding.py` | `binding_fields` (`spec.py`) carries `columns` from `metadata["row"]`; `_binding_target` compares `cls.ftype`; `_disambiguate_ga_variant` uses develop's variant test, `c.dfn_name.partition("-")[2] != c.ftype.lower().removesuffix("6")`; drop `_apply_binding_terms`, `_exchange_models`; pass `attrs.evolve(context, models=tuple(referenced_models) or None)` instead of `exchange=`; egress `bindings` uses `write_row` |

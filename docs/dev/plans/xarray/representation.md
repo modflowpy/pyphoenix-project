@@ -10,11 +10,14 @@ objects: what flopy4's `to_xarray` produces, what `from_xarray` accepts, and
 what the accessor, `dense()`, the file writers and the adapters work on.
 Files are written from it, and no file format is the representation itself.
 
-**"Layout" in this doc** means one of two things, always qualified: the
-two MF6 NetCDF *layouts* (grouped and ungrouped), and the two *cell
-layouts* (flat `node` and layered). Neither is the MF6 *file* layout of
-[`layout-logical-decisions.md`](../dfn-spec/layout-logical-decisions.md) (blocks, `CONSTANT`, `READASARRAYS`), which
-here is the encoding of options and arrays.
+**Terminology note:** Where sections below discuss grouped vs. ungrouped MF6
+NetCDF serialization or flat vs. layered cell arrays, those correspond to
+**NetCDF profile** and **cell indexing** in the
+[Developer glossary](../../glossary.md#one-word-one-sense), distinct from MF6
+file layout in
+[`layout-logical-decisions.md`](../dfn-spec/layout-logical-decisions.md)
+(blocks, `CONSTANT`, `READASARRAYS`), which this document calls the encoding
+of options and arrays.
 
 ## How it relates to netCDF, CF, UGRID and the MF6 NetCDF format
 
@@ -208,7 +211,7 @@ grouped one:
 - **Structured identity:** separate model, package and tag attributes, or a
   documented grammar for `modflow_input`. Today the reader has to parse
   `<model>/<package>/<tag>` strings, and the package name depends on the
-  namefile (or the name FloPy generated). The format sets no naming rules
+  name file (or the name FloPy generated). The format sets no naming rules
   beyond CF, so this attribute is the only reliable identity.
 - **Coverage:** list data, options and scalars, simulation-level
   components, DISU and DIS2D/DISV2D/DISV1D.

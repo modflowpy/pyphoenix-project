@@ -48,7 +48,7 @@ Ask these in order, and stop at the first yes:
 |---|---|---|---|
 | K1 lexical / format | 10 | codec, with per-field facts (`index`) in the DFN | control records, `LAYERED`, ordering conventions |
 | L lens domain | 6 | codec, which raises when a form can't be represented | binary lists with text columns, TAS on DISU |
-| K2 type and domain | 27 | structure for types and enums; DFN for single-field ranges; named check for row comparisons | `Literal` words, `> 0`, `[0, 1]`; `THTS > THTR` |
+| K2 type and domain | 27 | structure for types and enums; DFN for single-field ranges; named check for row comparisons | `Literal` tokens, `> 0`, `[0, 1]`; `THTS > THTR` |
 | K3 shape and dimension | 10 | structure where the count can be computed; otherwise DFN `shape` | computed `maxbound`, array shapes |
 | K4 conditional presence | 19 | DFN `when`, for names the component declares | `boundnames`, `surf_rate_specified`, a parameter |
 | K5 option coherence | 14 | named check, for now | NPF's 7 rules, `UNIT_CONVERSION` |
@@ -135,7 +135,7 @@ STO's `stress_period_data` has both `Literal["steady-state", "transient"]` and
 `valid=("steady-state", "transient")`, and `valid` also drives `_to_valid`, the case-insensitive
 spelling converter.
 
-- [ ] Codegen emits the `Literal` only, and the converter takes its words from the type
+- [ ] Codegen emits the `Literal` only, and the converter reads the allowed tokens from the type
 - [ ] Do the same wherever else `valid` and the annotation say the same thing (3 files use `valid=`)
 
 ## The test behind this
@@ -145,7 +145,7 @@ spelling converter.
 
 - **Comparison.** Class-only routing against the DFN's, across all 129 classes: 368 blocks and 1,223
   row keys. Block order and header kinds match everywhere. 1,219 keys matched, with stand-ins for
-  the facts below; the other 4 were PRP's words and TS's alias.
+  the facts below; the other 4 were PRP's keyword tokens and TS's alias.
 - **Spike.** The DFN reads replaced by class introspection, and `flopy4/mf6/dfns` deleted, on nine
   test files including the round-trip suite: 740 passed and 241 snapshots matched, the same as the
   unmodified branch. The same 4 tests failed in both, for lack of an `mf6` executable.

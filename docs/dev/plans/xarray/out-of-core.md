@@ -1,12 +1,22 @@
 # Out-of-core data
 
-How flopy4 gets from partial dask support to FUNC-8: building, writing and
-reloading a model larger than the machine's memory. Written 2026-11-04.
-Measurements are from `develop` (`8d25e4b7`), and the scripts are in
+How flopy4 gets from partial Dask support to FUNC-8: building, writing, and
+reloading a model larger than the machine's memory. Originally written
+2026-11-04 against `develop` (`8d25e4b7`); baseline measurement scripts are in
 [`data/out-of-core/`](data/out-of-core/).
 
-"Chunk" here always means a dask or file chunk. "Block" is MF6's word, so this
-doc doesn't use it for dask's.
+> **Status (2026-12-28):** Most of Phases 1–4 and the user guide have landed on
+> `develop` in `#580`–`#582`, `#585`, and `#587`–`#591` (streaming array/list
+> writes, optional PyArrow fast text formatting instead of `xarray-extras`,
+> lazy external array and list loading, `LazyTable`, `grid_to_list`, and
+> `docs/examples/large-models.py`). See the archived implementation notes in
+> [`out-of-core-refresh.md`](../archive/out-of-core-refresh.md) and
+> [`lazy-arrays-stack.md`](../archive/lazy-arrays-stack.md). Remaining work
+> here is tracing the construction peak (Phase 0), lazy `dense()` (Phase 2),
+> and end-to-end validation on the 133M-cell CONUS target model (Phase 5).
+
+"Chunk" here always means a Dask or file chunk. "Block" is MF6's word, so this
+doc does not use it for Dask chunks.
 
 ## Decisions
 
@@ -36,7 +46,7 @@ scheduler.
 |---|---|---|
 | Construct griddata, or period arrays as a dict | stays lazy | |
 | `to_xarray`, griddata | stays lazy | |
-| Open/close text, a chunk per layer | **bounded:** about 3 MB from 4 to 64 layers | |
+| External text file, one chunk per layer | **bounded:** about 3 MB from 4 to 64 layers | |
 | Inline text | about 5x `k`, growing with `nlay`: the macro buffers its output | `macros.jinja:51` |
 | Binary | about 2x `k`, growing with `nlay` | `external.py:497` |
 | Flat `(nodes,)` arrays | merged into one chunk, so no better than numpy (130 MB vs. 121 MB) | `filters.py:199` |
@@ -52,8 +62,8 @@ Other gaps:
   dask a line per row.
 - A lazy constant is never written `CONSTANT`.
 - `check_grid_periods` skips lazy blocks.
-- One eager array sets the memory floor. Scalar `icelltype=0` under open/close
-  took the peak from about 3 MB to 118 MB.
+- One eager array sets the memory floor. Scalar `icelltype=0` written to an
+  external text file took the peak from about 3 MB to 118 MB.
 - Construction peaks around 113 MB for 960K cells, whatever the array type. If
   that's linear, 133M cells needs about 15 GB before any data is touched. It
   isn't traced yet; the grid is the suspect.
@@ -177,7 +187,7 @@ are two settings:
 The pipeline is: read chunks in order, format on a thread pool, write in order,
 with a limit on chunks in flight. That limit is the memory bound.
 
-Public `xarray_extras.csv.to_csv` takes only a path, which suits open/close files.
+Public `xarray_extras.csv.to_csv` takes only a path, which suits external text files.
 Inline writes need its private `xarray_extras.kernels`, so pin the version and
 test against it. Check first: whether it's maintained, its Windows, macOS and
 conda-forge builds, and the speedup on real models. `%.16e` differs in text from
@@ -285,7 +295,7 @@ medium is weeks.
 | Phase | Work | Size | Done when |
 |---|---|---|---|
 | 0. Measure | Move the audit into `benchmarks/`; trace the construction peak | small | The audit runs on demand, and the construction peak is explained |
-| 1. Contract and streaming | The seam; streaming generators for arrays; chunked binary; flat arrays; chunks spanning layers; correct the docstrings; reserve `chunks=` | small to medium | Griddata peak doesn't grow with `nlay` for inline, open/close and binary |
+| 1. Contract and streaming | The seam; streaming generators for arrays; chunked binary; flat arrays; chunks spanning layers; correct the docstrings; reserve `chunks=` | small to medium | Griddata peak doesn't grow with `nlay` for inline, external text, and binary |
 | 2. Lazy writes everywhere | Period arrays; lazy `dense()`; NetCDF; checks in the write pass; streaming lists; the fast writer | medium | Every array form passes the compute and memory tests, and MF6's results match numpy's |
 | 3. Lazy array load | `load(chunks=...)`; the deferred reader; #516 and #368; unchanged write-through; the hazards | medium | Writing an unchanged model reads no array values, and the hazard tests pass on all three OSes |
 | 4. Lazy lists | Deferred per-period lists, binary first; user-built lazy lists | medium | The target model's list data fits the memory limit |

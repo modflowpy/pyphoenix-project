@@ -111,7 +111,7 @@ from = "row.exgmnameb"
 model = "model1"    # was "1"
 ```
 
-The names live on `sim-nam`'s `exchanges` row, not in the exchange's own file, as the overview's
+The names live on `sim-nam`'s `exchanges` row, not in the exchange input file, as the overview's
 table implied. That's why a mover needs `parent.model1`: it's passed down one explicit step.
 
 GNC declares what MVR declares, and its three cellids name `model1` or `model2`. Under a model

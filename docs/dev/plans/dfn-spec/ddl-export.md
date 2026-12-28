@@ -40,7 +40,7 @@ rule violation.
   and `_ci_debugopt/src/mf6` is a `-fcheck=all` build of `7f69b525e9`.
 - **Don't** fetch, pull, push or post without asking.
 - Tick "Status" below, and record results in the slice README.
-- Check in with the user after stage 1's first full run.
+- Review checkpoint after stage 1's first full run.
 
 ## Decided
 
@@ -246,7 +246,7 @@ The most data for the least mapping, and it tests the active-cell assumption fir
 - [x] Read `MAXBOUND` from the file
 - [x] Exporter and harness
 - [x] Run on `mf6/test` and sort the results. No rule fired; 9 of 40 views had data
-- [x] Check in with the user
+- [x] Review stage 1 results
 - [x] `key_errors` comparison so far. No errors over 3,438 components and
   1,548,123 key values across both corpora, but it barely overlaps with stage 1's
   rules, so the rule by rule comparison waits for stage 2

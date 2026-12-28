@@ -27,9 +27,9 @@ This document describes a tentative design, focusing on functional requirements.
 
 This document follows MODFLOW 6 terminology where applicable, with modifications/translations where appropriate.
 
-A MODFLOW 6 simulation is as a hierarchy of modular **components**. Components encapsulate related data and functionality.
+A MODFLOW 6 simulation is a hierarchy of modular **components**. Components encapsulate related data and functionality.
 
-Components may have zero or more user-specified **variables** &mdash; the product calls these **field**, as the latter is more conventional in the Python world. A field might be a numeric parameter, e.g. a scalar or array value, or a configuration value. Fields which configure non-numerical features of the simulation are called **options**. A field may or may not be mandatory.
+Components may have zero or more user-specified **variables** &mdash; the product calls these **fields**, as the latter is more conventional in Python. A field might be a numeric parameter, e.g. a scalar or array value, or a configuration value. Fields which configure non-numerical features of the simulation are called **options**. A field may or may not be mandatory.
 
 The fundamental component flavors are
 
@@ -43,11 +43,11 @@ Most components have only one possible parent (e.g., models are children of the 
 
 There are several special kinds of package, not necessarily mutually exclusive.
 
-- A **stress package** represents a forcing, and may vary by stress period. MF6 divides these into:
-  - **simple stress packages** (CHD, WEL, DRN, RIV, GHB, RCH and EVT), whose boundaries can change between periods
-  - **advanced packages** (MAW, SFR, LAK and UZF), whose features are defined once, with period blocks that change only what they name
-- A **utility** provides a capability rather than a hydrologic process, like OBS, TVK, TVS, ATS, NCF and HPC
-- A **subpackage** is a package whose parent is another package. This is flopy4's word, not MF6's. MF6's nearest is utility, but not every subpackage is a utility
+- A **stress package** represents a boundary forcing and may vary by stress period. MODFLOW 6 divides stress packages into:
+  - **simple stress packages** (`CHD`, `WEL`, `DRN`, `RIV`, `GHB`, `RCH`, and `EVT`), whose boundaries can change between stress periods
+  - **advanced packages** (`MAW`, `SFR`, `LAK`, and `UZF`), whose features are defined once in `PACKAGEDATA`, with period blocks updating only the features and settings they name
+- A **utility** provides a supporting capability rather than a hydrologic process, such as `OBS`, `TVK`, `TVS`, `ATS`, `NCF`, and `HPC`
+- A **subpackage** is a package whose parent is another package (FloPy 4 terminology; MODFLOW 6's closest equivalent is *utility*, though not every subpackage is a utility)
 
 ```mermaid
 classDiagram
@@ -135,7 +135,7 @@ Resolution is lazy, but consistency checks are eager:
 - **Lazy**, when needed: an array's shape is resolved when something needs it (writing, `to_xarray()`). Arrays keep no shape of their own beyond their value's.
 - **Once, before writing**: a dimension that can't be resolved at all (e.g. a model with no grid package) can't be caught while the tree is being built, because its provider may not be attached yet. `Simulation.write()` runs `validate_dimension_resolution()` first. It checks that every array field holding a value can resolve its shape, and raises before writing anything if one can't. Writing a lone package or model skips this check, because scalar griddata writes as `CONSTANT` with no grid.
 
-Griddata is broadcast to its full shape only at construction, from the dimensions visible then: the package's own `dims`, or, for a grid package, its own. A package attached to a model afterwards keeps its values as given; e.g. a scalar stays a scalar and is written as `CONSTANT`. The construction broadcast is to be removed, so a value stays as given however the package is built, and the full shape becomes a view ([#226](plans/dfn-spec/layout-logical-decisions.md#226-packages-without-grid-or-time)).
+Griddata is currently broadcast to its full shape only at construction, using the dimensions visible at that time (the package's own `dims`, or a grid package's own dimensions). A package attached to a model afterward keeps its values as provided—for example, a scalar stays a scalar and is written as `CONSTANT`. The planned change is to remove construction-time broadcasting so values remain as provided regardless of construction order, exposing the broadcast shape as a view instead ([#226](plans/dfn-spec/layout-logical-decisions.md#226-packages-without-grid-or-time)).
 
 ## NetCDF
 
@@ -220,7 +220,7 @@ The writer handles several MF6-specific concerns:
 
 The reader in `flopy4.mf6.codec.reader` uses [Lark](https://lark-parser.readthedocs.io/) to parse MF6 input files. Loading a component is a pipeline: parse text into a block/token structure, then reconstruct a typed component instance from it.
 
-**Parsing**: A minimal *basic* grammar recognizes only block structure &mdash; blocks delimited by `BEGIN <name>` / `END <name>`, each containing lines of whitespace-separated tokens (words and numbers). `BasicTransformer` yields a `{BLOCK_NAME: [token_row, ...]}` mapping. This grammar is component-agnostic, so one parser handles every input file.
+**Parsing**: A minimal *basic* grammar recognizes only block structure &mdash; blocks delimited by `BEGIN <name>` / `END <name>`, each containing lines of whitespace-separated tokens (strings and numbers). `BasicTransformer` yields a `{BLOCK_NAME: [token_row, ...]}` mapping. This grammar is component-agnostic, so one parser handles every input file.
 
 **Lazy arrays**: Calling `load(chunks=...)` loads griddata and period arrays backed by `OPEN/CLOSE` external files as Dask arrays read on demand (see `LoadContext.chunks` and `flopy4.mf6.lazy_load`). Backing files must remain unmodified after load; reading a modified or deleted file raises `ExternalFileError`. Writing an unchanged array leaves its file in place (or copies it when writing to a new workspace) without reading its values. Writes never overwrite a file still referenced by a lazily loaded array, redirecting to a new sibling file with a warning instead.
 
@@ -230,12 +230,12 @@ The reader in `flopy4.mf6.codec.reader` uses [Lark](https://lark-parser.readthed
 
 - Blocks map to fields by name; field metadata identifies each field's kind (scalar, keyword, array, record, list).
 - List and record blocks are parsed into typed `Item` / `Record` objects (one class per row shape), resolving cellid width, `AUXILIARY` columns, and boundnames.
-- `GRIDDATA` and READARRAY period blocks are parsed into `xarray.DataArray`s, honoring `CONSTANT` / `INTERNAL` / `OPEN/CLOSE` control records, the `LAYERED` keyword, and `NETCDF` references, then shaped against the resolved grid dimensions.
+- `GRIDDATA` and `READASARRAYS` / `READARRAYGRID` period blocks are parsed into `xarray.DataArray` objects, honoring `CONSTANT` / `INTERNAL` / `OPEN/CLOSE` control records, the `LAYERED` keyword, and `NETCDF` references, then shaped against the resolved grid dimensions.
 - File-record fields (`path()`) resolve their referenced paths relative to the input file.
 
-**Dimension resolution**: Array shapes need grid dimensions that live in a *sibling* package (`dis` / `disv` / `disu`) or in `tdis`. Dimensions are threaded through structuring as a plain dict: when resolving a namefile's package list, `DimensionProvider` children are loaded first so their dimensions are available to the griddata/period blocks of every sibling loaded afterward.
+**Dimension resolution**: Array shapes require grid dimensions that live in a *sibling* package (`dis` / `disv` / `disu`) or in `tdis`. Dimensions are threaded through structuring as a plain dict: when resolving a name file's package list, `DimensionProvider` children are loaded first so their dimensions are available to the griddata and period blocks of every sibling loaded afterward.
 
-**Binding resolution**: MF6 namefiles reference child components with binding rows, e.g.
+**Binding resolution**: MF6 name files reference child components with binding rows, e.g.
 
 ```
 BEGIN MODELS

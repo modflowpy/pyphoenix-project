@@ -77,7 +77,8 @@ notes used to live. Live plans are in the [index](../README.md).
 | [writer-dead-code.md](writer-dead-code.md) | the writer's dead xarray-Dataset list path | done (#505) |
 | [out-of-core-refresh.md](out-of-core-refresh.md) | working note for carrying out [out-of-core.md](../xarray/out-of-core.md): decisions and branches, measured 2026-12-14 | done, regrouped into the lazy arrays stack (#580-#582, #587) |
 | [lazy-io-optimizations.md](lazy-io-optimizations.md) | lazy I/O fixes found benchmarking a large iMOD Python dump, the local benchmark harness, and the comparison with iMOD Python | fixes in the lazy arrays stack; harness (`local-bench`, `imod-compare`) unmerged |
-| [external-ref.md](external-ref.md) | parsing an OPEN/CLOSE record once in the loader | done, in #590 (open as of 2026-12-28) |
+| [lazy-arrays-stack.md](lazy-arrays-stack.md) | the out-of-core stack and lazy I/O fixes regrouped into PRs | done (#580–#582, #585, #587–#589) |
+| [external-ref.md](external-ref.md) | parsing an `OPEN/CLOSE` control record once in the loader | done (#590) |
 
 ## xarray and ecosystem
 
@@ -100,3 +101,4 @@ notes used to live. Live plans are in the [index](../README.md).
 |---|---|---|
 | [followups-after-row-layout.md](followups-after-row-layout.md) | follow-ups after row layout, boundnames and conditional fields | items 1-3 done; 4 and 5 moved to the [backlog](../maintenance/backlog.md) |
 | [open-followups.md](open-followups.md) | leftovers from the plans archived by 2026-10-19 | nothing left open |
+| [plan-audit.md](plan-audit.md) | audit of live plans for concepts, terminology, and structure | applied to the glossaries and active plans |

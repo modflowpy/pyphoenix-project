@@ -55,7 +55,7 @@ Small to medium, without a proxy.
 
 ## Link check for `docs/dev`
 
-From the [plan audit](plan-audit.md#s5-broken-or-stale-references). A check of
+From the [plan audit](../archive/plan-audit.md#s5-broken-or-stale-references). A check of
 relative links and anchors would stop dead ones coming back. It doesn't catch
 references to quoted section names or "step N". It needs a home: CI runs only
 for `main` and `develop`, ignores `**.md` changes, and `develop` has no

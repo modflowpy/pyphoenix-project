@@ -40,7 +40,7 @@ RCHA, OC, IMS, TDIS), comparing `pkg.to_xarray()` with
    two-line forwarders that sit awkwardly in the hierarchy (`WorkspaceComponent`
    subclasses `Component`). The reverse functions in `attrs_xarray.py`
    stay and get finished.
-7. **Both cell layouts, flat and layered, through the accessor.** The
+7. **Both cell indexing forms, flat and layered, through the accessor.** The
    export is layered (3): `layer,row,col` on DIS, `layer,cell`
    on DISV. `grid.flatten()` gives the flat `node` view, as on DISU, and
    `grid.unflatten()` goes back. This is plain `stack`/`unstack`, not a
@@ -146,7 +146,7 @@ them directly.
   (0-d, marked), so `from_xarray` gives the constant back; only `dense()`
   expands it. The `to-xarray-constants` fix is for the view.
 - **Tree nodes**: named by the component's name. Every node carries a
-  type tag (e.g. `attrs["type"] = "gwf-npf"`, matching the namefile
+  type tag (e.g. `attrs["type"] = "gwf-npf"`, matching the name file
   ftype convention if that's simpler) so the decoder can pick the concrete
   class for `list[Model]` and union fields. The tag replaces positional
   `f"{field}{i}"` lookup in `datatree_to_attrs`. Check how dict-kind child
@@ -197,7 +197,7 @@ them directly.
   `flopy4/mf6/adapters.py` (it calls `attrs_to_dataset` directly) still
   gets what it needs.
 
-### Phase 2b: flat and layered cell layouts on the `grid` accessor
+### Phase 2b: flat and layered cell indexing on the `grid` accessor
 
 Design point 7. Both methods go on the `grid` accessor next to `dense()`,
 work on Dataset and DataArray, and compose with it

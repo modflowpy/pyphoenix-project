@@ -245,7 +245,7 @@ can test, not a second conditional construct.
 Three cases sit right on the boundary between a component's own options and
 its binding:
 
-- `MODELNAMES`, an option MF6 requires to agree with the binding context
+- `MODELNAMES`, an option MF6 requires to agree with the binding arguments
   (`gwf-mvr.f90:785-798`). With a binding parameter it goes away: the
   mover's `mname` column is filled from the binding when not written.
 - `FLOW_PACKAGE_NAME`, an option that overrides a default the binding

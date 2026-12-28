@@ -81,7 +81,7 @@ parameter. The question is the other kind. Can the SPC reach its row without a s
 - **Keep the scan,** inside the one resolver, for non-name-file rows. There are only two binders
   (the SSMs), so it's cheap, but it's a second path.
 
-Decide with the user. Whichever it is, it should also cover `LoadContext.models` (below).
+Open decision; whichever option is chosen should also cover `LoadContext.models` (below).
 
 The [attribute grammar reading](bindings-as-attribute-grammar.md#what-it-suggests-for-flopy4)
 leans to the back-reference. An argument is an equation of the binding, so evaluating it needs the

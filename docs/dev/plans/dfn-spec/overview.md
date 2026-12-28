@@ -49,16 +49,16 @@ A **component** is one DFN, which is one kind of input file: `gwf-wel`,
 A **binding** is the row in another file that attaches a component to the
 simulation. Examples:
 
-- a `PACKAGES` row in a model namefile (`WEL6 model.wel wel-1`);
-- a `MODELS` or `EXCHANGES` row in the simulation namefile;
+- a `PACKAGES` row in a model name file (`WEL6 model.wel wel-1`);
+- a `MODELS` or `EXCHANGES` row in the simulation name file;
 - an SSM `FILEINPUT` row naming an SPC file and the flow package it
   applies to;
 - a package's `OBS6 FILEIN`, `TS6 FILEIN` or `TAS6 FILEIN` option.
 
-The **binding context** is what the binding row knows and the file itself
+The **binding arguments** are what the binding row knows and the file itself
 doesn't: which model the package is in, which two models an exchange
 connects, which flow package an SPC file belongs to. Many MF6 rules depend
-on it. An exchange's mover file, for example, may refer only to the
+on them. An exchange's mover file, for example, may refer only to the
 exchange's two models.
 
 ### Three levels
@@ -210,7 +210,7 @@ for SFR, connection *n* for LAK.
 **Parameters.** A reference can also be fixed in type but vary in *where
 to look*. Exchange MVR's `mname1` must be one of the exchange's two models;
 SSM's `pname` must be a package of the paired flow model. The answer
-depends on the binding context, not the file. The spec handles these today
+depends on the binding arguments, not the file. The spec handles these today
 with named **rules** on the foreign key, defined in prose and implemented
 by consumers:
 
@@ -351,7 +351,7 @@ lexical scope again.
 | Component | Parameter | Supplied by | Today |
 |---|---|---|---|
 | `utl-spc` / `utl-spca` | `target`: a package playing `bound` | SSM `FILEINPUT` row (`pname`) | rule `ssm_package` |
-| `gwf-mvr` | `models`: one or two models | model namefile (this model) or exchange (`exgmnamea`, `exgmnameb`) | rule `exchange_models` |
+| `gwf-mvr` | `models`: one or two models | model name file (this model) or exchange (`exgmnamea`, `exgmnameb`) | rule `exchange_models` |
 | `gwf-gnc` | `models`, as for MVR | model or exchange | CellID `model = "1"/"2"` |
 | exchange cellids | `models` | the exchange's own name columns | CellID `model = "1"/"2"` |
 | `utl-obs` | `target`: its parent package | the package's `OBS6 FILEIN` | nothing |
@@ -394,8 +394,8 @@ live. Resolve them in a scope chain:
 3. the binding's parameters.
 
 MVR's `MODELNAMES` shows it most clearly. The option exists only so the
-file can state its binding context, and MF6 rejects it whenever it
-disagrees with the binding (`gwf-mvr.f90:785-798`). With a `models`
+file can state its binding arguments, and MF6 rejects it whenever they
+disagree with the binding (`gwf-mvr.f90:785-798`). With a `models`
 parameter, the option goes away.
 
 **Evidence:** supported by the constraint audit, and in part by
