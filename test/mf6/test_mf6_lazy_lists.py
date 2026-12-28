@@ -589,7 +589,10 @@ def test_peak_does_not_grow_with_rows(tmp_path, binary, edited):
             finally:
                 tracemalloc.stop()
 
-    assert peak(12 * ROW_BATCH) < 1.5 * peak(3 * ROW_BATCH)
+    # Copying a file holds a buffer of up to 1 MiB on Windows, so both
+    # sizes make binary files larger than that.
+    big, small = peak(32 * ROW_BATCH), peak(8 * ROW_BATCH)
+    assert big < 1.5 * small
 
 
 @pytest.mark.parametrize("fmt", ["open/close", "binary"])
