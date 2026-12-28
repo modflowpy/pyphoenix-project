@@ -1,5 +1,4 @@
-"""Reading and writing arrays' and lists' own files, for OPEN/CLOSE
-control records, text or binary."""
+"""Read and write external ASCII and binary files for MF6 ``OPEN/CLOSE`` records."""
 
 import os
 import shutil
@@ -30,24 +29,29 @@ _session = threading.local()
 
 
 class ExternalFileError(ValueError):
-    """An array's or list's file can't be written as given, with
-    `WriteContext.strict` on (see `write_external_arrays` and
-    `write_external_lists`), or has changed since an array or list was
-    loaded lazily from it (see `LoadContext.chunks`)."""
+    """Raised when an external array or list file cannot be written or read safely.
+
+    Raised when ``WriteContext.strict`` is enabled and an external file rule is
+    violated (see ``write_external_arrays`` and ``write_external_lists``), or
+    when a backing file has been modified or deleted since a lazy load (see
+    ``LoadContext.chunks``).
+    """
 
 
 def in_write_session() -> bool:
-    """Whether a `write_session` is open, i.e. this is a nested `write()`."""
+    """Return whether a ``write_session`` is currently active (nested write)."""
     return getattr(_session, "files", None) is not None
 
 
 @contextmanager
 def write_session(arrays: Iterable[Any] = ()) -> Iterator[None]:
-    """Track the files written for OPEN/CLOSE arrays and lists across one
-    `write()` call tree, so that those of different components naming one
-    file are checked against each other, and none that `arrays` still read
-    (those loaded lazily, see `LoadContext.chunks`) is written over. A
-    nested session joins the outermost."""
+    """Track external files written across a ``write()`` call tree.
+
+    Coordinates external-file checks across sibling and child components so
+    that conflicting paths are detected and files still backing lazily loaded
+    arrays or lists in ``arrays`` are never overwritten. Nested sessions join
+    the outermost session.
+    """
     if getattr(_session, "files", None) is not None:
         yield
         return
@@ -63,8 +67,7 @@ def write_session(arrays: Iterable[Any] = ()) -> Iterator[None]:
 
 
 def _sources(values: Iterable[Any]) -> "dict[Path, list[ArrayFile | ListFile]]":
-    """The files `values`, arrays and lists, read, if lazy, by path (see
-    `_real`)."""
+    """Return backing external files for lazy arrays and lists, keyed by real path."""
     sources: dict[Path, list[ArrayFile | ListFile]] = {}
     for value in values:
         listed = isinstance(value, (LazyTable, Rows))
@@ -77,8 +80,7 @@ def _sources(values: Iterable[Any]) -> "dict[Path, list[ArrayFile | ListFile]]":
 
 @attrs.define(eq=False)
 class _Target:
-    """One array, one layer of a layered array, or one list, to write to
-    a file."""
+    """Pending external file write for an array, a single layer, or a list."""
 
     block: str
     key: str
@@ -87,27 +89,25 @@ class _Target:
     path: Path  # absolute, normalized
     values: "xr.DataArray | Rows"
     binary: bool
-    hash: str | None = None  # the values' hash when loaded
-    spec: list[tuple[str, int]] | None = None  # a list's row layout, if binary
-    # written to a file because `WriteContext.array_format` says to, and
-    # where to if it can't be `path`, absolute, normalized
+    hash: str | None = None  # content digest recorded on load
+    spec: list[tuple[str, int]] | None = None  # binary row layout for lists
+    # True when written externally due to ``WriteContext.array_format`` rather
+    # than an explicit ``ArrayIO`` entry; ``own`` is the generated fallback path.
     forced: bool = False
     own: Path | None = None
-    # the layered array's slabs, shared by its layers' targets
+    # Shared ``Slabs`` reader across layers of a layered array.
     layers: Slabs | None = None
-    # that it was loaded from lazily, unchanged since
+    # Backing external file when loaded lazily and unmodified.
     file: "ArrayFile | ListFile | None" = None
 
     def data(self) -> Any:
-        """The values to write: a layer's, from the layered array's slabs,
-        so writing the layers in order computes each chunk once; else the
-        array's own, maybe lazy."""
+        """Return array values to write, reading layered arrays through shared ``Slabs``."""
         if self.layers is not None and self.layer is not None:
             return self.layers[self.layer]
         return cast(xr.DataArray, self.values).data
 
     def unchanged(self, sources: "dict[Path, list[ArrayFile | ListFile]]") -> bool:
-        """Whether the values are as loaded from the file."""
+        """Return whether the target values still match the digest recorded on load."""
         if self.hash is None:
             return False
         for file in (f for files in sources.values() for f in files):
@@ -116,11 +116,11 @@ class _Target:
         return self.hash == _hash(self.values)
 
     def held_by(self, file: "ArrayFile | ListFile") -> bool:
-        """Whether `file` has the values."""
+        """Return whether ``file`` already holds this target's array values."""
         return not isinstance(self.values, Rows) and file.holds(self.values.data)
 
     def written_like(self, file: "ArrayFile | ListFile", context: WriteContext) -> bool:
-        """Whether writing the values `file` has would give such a file."""
+        """Return whether writing this target would produce the same format as ``file``."""
         lossless = context.float_precision in (None, "lossless")
         if file.binary != self.binary or not (self.binary or lossless):
             return False
@@ -149,43 +149,55 @@ def _warner(context: WriteContext):
 def write_external_arrays(
     data: dict[str, Any], root: Path, filename: Path, label: str, context: WriteContext
 ) -> dict[str, Any]:
-    """Write the arrays in `data` (an unstructured component, after
-    `annotate_arrays`) that go to files of their own, and mark them so the
-    writer writes OPEN/CLOSE records for them.
+    """Write external array files for ``data`` and mark them for ``OPEN/CLOSE`` output.
 
-    An array goes to a file if its format (see `_file_format`) is
-    "open/close" or "binary": its `ArrayIO.path` (in its `path` attr, or
-    per layer in `layer_path`), or one named for the component and field.
-    A layered array not marked `layered=False` gets a file per layer.
-    Arrays the writer reads from NetCDF are left alone.
+    Writes any annotated array whose resolved format (see ``_file_format``) is
+    ``"open/close"`` or ``"binary"`` to its configured ``ArrayIO.path`` (or a
+    generated path beside ``filename``). Layered arrays not marked
+    ``layered=False`` are written one file per layer. Arrays designated for
+    NetCDF export are left untouched.
 
-    `root` is the simulation directory, which every path is relative to,
-    `filename` the component's file, relative to it, and `label` names the
-    component in warnings. Three rules keep a write from losing data:
+    Parameters
+    ----------
+    data : dict
+        Unstructured component block dictionary (after ``annotate_arrays``).
+    root : Path
+        Simulation directory that external paths are resolved relative to.
+    filename : Path
+        Component input file path relative to ``root``.
+    label : str
+        Component label used in warnings and error messages.
+    context : WriteContext
+        Resolved write context for the component.
 
-    - A file outside `root` (and the component file's directory) is never
-      written to. The array is written beside the component's file
-      instead, under the same name (with a suffix if another file of the
-      write claims it), with a warning.
-    - Arrays naming one file must hold the same values, and be written
-      binary or not alike. If they don't, within a component, those still
-      holding the values loaded from the file (see `ArrayIO.hash`) keep
-      it, if they agree, and the others are written inline; failing that,
-      the writer can't tell which is the edited one, and writes every
-      array of the file inline. An array disagreeing with a file another
-      component already wrote is written inline. Either way, with a
-      warning. An array written to a file because the context's
-      `array_format` says to isn't written inline, but to a file of its
-      own, named as if it had no path.
+    Returns
+    -------
+    dict
+        Shallow copy of ``data`` with written external arrays annotated with
+        ``open_close`` metadata.
 
-    - A file an array loaded lazily still reads (see `LoadContext.chunks`)
-      is never written over: the array being written goes to a new file
-      beside it, with a warning. An array with the values the file has is
-      written by leaving the file as it is, and one as loaded from a file
-      elsewhere, by copying it, if it'd be written in the same format.
+    Notes
+    -----
+    Three safety rules prevent accidental data loss:
 
-    With `context.strict`, any of the rules raises `ExternalFileError` instead,
-    before any file of the component is written.
+    - Paths outside ``root`` (and outside the component file's directory) are
+      never written to; the array is redirected beside the component file with
+      a warning.
+    - Multiple arrays referencing the same external file must have identical
+      values and binary/ASCII mode. When arrays within a component disagree,
+      those still matching their load-time ``ArrayIO.hash`` keep the file and
+      the modified arrays fall back to inline output (or to generated external
+      files when ``context.array_format`` requests external output). If the
+      unchanged subset cannot be distinguished, all conflicting arrays fall
+      back. Arrays conflicting with a file already written by another component
+      also fall back with a warning.
+    - Files still referenced by lazily loaded arrays are never overwritten;
+      conflicting writes go to a unique sibling path with a warning. Unchanged
+      lazily loaded arrays are left in place or copied when written to a
+      different workspace in a compatible format.
+
+    When ``context.strict`` is ``True``, any rule violation raises
+    ``ExternalFileError`` before any file for the component is written.
     """
     targets: list[_Target] = []
     for block_name, block in data.items():
@@ -200,27 +212,20 @@ def write_external_arrays(
 def write_external_lists(
     data: dict[str, Any], root: Path, filename: Path, label: str, context: WriteContext
 ) -> dict[str, Any]:
-    """Write the lists in `data` (an unstructured component) that go to
-    files of their own, and mark them so the writer writes OPEN/CLOSE
-    records for them, as `write_external_arrays` does arrays, by the
-    same rules, and in the same files a write's arrays are checked
-    against.
+    """Write external list files for ``data`` and mark them for ``OPEN/CLOSE`` output.
 
-    A list goes to a file if its `ListIO.format`, else the context's
-    `list_format` (for "binary", only if its rows are bigger than
-    `binary_threshold`, in bytes as written), is "open/close" or
-    "binary", or else if it has a `ListIO.path`: that path, or one named
-    for the component, field and period. Only a list alone in its block
-    can, and not an empty one; another is written inline, with a warning
-    if its own `ListIO` says otherwise.
+    Follows the same safety rules and session file registry as
+    ``write_external_arrays``. A non-empty list that occupies its block alone
+    is written to an external file when its ``ListIO.format``,
+    ``context.list_format`` (subject to ``binary_threshold`` for binary
+    output), or ``ListIO.path`` requests one. Lists sharing a block with other
+    fields fall back to inline output (warning if explicitly configured in
+    ``ListIO``).
 
-    A list MF6 can't read from a binary file (see `binary_row_spec`), or
-    whose rows hold words where it reads numbers (time series' names), is
-    written to a text file instead, with a warning if its own `ListIO`
-    says "binary". So is a list not in a period block, unless its own
-    `ListIO` says "binary": MF6 reads a binary list only into a block it
-    knows the length of beforehand, as it knows a period's (MAXBOUND) but
-    not, say, TDIS's PERIODDATA's.
+    Lists that MF6 cannot read in binary form (see ``binary_row_spec``), lists
+    containing time-series names or other non-numeric tokens, and non-period
+    lists without an explicit ``ListIO(format="binary")`` are written as ASCII
+    external files instead.
     """
     warn = _warner(context)
     targets: list[_Target] = []
@@ -240,8 +245,7 @@ def write_external_lists(
 def _write_targets(
     data: dict[str, Any], targets: list[_Target], root: Path, filename: Path, context: WriteContext
 ) -> dict[str, Any]:
-    """Write `targets`' files, but those the rules of `write_external_arrays`
-    keep inline, and mark the others in a copy of `data`."""
+    """Validate and write external ``targets`` and annotate a copy of ``data``."""
     files: dict[Path, _Written] | None = getattr(_session, "files", None)
     moved: dict[Path, Path] | None = getattr(_session, "moved", None)
     if files is None or moved is None:
@@ -254,15 +258,15 @@ def _write_targets(
             t.values if isinstance(t.values, Rows) else t.values.data for t in targets
         )
     warn = _warner(context)
-    # the component's own directory is being written to anyway, even if
-    # outside the simulation's (a standalone component's file can be)
+    # Allow writes into the component's own directory even when standalone
+    # components live outside the simulation workspace.
     home = _absolute(filename.parent, root)
     allowed = (root, home)
     claimed = set(files) | {t.path for t in targets if _inside(t.path, allowed)}
     for t in targets:
         if _inside(t.path, allowed):
             continue
-        # arrays sharing an outside file share its copy
+        # Targets sharing an out-of-workspace path share the redirected copy.
         if (new := moved.get(t.path)) is None:
             new = _unique(home / t.path.name, claimed, sources)
             warn(
@@ -282,8 +286,7 @@ def _write_targets(
     queue = list(groups.items())
 
     def apart(group: list[_Target]) -> str:
-        """Write `group`'s arrays inline, or those `array_format` sends to
-        files to files of their own, and say which, for a warning."""
+        """Redirect conflicting targets inline or to separate generated files."""
         alone = [t for t in group if t.forced and t.own is not None]
         kept = [t for t in group if not any(t is a for a in alone)]
         inline.extend(kept)
@@ -479,13 +482,15 @@ def _targets(
 def _file_format(
     values: xr.DataArray, own: ArrayFormat | None, has_path: bool, context: WriteContext
 ) -> ArrayFormat | None:
-    """The file format to write `values` in, "open/close" or "binary", or
-    None to write them inline: their own `ArrayIO.format` if set, else the
-    context's `array_format` if a file format (for "binary", only if the
-    values are bigger than `binary_threshold`, in bytes as written), else
-    "open/close" if they have a path. A path beats an inline
-    `array_format`: one of a lower context would have been dropped
-    (`WriteContext.over`), so it's of the same context or a higher."""
+    """Resolve the external file format for ``values``, or return ``None`` for inline.
+
+    Returns ``"open/close"`` or ``"binary"`` from ``own`` (the array's
+    ``ArrayIO.format``), falling back to ``context.array_format`` (subject to
+    ``binary_threshold`` for binary output), or ``"open/close"`` when
+    ``has_path`` is ``True``. An explicit ``ArrayIO.path`` takes precedence
+    over an inline ``array_format`` because lower-precedence paths have already
+    been cleared by ``WriteContext.over``.
+    """
     fmt = own
     if fmt is None and context.array_format in _FILE_FORMATS:
         fmt = context.array_format
@@ -573,20 +578,19 @@ def _inside(path: Path, dirs: tuple[Path, ...]) -> bool:
 
 
 def _relative(path: Path, root: Path) -> PurePosixPath:
-    """`path` as written in the file: relative to `root`, else absolute."""
+    """Format ``path`` for an ``OPEN/CLOSE`` record, relative to ``root`` when possible."""
     if path.is_relative_to(root):
         return PurePosixPath(path.relative_to(root).as_posix())
     return PurePosixPath(path.as_posix())
 
 
 def _real(path: Path) -> Path:
-    """`path` with its symlinks followed, to compare with another."""
+    """Return ``path`` with symlinks resolved for reliable path comparison."""
     return Path(os.path.realpath(path))
 
 
 def _unique(path: Path, claimed: set[Path], read: Collection[Path] = ()) -> Path:
-    """`path`, or with a ``_1``, ``_2``, ... suffix if it's claimed, or
-    among the files (see `_real`) still `read`."""
+    """Return ``path`` or a suffixed variant not in ``claimed`` or ``read``."""
     candidate, n = path, 0
     while candidate in claimed or _real(candidate) in read:
         n += 1
@@ -595,7 +599,7 @@ def _unique(path: Path, claimed: set[Path], read: Collection[Path] = ()) -> Path
 
 
 def _disagree(group: list[_Target]) -> str | None:
-    """How the arrays of `group`, sharing a file, disagree, or None."""
+    """Return a reason string if targets sharing a path conflict, else ``None``."""
     first = group[0]
     if not all(_equal(first, t) for t in group[1:]):
         return "hold different values"
@@ -605,7 +609,7 @@ def _disagree(group: list[_Target]) -> str | None:
 
 
 def _equal(a: "_Target | _Written", b: "_Target | _Written") -> bool:
-    """Whether two arrays, or lists, hold the same values."""
+    """Return whether two array or list targets have identical values."""
     if isinstance(a.values, Rows) or isinstance(b.values, Rows):
         if a.file is not None and a.file == b.file:
             return True
@@ -621,27 +625,25 @@ def _hash(values: "xr.DataArray | Rows") -> str:
 
 
 def _write_file(path: Path, data: Any, context: WriteContext) -> None:
-    """Write `data` as MF6 reads an OPEN/CLOSE text file: a layer at a
-    time, a structured grid's layer a row per line."""
+    """Write ``data`` to an external ASCII array file (one row per line per layer)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as f:
         f.writelines(array2text(data, context.float_precision))
 
 
-# MF6's binary array header: KSTP, KPER, PERTIM, TOTIM, TEXT, and three
-# sizes MF6 only logs (`ArrayReaders.f90::read_binary_header`); it reads
-# as many values as the array holds after it.
+# MF6 binary array header: KSTP, KPER, PERTIM, TOTIM, TEXT, and three dimension
+# fields logged by ``ArrayReaders.f90::read_binary_header``; MF6 reads the
+# expected array count directly after the header.
 _BINARY_HEADER = struct.Struct("<iidd16siii")
 
 
 def _binary_dtype(dtype: npt.DTypeLike) -> np.dtype:
-    """MF6 reads binary integer arrays as 4-byte, real ones as 8-byte."""
+    """Return the MF6 binary array element dtype (4-byte int or 8-byte float)."""
     return np.dtype("<i4" if np.issubdtype(dtype, np.integer) else "<f8")
 
 
 def _write_binary_file(path: Path, data: Any, key: str, layer: int | None) -> None:
-    """Write `data` as MF6 reads an OPEN/CLOSE (BINARY) file: one header,
-    then every value, C order (a layer's rows, then the next layer's)."""
+    """Write ``data`` to an MF6 binary external array file in C order."""
     path.parent.mkdir(parents=True, exist_ok=True)
     shape = (1, 1, *data.shape)[-3:]
     ilay = shape[0] if layer is None else layer + 1
@@ -656,9 +658,12 @@ def _write_binary_file(path: Path, data: Any, key: str, layer: int | None) -> No
 
 @contextmanager
 def _opened(path: Path, mode: str, rows: Rows) -> Iterator[Any]:
-    """`path` open to write `rows`. For lazy ones, which may turn out to
-    read `path` only as they're written, another file that replaces it
-    when done."""
+    """Open ``path`` for writing ``rows``, using a staging file when ``rows`` is lazy.
+
+    Lazy rows may read from ``path`` during iteration, so writing to a sibling
+    temporary file and atomically replacing ``path`` on completion avoids
+    corrupting the source file mid-write.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     if not rows.lazy:
         with path.open(mode) as f:
@@ -677,22 +682,22 @@ def _opened(path: Path, mode: str, rows: Rows) -> Iterator[Any]:
 
 
 def _write_list_file(path: Path, rows: Rows) -> None:
-    """Write `rows` as MF6 reads an OPEN/CLOSE list file: a row per line,
-    as in the block."""
+    """Write ``rows`` to an external ASCII list file, one record per line."""
     with _opened(path, "w", rows) as f:
         f.writelines(data2lines(rows, inset=""))
 
 
 def _binary_list_dtype(spec: "list[tuple[str, int]]") -> np.dtype:
-    """A binary list row's record type: a field per `spec` piece."""
+    """Build the structured NumPy dtype for a binary list row from ``spec``."""
     return np.dtype([(f"f{i}", piece, (n,)) for i, (piece, n) in enumerate(spec)])
 
 
 def _binary_records(table: np.ndarray | None, spec: "list[tuple[str, int]]") -> np.ndarray | None:
-    """A `table` of rows (see `Rows.arrays`) as a binary list file's records,
-    laid out by `spec`, or None if they don't fit it: a word where a number
-    goes (a time series' name), a fraction where an integer does, or another
-    count of values."""
+    """Pack a numeric row batch into structured binary records matching ``spec``.
+
+    Returns ``None`` if ``table`` is ``None``, has a different column width, or
+    contains non-integral or out-of-range values in integer columns.
+    """
     if table is None or table.ndim != 2 or table.shape[1] != sum(n for _, n in spec):
         return None
     records = np.empty(len(table), dtype=_binary_list_dtype(spec))
@@ -711,9 +716,10 @@ def _binary_records(table: np.ndarray | None, spec: "list[tuple[str, int]]") -> 
 
 
 def _write_binary_list_file(path: Path, rows: Rows, spec: "list[tuple[str, int]]") -> None:
-    """Write `rows` as MF6 reads an OPEN/CLOSE (BINARY) list file, laid
-    out by `spec`: each row's values back to back, with no header (see
-    `read_binary_list_file`). Raise `_Unfit` if a row doesn't fit `spec`."""
+    """Write ``rows`` to a headerless MF6 binary external list file matching ``spec``.
+
+    Raises ``_Unfit`` if any batch contains rows incompatible with ``spec``.
+    """
     with _opened(path, "wb", rows) as f:
         for table in rows.arrays():
             if (records := _binary_records(table, spec)) is None:
@@ -722,7 +728,7 @@ def _write_binary_list_file(path: Path, rows: Rows, spec: "list[tuple[str, int]]
 
 
 class _Unfit(Exception):
-    """Rows don't fit the binary layout they're being written in."""
+    """Internal signal that list rows do not match the target binary layout."""
 
 
 # --- reading ---------------------------------------------------------------
@@ -731,7 +737,7 @@ class _Unfit(Exception):
 def read_array_file(
     path: Path, dtype: npt.DTypeLike, count: int, binary: bool = False
 ) -> np.ndarray:
-    """An OPEN/CLOSE array file's first ``count`` values."""
+    """Read the first ``count`` values from an external ASCII or binary array file."""
     if not binary:
         return array_values(path.read_text(), dtype, count, source=path)
     with path.open("rb") as fh:
@@ -745,16 +751,18 @@ def read_array_file(
 
 
 def read_list_file(path: Path) -> list:
-    """An OPEN/CLOSE list file's rows."""
+    """Read and parse token rows from an external ASCII list file."""
     from flopy4.mf6.codec.reader import loads
 
     return loads(f"BEGIN DATA\n{path.read_text()}\nEND DATA\n").get("DATA", [])
 
 
 def read_binary_list_file(path: Path, spec: "list[tuple[str, int]]") -> list[list]:
-    """A binary OPEN/CLOSE list file's rows: each `spec`'s pieces back to
-    back, until EOF, with no header. A partial last row is dropped, as
-    IDM's ``StructArray%read_from_binary`` drops it."""
+    """Read rows from a headerless MF6 binary external list file matching ``spec``.
+
+    Any trailing partial record is ignored, matching MF6's
+    ``StructArray%read_from_binary``.
+    """
     dtype = _binary_list_dtype(spec)
     data = path.read_bytes()
     records = np.frombuffer(data, dtype=dtype, count=len(data) // dtype.itemsize)
@@ -762,6 +770,6 @@ def read_binary_list_file(path: Path, spec: "list[tuple[str, int]]") -> list[lis
 
 
 def _binary_rows(records: np.ndarray) -> list[list]:
-    """A binary list file's records (see `_binary_list_dtype`) as rows."""
+    """Convert structured binary list records into plain Python token rows."""
     columns = [records[name].tolist() for name in records.dtype.names or ()]
     return [[v for piece in pieces for v in piece] for pieces in zip(*columns)]

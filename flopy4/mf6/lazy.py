@@ -1,4 +1,4 @@
-"""Lazy arrays, like dask's: computed on request, so read a few chunks at a time."""
+"""Utilities for chunked lazy arrays (such as Dask arrays) computed on demand."""
 
 from collections.abc import Callable, Collection, Iterable, Iterator
 from contextlib import contextmanager
@@ -10,13 +10,16 @@ import numpy as np
 
 
 def is_lazy(data: Any) -> bool:
-    """Whether `data` is a chunked array whose values are computed on
-    request. Takes the array itself, not a DataArray holding it."""
+    """Return whether ``data`` is a chunked lazy array computed on demand.
+
+    Pass the underlying array itself rather than an ``xarray.DataArray``
+    wrapping it.
+    """
     return hasattr(data, "compute") and getattr(data, "chunks", None) is not None
 
 
 def _slab_bytes() -> int:
-    """The most a slab may hold (see `Slabs`): dask's ``array.chunk-size``."""
+    """Return the maximum byte budget for a slab (Dask's ``array.chunk-size``)."""
     try:
         import dask
         from dask.utils import parse_bytes
@@ -26,17 +29,15 @@ def _slab_bytes() -> int:
 
 
 LOADED = "mf6-file-"
-"""What the dask name of an array read from files on request (see
-`lazy_load.LoadedArray`) starts with."""
+"""Prefix for Dask array names backed by external files (see ``lazy_load.LoadedArray``)."""
 
 
 def _readers(data: Any) -> dict[str, Any]:
-    """The `LoadedArray`s in a lazy array's dask graph, by dask name:
-    those it, or the arrays it's computed from, read their files with."""
+    """Return ``LoadedArray`` readers in a lazy array's Dask graph, keyed by Dask name."""
     graph = data.__dask_graph__() if hasattr(data, "__dask_graph__") else None
     found = {}
     for layer in getattr(graph, "layers", {}).values():
-        # dask keeps what an array reads from under this key
+        # Dask stores the backing array object under the ``original-<name>`` key
         for key in layer if len(layer) == 1 else ():
             if isinstance(key, str) and key.startswith("original-" + LOADED):
                 found[key.removeprefix("original-")] = layer[key]
@@ -44,15 +45,17 @@ def _readers(data: Any) -> dict[str, Any]:
 
 
 def source_files(data: Any) -> list[Any]:
-    """The files (see `lazy_load.ArrayFile`) a lazy array reads when it's
-    computed."""
+    """Return all external ``ArrayFile`` sources read when ``data`` is computed."""
     readers = _readers(data).values() if is_lazy(data) else ()
     return [p for r in readers for p in r.parts if not isinstance(p, np.ndarray)]
 
 
 def loaded_files(data: Any) -> tuple[Any, ...]:
-    """The file each control record of an array was in, None for one with
-    none, if the array is as loaded from them on request; empty if it isn't."""
+    """Return the external ``ArrayFile`` for each control record of a lazily loaded array.
+
+    Entries for ``INTERNAL`` or ``CONSTANT`` records are ``None``. Returns an
+    empty tuple if ``data`` is not a lazily loaded array.
+    """
     reader = _readers(data).get(getattr(data, "name", "")) if is_lazy(data) else None
     if reader is None:
         return ()
@@ -60,8 +63,11 @@ def loaded_files(data: Any) -> tuple[Any, ...]:
 
 
 def same_values(a: Any, b: Any) -> bool:
-    """Whether two arrays have the same shape and values. Lazy ones are
-    compared a few chunks at a time, unless they're the same by name."""
+    """Return whether two arrays have identical shapes and values.
+
+    Lazy arrays are compared one slab at a time unless they share the same Dask
+    array name.
+    """
     if a.shape != b.shape:
         return False
     if not is_lazy(a):
@@ -82,32 +88,35 @@ def same_values(a: Any, b: Any) -> bool:
 
 
 class Slabs:
-    """
-    Read an array along its first axis (layers, say) a slab at a time.
+    """Read an array along its first axis one slab at a time.
 
-    A slab is a run of whole chunks along the first axis, with every chunk
-    across the other axes, so it holds whole layers. That's what a writer
-    needs: MF6 reads an array in C order, a layer at a time and a row at a
-    time, so a chunk covering only some of a layer's rows or columns can't
-    be written on its own.
+    A slab is a contiguous run of whole chunks along the first axis together
+    with all chunks across the remaining axes, so each slab holds complete
+    slices (such as whole model layers). MF6 reads arrays in C order one layer
+    and one row at a time, so partial row or column chunks cannot be written
+    independently.
 
-    A slab is as many first-axis chunks as fit in dask's ``array.chunk-size``,
-    at least one. Taking more than one helps when the array is computed from
-    another chunked differently, e.g. several layers to a chunk: computing a
-    layer at a time would read each of those chunks once per layer, but a
-    slab holding them reads it once.
+    Each slab groups as many first-axis chunks as fit within Dask's
+    ``array.chunk-size`` (at least one). Grouping chunks avoids recomputing
+    upstream chunks repeatedly when the source array bundles multiple layers
+    per chunk.
 
-    Iterate to get each slab, or index to get one layer (or whatever the first
-    axis is). Indexing keeps the slab until its last index is read, so reading
-    every index in order computes each chunk once.
+    Iterate over a ``Slabs`` instance to yield each computed slab, or index it
+    by first-axis position. Indexing caches the active slab until its final
+    index is read, so sequential indexing computes each chunk once.
 
-    An array chunked only along its other axes (rows, say) is one slab, and
-    is computed whole. So is a numpy array, which is already in memory.
+    Arrays chunked only along trailing axes, as well as in-memory NumPy arrays,
+    are treated as a single slab.
 
-    Pass `skip` with indices of the first axis that won't be read, e.g.
-    layers kept in files of their own. A chunk holding only those isn't put
-    in any slab, so it's not computed when the others are. Iterating leaves
-    it out, and indexing one computes it on its own.
+    Parameters
+    ----------
+    data : array-like
+        NumPy array or chunked lazy array to read.
+    skip : collection of int, optional
+        First-axis indices that will not be read (for example, layers backed by
+        external files that can be copied unchanged). Chunks consisting solely
+        of skipped indices are omitted during iteration, while indexing one
+        explicitly computes only that slice.
     """
 
     def __init__(self, data: Any, skip: Collection[int] = ()) -> None:
@@ -118,7 +127,7 @@ class Slabs:
         self._slab: np.ndarray | None = None
 
     def _spans(self) -> Iterator[tuple[int, int]]:
-        """Each slab's start and stop along the first axis."""
+        """Yield ``(start, stop)`` index spans for each slab along the first axis."""
         if not self._lazy or self._data.ndim == 0:
             yield 0, len(self._data) if self._data.ndim else 1
             return
@@ -139,19 +148,22 @@ class Slabs:
             yield start, stop
 
     def __iter__(self) -> Iterator[np.ndarray]:
-        """Each slab, computed."""
+        """Yield each computed slab along the first axis."""
         for start, stop in self._spans():
             yield self._read(start, stop)
 
     def __getitem__(self, index: int) -> np.ndarray:
-        """The values at `index` of the first axis, computed with the rest of
-        its slab, unless the slab is already held."""
+        """Return the slice at ``index`` along the first axis.
+
+        Computes and caches the containing slab if it is not already held,
+        releasing the cache once the final index in the slab is read.
+        """
         if not self._lazy:
             return np.asarray(self._data[index])
         if self._slab is None or not self._start <= index < self._stop:
             self._slab = None
             span = next((s for s in self._spans() if s[0] <= index < s[1]), None)
-            if span is None:  # skipped, but read after all
+            if span is None:  # skipped, but requested explicitly
                 return self._read(index, index + 1)[0]
             self._start, self._stop = span
             self._slab = self._read(self._start, self._stop)
@@ -161,8 +173,7 @@ class Slabs:
         return values
 
     def _read(self, start: int, stop: int) -> np.ndarray:
-        """The values from `start` to `stop` along the first axis, computed;
-        a numpy array's are all of them."""
+        """Compute and return the slice ``start:stop`` along the first axis."""
         if not self._lazy:
             return np.asarray(self._data)
         part = self._data[start:stop] if self._data.ndim else self._data
@@ -173,52 +184,47 @@ class Slabs:
 
 
 class Recorder:
-    """
-    Record something about lazy arrays' values as they're computed, so it
-    needn't be computed again.
+    """Record a summary of lazy arrays as they are computed during writing.
 
-    A grid package's period arrays are checked against each other when the
-    package is written. The check only needs to know which cells have a
-    value, but finding that out for a dask array means computing it, and the
-    write computes it anyway. So the package sets up a recorder for its dask
-    arrays, then writes. Whenever `Slabs` computes a slab of one of them, the
-    recorder applies `func` to the slab's values and keeps the result. Once
-    it's seen all of an array, the result goes in `results`, flattened, under
-    the array's dask name. The check uses those instead of computing the
-    arrays again.
+    Grid-array stress packages validate period arrays against each other at
+    write time by checking which cells contain active values. Computing a Dask
+    array solely for validation would duplicate the work already performed
+    during writing. Instead, the package installs a ``Recorder`` before
+    writing: whenever ``Slabs`` computes a slab of a tracked array, the
+    recorder applies ``func`` to that slab. Once all slabs of an array have
+    been seen, the flattened boolean result is stored in ``results`` under the
+    array's Dask name so validation can reuse it without recomputing.
 
-    The writer sometimes makes a new array from one it's given before writing
-    it, e.g. shaping it like the grid. The new array has its own dask name,
-    so `derived` tells the recorder to record it as the original.
+    When the writer creates a reshaped or otherwise value-preserving view of a
+    tracked array, call ``derived`` so slabs computed from the new Dask array
+    are recorded under the original array's name.
 
-    Identical results, e.g. the same boundary cells in many periods, are only
-    kept once.
+    Identical results (such as repeated boundary cell masks across stress
+    periods) are deduplicated in memory.
 
     Parameters
     ----------
     names : iterable of str
         Dask names of the arrays to record.
     func : callable
-        What to record, applied to each slab's values elementwise, e.g.
-        `flopy4.mf6.period_arrays.has_value`.
+        Elementwise predicate applied to each computed slab (for example,
+        ``flopy4.mf6.period_arrays.has_value``).
     """
 
     def __init__(self, names: Iterable[str], func: Callable[[np.ndarray], np.ndarray]) -> None:
         self.results: dict[str, np.ndarray] = {}
         self._func = func
-        self._names = {n: n for n in names}  # dask name -> name to record it as
+        self._names = {n: n for n in names}  # dask name -> original tracked name
         self._partial: dict[str, tuple[np.ndarray, set[tuple[int, int]]]] = {}
         self._distinct: dict[tuple[int, bytes], np.ndarray] = {}
 
     def derived(self, data: Any, source: Any) -> None:
-        """Record `data` as `source`, which it was made from without changing
-        the values or their order (a reshape, say)."""
+        """Register ``data`` as a value-preserving view of ``source``."""
         if is_lazy(data) and is_lazy(source) and source.name in self._names:
             self._names[data.name] = self._names[source.name]
 
     def record(self, data: Any, start: int, stop: int, values: np.ndarray) -> None:
-        """Record `func` of `values`, those of `data` from `start` to `stop`
-        along its first axis, if it's an array we're recording."""
+        """Record ``func(values)`` for slice ``start:stop`` if ``data`` is tracked."""
         name = self._names.get(data.name)
         if name is None or name in self.results:
             return
@@ -237,11 +243,9 @@ _RECORDER: ContextVar[Recorder | None] = ContextVar("recorder", default=None)
 
 @contextmanager
 def recording(recorder: Recorder | None) -> Iterator[None]:
-    """
-    Have `Slabs` report to `recorder` in this block, if one is given.
+    """Activate ``recorder`` so ``Slabs`` reports computed slabs within this block.
 
-    This is a context variable instead of a parameter so the writer code in
-    between needn't know about it.
+    Stored in a ``ContextVar`` rather than threaded through writer signatures.
     """
     token = _RECORDER.set(recorder)
     try:
@@ -251,7 +255,6 @@ def recording(recorder: Recorder | None) -> Iterator[None]:
 
 
 def derived(data: Any, source: Any) -> None:
-    """Tell the current recorder, if any, to record `data` as `source`, which
-    it was made from without changing the values or their order."""
+    """Register ``data`` with the active recorder as derived from ``source``."""
     if (recorder := _RECORDER.get()) is not None:
         recorder.derived(data, source)

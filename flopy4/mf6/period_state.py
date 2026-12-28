@@ -1,33 +1,28 @@
-"""The values period arrays hold in each stress period, as MF6 holds them in
-its input context. See ``flopy4.mf6.period_arrays`` for how period arrays
-are given.
+"""Resolve per-period array states matching MF6's input context.
 
-This module knows nothing of packages: it takes period blocks, ``{kper:
-{tag: value}}``, and returns ``{tag: (nper, ...) array}``. A tag names one
-array (a stress field, or one auxiliary variable); the caller picks them.
-`Package.period_states` and the NetCDF export both go through here.
+This module is package-agnostic: it takes period blocks ``{kper: {tag: value}}``
+and returns dense ``{tag: (nper, ...) array}`` mappings, where each tag names a
+stress field or an auxiliary variable. Both ``Package.period_states`` and
+NetCDF export use this module.
 
-How a period block changes the values depends on how MF6 reads the package
-(`period_mode`):
+Period updates follow MF6's stress-package array modes (see ``period_mode``):
 
-- ``"layer"`` (RCHA, EVTA; READASARRAYS): an array given holds its values
-  until given again. An array given as a time-array series holds no values
-  (fill) while linked, and after the link ends (None, or a block that
-  doesn't give the array) until given again. The layer index array (IRCH,
-  IEVT) holds 0 (1 in the file) until given.
-- ``"grid"`` (CHDG, WELG, ...; READARRAYGRID): the first array given in a
-  block, stress or aux, sets the block's boundary cells, the active cells
-  where it has a value. MF6 stores each array by position in that list of
-  cells, so an array not given keeps its values by position, at the new
-  boundary cells. An empty block removes every boundary cell; the values
-  stay stored, for the arrays a later block doesn't give. A position no
-  block has written holds 0, as MF6 allocates the arrays.
+- ``"layer"`` (RCHA, EVTA; ``READASARRAYS``): each array retains its values
+  until replaced. An array linked to a time-array series holds ``FILL_DNODATA``
+  while linked and after the link ends until replaced. Layer index arrays
+  (``IRCH``, ``IEVT``) default to ``0`` (1 in MF6 input files) until specified.
+- ``"grid"`` (CHDG, WELG, ...; ``READARRAYGRID``): the first array in a period
+  block defines the block's active boundary cells. MF6 stores each array by
+  position in that boundary-cell list, so omitted arrays carry forward their
+  stored values by position onto the new boundary cells. An empty block clears
+  all boundary cells while leaving stored values in place for subsequent
+  periods. Unwritten positions hold ``0``.
 
-An array never given holds ``FILL_DNODATA``.
+Arrays that are never specified hold ``FILL_DNODATA``.
 
-Period blocks with dask arrays give dask arrays. A grid array a block
-doesn't give is read a period at a time, since its values' positions depend on
-every cell; any other array is read by its own chunks.
+Period blocks containing Dask arrays produce Dask arrays. Omitted grid arrays
+are rechunked per period because positional mapping depends on all cells in the
+grid; all other arrays preserve their chunking.
 """
 
 import warnings
@@ -45,7 +40,7 @@ Mode = Literal["layer", "grid"]
 
 
 def period_mode(cls: type) -> Mode:
-    """How MF6 reads a package class's period blocks."""
+    """Return the MF6 period-array mode (``"layer"`` or ``"grid"``) for ``cls``."""
     if not is_grid_package(cls):
         return "layer"
     if "maxbound" not in attrs.fields_dict(cls):
@@ -70,9 +65,7 @@ def _grid_states(
     nper: int,
     active: Optional[np.ndarray],
 ) -> dict[str, np.ndarray]:
-    """Grid arrays' values in each period, read as MF6's grid-array loader
-    reads them (Mf6FileGridArray.f90): by position in the block's list of
-    boundary cells."""
+    """Resolve grid-array states per period matching ``Mf6FileGridArray.f90``."""
     out = {t: np.full((nper, *s), FILL_DNODATA) for t, s in shapes.items()}
     if not shapes:
         return out
@@ -107,20 +100,20 @@ def _lazy_grid_states(
     nper: int,
     active: Optional[np.ndarray],
 ) -> dict[str, Any]:
-    """`_grid_states` for blocks with dask arrays, computing none of them."""
+    """Resolve grid-array states lazily for period blocks containing Dask arrays."""
     import dask.array as da
 
     shape = next(iter(shapes.values()))
     act = da.from_array(_active(active, int(np.prod(shape))).reshape(shape))
 
     def store(cells, values, stored):
-        """The values stored by position, once a block gives `values`."""
+        """Update position-indexed values with ``values`` at active ``cells``."""
         out = np.array(np.broadcast_to(stored, cells.shape))
         out.flat[: cells.sum()] = values[cells]
         return out
 
     def place(cells, stored):
-        """The values stored by position, at a block's boundary cells."""
+        """Scatter position-indexed ``stored`` values back onto ``cells``."""
         out = np.full(cells.shape, FILL_DNODATA)
         out[cells] = stored.flat[: cells.sum()]
         return out
@@ -131,7 +124,7 @@ def _lazy_grid_states(
 
     rows: dict[str, list[Any]] = {t: [FILL_DNODATA] * nper for t in shapes}
     stored: dict[str, Any] = {}
-    held: dict[str, Any] = {}  # each array's values at the boundary cells
+    held: dict[str, Any] = {}  # each array's values at the current boundary cells
     for kper in range(nper):
         if (blk := blocks.get(kper)) is not None:
             cells = None
@@ -159,13 +152,12 @@ def _layer_states(
     nper: int,
     index: Optional[str],
 ) -> dict[str, np.ndarray]:
-    """Layer arrays' values in each period: each array holds what it was
-    last given."""
+    """Resolve layer-array states per period by carrying each array forward."""
     rows: dict[str, list[Any]] = {t: [0 if t == index else FILL_DNODATA] * nper for t in shapes}
     held: dict[str, Any] = {}
     for kper in range(nper):
         for tag, v in (blocks.get(kper) or {}).items():
-            # a series-linked array holds no values
+            # A time-array series link clears any previously stored array values.
             held[tag] = None if isinstance(v, TimeArraySeriesRef) else v
         for tag, v in held.items():
             rows[tag][kper] = FILL_DNODATA if v is None else v
@@ -182,15 +174,26 @@ def period_states(
     active: Optional[np.ndarray] = None,
     index: Optional[str] = None,
 ) -> dict[str, np.ndarray]:
-    """The values each array holds in each period, ``{tag: (nper, ...)
-    array}``, ``FILL_DNODATA`` where it holds none.
+    """Return per-period ``(nper, ...)`` state arrays for every tag in ``shapes``.
 
-    ``blocks`` holds the period blocks as written, ``{kper: {tag: value}}``,
-    each block's tags in the order they're written (in a grid block, the
-    first array sets the boundary cells). ``shapes`` gives the shape of
-    every tag in one period, including tags no block gives. ``active``
-    (flat, by user node) marks the active cells, for grid arrays. ``index``
-    is the tag of a layer package's layer index array, if any.
+    Unpopulated cells hold ``FILL_DNODATA``.
+
+    Parameters
+    ----------
+    blocks : mapping
+        Period blocks ``{kper: {tag: value}}`` with tags ordered as written
+        (for ``mode="grid"``, the first array defines active boundary cells).
+    mode : {"layer", "grid"}
+        MF6 period-array update mode (see ``period_mode``).
+    nper : int
+        Total number of stress periods.
+    shapes : mapping
+        Single-period array shape for every tag, including tags never written
+        in ``blocks``.
+    active : ndarray, optional
+        Flat boolean mask of active model cells (by user node) for grid mode.
+    index : str, optional
+        Tag of a layer-array package's layer index array (e.g., ``"irch"``).
     """
     if past := sorted(k for k in blocks if k >= nper):
         warnings.warn(f"periods {past} are past NPER ({nper}), dropped", stacklevel=2)

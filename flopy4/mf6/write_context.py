@@ -14,76 +14,86 @@ if TYPE_CHECKING:
     from threading import local
 
 ArrayFormat = Literal["constant", "internal", "open/close", "binary"]
-"""The control record to write an array with: CONSTANT, INTERNAL,
-OPEN/CLOSE, or OPEN/CLOSE (BINARY). "constant" falls back to INTERNAL for
-an array whose values aren't all equal. Unset, the writer chooses: a file
-for an array with an `ArrayIO.path`, else CONSTANT or INTERNAL."""
+"""Control-record format for writing an array.
+
+Supports ``CONSTANT`` (``"constant"``), ``INTERNAL`` (``"internal"``),
+ASCII external ``OPEN/CLOSE`` (``"open/close"``), and binary external
+``OPEN/CLOSE (BINARY)`` (``"binary"``). ``"constant"`` falls back to
+``INTERNAL`` when values are not uniform. When unset, the writer uses an
+external file if ``ArrayIO.path`` is set, otherwise ``CONSTANT`` or
+``INTERNAL``.
+"""
 
 INLINE_FORMATS = ("constant", "internal")
 
 ListFormat = Literal["internal", "open/close", "binary"]
-"""How to write a list's rows: INTERNAL, in the block, or OPEN/CLOSE or
-OPEN/CLOSE (BINARY), as the block's only record. Unset, the writer
-chooses: a file for a list with a `ListIO.path`, else in the block."""
+"""Format for writing list rows.
+
+Supports inline block rows (``"internal"``), ASCII external ``OPEN/CLOSE``
+(``"open/close"``), and binary external ``OPEN/CLOSE (BINARY)`` (``"binary"``).
+When unset, the writer uses an external file if ``ListIO.path`` is set,
+otherwise inline rows.
+"""
 FloatPrecision = Union[int, Literal["lossless"]]
 
 ArrayKey = Union[str, tuple[str, int], tuple[str, int, int]]
-"""An array's key in `WriteContext.arrays`, relative to its component: a
-field name, ``(field, kper)`` for one period of a period field (0-based,
-like the field's dict keys), ``(field, layer)`` for one layer of a griddata
-field (0-based), or ``(field, kper, layer)``."""
+"""Key identifying an array in ``WriteContext.arrays`` relative to its component.
+
+Accepted forms are a field name, ``(field, kper)`` for a 0-based stress period
+of a period field, ``(field, layer)`` for a 0-based layer of a griddata field,
+or ``(field, kper, layer)``.
+"""
 
 ListKey = Union[str, tuple[str, int]]
-"""A list's key in `WriteContext.lists`, relative to its component: a
-field name (``stress_period_data``), or ``(field, kper)`` for one period
-of a period field (0-based, like the field's dict keys)."""
+"""Key identifying a list in ``WriteContext.lists`` relative to its component.
+
+Accepted forms are a field name (such as ``"stress_period_data"``) or
+``(field, kper)`` for a 0-based stress period of a period list field.
+"""
 
 
 @frozen
 class ArrayIO:
-    """
-    How to write one array. Every setting is optional, `None` meaning unset:
-    a lower-ranked context's setting for the same array, or the default,
-    applies instead (see `WriteContext.resolve`).
+    """Per-array write settings.
+
+    Every attribute is optional; ``None`` means unset so lower-precedence
+    contexts or defaults apply (see ``WriteContext.resolve``).
 
     Parameters
     ----------
     iprn : int, optional
-        MF6's IPRN, the format the array is printed to the listing file in.
-        Written after INTERNAL or OPEN/CLOSE; a CONSTANT array has none.
+        MF6 ``IPRN`` print format code for the listing file. Written after
+        ``INTERNAL`` or ``OPEN/CLOSE``; ignored for ``CONSTANT`` records.
     path : Path, optional
-        The array's file, relative to the simulation directory, for a
-        `format` of "open/close" (implied by a path without a format) or
-        "binary". Without one, a file is named for the component and
-        field, beside the component's file. A path outside the simulation
-        directory isn't written to: the array is written beside its
-        component's file instead, under the same name. Arrays sharing a
-        file must hold the same values, or they're written inline (to
-        files of their own, if the context's `array_format` is a file
-        format: see `WriteContext`).
+        External file path relative to the simulation directory, used when
+        ``format`` is ``"open/close"`` (implied when ``path`` is given without
+        a format) or ``"binary"``. When omitted, a default filename is derived
+        from the component and field next to the component's input file. Paths
+        outside the simulation directory are redirected next to the component
+        file. Arrays sharing a path must have identical values; otherwise they
+        are written inline (or to separate external files when ``array_format``
+        requests external output).
     format : ArrayFormat, optional
-        The control record to write the array with. Overrides the
-        context's `array_format`. A ``(field, layer)`` entry's is for
-        that layer's record, when the array is written LAYERED.
+        Control-record format for this array, overriding
+        ``WriteContext.array_format``. For a ``(field, layer)`` entry, applies
+        to that layer's control record when written ``LAYERED``.
     layered : bool, optional
-        Whether to write a layered array LAYERED, a record per layer, or
-        as one record. Unset, the writer chooses: one CONSTANT record if
-        every value is equal, else LAYERED.
+        Whether to write a 3D array with the ``LAYERED`` keyword (one control
+        record per layer) or as a single control record. When unset, the writer
+        uses a single ``CONSTANT`` record if all values are uniform, and
+        ``LAYERED`` otherwise.
     hash : str, optional
-        The array's values' `array_hash` when loaded from its file. When
-        arrays sharing a file disagree at write time, those whose values
-        still match their hash keep the file and the others are written
-        inline. Set by loading; not compared by `==`.
+        Content digest (``array_hash``) recorded when the array was loaded from
+        an external file. Used to detect unchanged arrays when multiple arrays
+        reference the same path. Ignored in equality comparisons.
 
-    Loading sets each array's `format` and `layered` to the control
-    records it was read from, so writing it again writes them back. An
-    INTERNAL or OPEN/CLOSE record's FACTOR isn't kept: the array holds the
-    values as MF6 scales them (see `_read_control_record`), and is written
-    with no FACTOR. Arrays read from one
-    file with different factors (say, a recharge file scaled per period)
-    so hold different values, and can't share the file when written:
-    they're written inline, or each to a file of its own with an
-    `array_format` of "open/close".
+    Notes
+    -----
+    Loading records each array's ``format`` and ``layered`` settings from the
+    input control records so round-trip writing preserves them. ``FACTOR``
+    values are applied during load and are not preserved on write; arrays
+    loaded from one file with different factors therefore hold different values
+    and cannot share that external file when written back.
     """
 
     iprn: Optional[int] = None
@@ -93,7 +103,7 @@ class ArrayIO:
     hash: Optional[str] = attrs.field(default=None, eq=False, repr=False)
 
     def over(self, lower: "ArrayIO") -> "ArrayIO":
-        """This entry's settings, with `lower`'s filling those it leaves unset."""
+        """Return a new ``ArrayIO`` filling unset fields from ``lower``."""
         return ArrayIO(
             **{
                 a.name: _first(getattr(self, a.name), getattr(lower, a.name))
@@ -104,33 +114,35 @@ class ArrayIO:
 
 @frozen
 class ListIO:
-    """
-    How to write one list. Every setting is optional, `None` meaning unset,
-    as for `ArrayIO`.
+    """Per-list write settings.
+
+    Every attribute is optional; ``None`` means unset so lower-precedence
+    contexts or defaults apply (see ``WriteContext.resolve``).
 
     Parameters
     ----------
     path : Path, optional
-        The list's file, relative to the simulation directory, for a
-        `format` of "open/close" (implied by a path without a format) or
-        "binary". Without one, a file is named for the component and
-        field (and period), beside the component's file. Files are
-        written as for arrays (see `ArrayIO.path`): never outside the
-        simulation directory, and lists sharing one must hold the same
-        rows, or they're written inline.
+        External file path relative to the simulation directory, used when
+        ``format`` is ``"open/close"`` (implied when ``path`` is given without
+        a format) or ``"binary"``. When omitted, a default filename is derived
+        from the component, field, and period next to the component's input
+        file. Paths outside the simulation directory are redirected next to the
+        component file, and lists sharing a path must have identical rows.
     format : ListFormat, optional
-        How to write the list. Overrides the context's `list_format`.
-        Only a list alone in its block, as a period's, can go to a file;
-        another is written inline, with a warning. A list MF6 can't read
-        from a binary file (with a text column, such as a boundname or a
-        time series' name, or keywords) is written to a text file
-        instead, with a warning.
+        Output format for this list, overriding ``WriteContext.list_format``.
+        Only lists that occupy a block by themselves (such as period blocks)
+        can be written to an external file; others fall back to inline output
+        with a warning. Lists that MF6 cannot read in binary form (such as
+        those with boundnames, time-series names, or keyword-led records) fall
+        back to ASCII external files with a warning.
     hash : str, optional
-        The list's rows' `list_hash` when loaded from its file, as
-        `ArrayIO.hash`. Set by loading; not compared by `==`.
+        Content digest (``list_hash``) recorded when the list was loaded from
+        an external file. Ignored in equality comparisons.
 
-    Loading sets each list's `format` and `path` to the OPEN/CLOSE record
-    it was read from, so writing it again writes them back.
+    Notes
+    -----
+    Loading records each list's ``format`` and ``path`` from its ``OPEN/CLOSE``
+    record so round-trip writing preserves them.
     """
 
     path: Optional[Path] = attrs.field(default=None, converter=attrs.converters.optional(Path))
@@ -138,7 +150,7 @@ class ListIO:
     hash: Optional[str] = attrs.field(default=None, eq=False, repr=False)
 
     def over(self, lower: "ListIO") -> "ListIO":
-        """This entry's settings, with `lower`'s filling those it leaves unset."""
+        """Return a new ``ListIO`` filling unset fields from ``lower``."""
         return ListIO(
             **{
                 a.name: _first(getattr(self, a.name), getattr(lower, a.name))
@@ -149,76 +161,67 @@ class ListIO:
 
 @define
 class WriteContext:
-    """
-    Configuration context for writing MODFLOW 6 input files.
+    """Configuration context for writing MODFLOW 6 input files.
 
-    This class controls how simulation data is written to input files,
-    including numeric precision and binary vs ASCII format.
+    Controls numeric precision, inline vs. external files, ASCII vs. binary
+    output, and NetCDF export.
 
-    Can be used in three ways:
-    1. Passed to write method: component.write(context=ctx)
-    2. As a context manager for temporary configuration
-    3. Attached to a component, as its `write_context`. Loading a
-       component attaches one recording how the file wrote its arrays,
-       so writing it again keeps them that way.
+    A ``WriteContext`` can be supplied in three ways:
 
-    Every setting is optional, `None` meaning unset. A component's write
-    resolves its settings from the contexts that apply to it, highest
-    first: the `write()` argument, the innermost context manager, the
-    component's own `write_context`, then its ancestors'. The first that
-    sets a setting wins; one no context sets gets its default. See
-    `resolve`.
+    1. Passed explicitly: ``component.write(context=ctx)``
+    2. Used as a context manager for temporary overrides
+    3. Attached to a component as ``component.write_context`` (populated
+       automatically on load to preserve original control records)
+
+    Every setting is optional (``None`` means unset). When writing a component,
+    settings are resolved from highest to lowest precedence: explicit
+    ``write()`` argument, active context manager, component ``write_context``,
+    and ancestor ``write_context`` attributes. Any setting left unset falls
+    back to its default (see ``resolve``).
 
     Parameters
     ----------
     use_netcdf : bool, optional
-        Prefer netcdf files for arrays. Default is False.
+        Write eligible arrays to NetCDF instead of text or binary files.
+        Default is ``False``.
     binary_threshold : int, optional
-        With an `array_format` of "binary", write only arrays (or layers,
-        for a file per layer) bigger than this many bytes as binary: 8 per
-        value of a real array, 4 of an integer one. Others are written as
-        if `array_format` were unset. If None, every array is. Likewise
-        lists, with a `list_format` of "binary": 8 bytes per real value of
-        a row, 4 per integer (a cellid's every index).
+        Minimum byte size for writing arrays or lists in binary format when
+        ``array_format="binary"`` or ``list_format="binary"`` (8 bytes per
+        float, 4 bytes per integer). Smaller arrays or lists are written as if
+        the format were unset. If ``None``, all eligible arrays or lists are
+        written as binary.
     float_precision : int or "lossless", optional
-        Number of decimal places for float output, in scientific notation,
-        or "lossless" (the default) to write the shortest string that
-        reads back as the same value.
+        Decimal places for scientific-notation float output, or ``"lossless"``
+        (default) to write the shortest decimal representation that round-trips
+        exactly.
     array_format : ArrayFormat, optional
-        The control record to write arrays with, unless an array's own
-        `ArrayIO.format` in this context says otherwise. "open/close" and
-        "binary" write each array to a file (a layered array's a file per
-        layer), its `ArrayIO.path` or one named for its component and
-        field. Set here, it overrides lower-ranked contexts' formats, such
-        as loaded ones, and, if "constant" or "internal", their paths; an
-        `ArrayIO.path` of this context still writes its array to the file.
-        Arrays sent to a file by it that can't share the file their path
-        names, holding different values, each get a file of their own,
-        named as if they had no path, where they'd otherwise be written
-        inline.
-        `use_netcdf` overrides it.
+        Default control-record format for arrays unless overridden by an
+        ``ArrayIO.format`` entry in this context. ``"open/close"`` and
+        ``"binary"`` write arrays to external files (one file per layer for
+        layered arrays). Overrides formats from lower-precedence contexts and
+        clears their paths when set to an inline format. Conflicting arrays
+        forced to external files by ``array_format`` receive generated paths
+        instead of falling back to inline output. Overridden by ``use_netcdf``.
     list_format : ListFormat, optional
-        How to write lists, unless a list's own `ListIO.format` in this
-        context says otherwise. "open/close" and "binary" write each list
-        alone in its block (a period's) to a file, its `ListIO.path` or
-        one named for its component, field and period. "binary" writes
-        only period blocks' lists binary, as MF6 reads other blocks'
-        only if it knows their length beforehand; those, and lists MF6
-        can't read from a binary file, are written to text files. Set
-        here, it overrides lower-ranked contexts' formats, and, if
-        "internal", their paths.
+        Default output format for lists unless overridden by a ``ListIO.format``
+        entry in this context. ``"open/close"`` and ``"binary"`` write
+        standalone block lists (such as period data) to external files.
+        ``"binary"`` applies only to period lists whose length MF6 knows
+        beforehand; other lists and lists containing text columns are written
+        to ASCII external files. Overrides formats from lower-precedence
+        contexts and clears their paths when set to ``"internal"``.
     strict : bool, optional
-        Raise instead of warning when the arrays' or lists' files can't be
-        written as given: a file outside the simulation directory, arrays
-        or lists that share a file and disagree, or a list that can't go
-        to a file, or a binary one, as its `ListIO` says. Raises before
-        the component writes any file. Default is False.
+        If ``True``, raise ``ExternalFileError`` instead of warning when an
+        external array or list file cannot be written as configured (for
+        example, a path outside the simulation directory, conflicting shared
+        paths, or an unsupported binary list). Checks run before any file of
+        the component is written. Default is ``False``.
     arrays : dict, optional
-        Settings for single arrays, by `ArrayKey`, relative to the
-        component written.
+        Per-array ``ArrayIO`` overrides keyed by ``ArrayKey`` relative to the
+        component.
     lists : dict, optional
-        Settings for single lists, by `ListKey`, relative to the
-        component written.
+        Per-list ``ListIO`` overrides keyed by ``ListKey`` relative to the
+        component.
 
     Examples
     --------
@@ -305,13 +308,11 @@ class WriteContext:
 
     @classmethod
     def resolve(cls, *contexts: "WriteContext | None") -> "WriteContext":
-        """
-        Merge `contexts`, highest-ranked first, into one context, filling
-        any setting none of them sets with its default. `None`s are
-        skipped.
+        """Merge ``contexts`` from highest to lowest precedence and fill defaults.
 
-        A setting is taken from the highest context that sets it. Entries
-        for one array from several contexts merge setting by setting.
+        ``None`` entries are skipped. Each scalar setting is taken from the
+        highest-precedence context that defines it; per-array and per-list
+        entries merge field by field.
         """
         merged = cls()
         for ctx in contexts:
@@ -323,7 +324,7 @@ class WriteContext:
         )
 
     def over(self, lower: "WriteContext") -> "WriteContext":
-        """This context's settings, with `lower`'s filling those it leaves unset."""
+        """Return a new ``WriteContext`` filling unset settings from ``lower``."""
         values = {
             a.name: _first(getattr(self, a.name), getattr(lower, a.name))
             for a in attrs.fields(WriteContext)
@@ -331,7 +332,7 @@ class WriteContext:
         }
         arrays = dict(lower.arrays)
         if self.array_format is not None:
-            # this format beats the lower contexts', and inline their files
+            # Override lower-precedence formats and clear external paths when switching inline.
             cleared: dict[str, Any] = {"format": None}
             if self.array_format in INLINE_FORMATS:
                 cleared["path"] = None
@@ -349,9 +350,11 @@ class WriteContext:
         return WriteContext(**values, arrays=arrays, lists=lists)
 
     def array_io(self, *key: Any) -> ArrayIO:
-        """The settings for the array at `key` (see `ArrayKey`), merged from
-        its own entry and those of the arrays containing it: a layer of a
-        period's array falls back to the period's entry, then the field's."""
+        """Return resolved ``ArrayIO`` settings for ``key``.
+
+        Merges progressively broader keys so a layer of a period array falls
+        back to the period entry and then to the field entry.
+        """
         io = ArrayIO()
         for n in range(len(key), 0, -1):
             entry = self.arrays.get(key[0] if n == 1 else key[:n])
@@ -360,9 +363,11 @@ class WriteContext:
         return io
 
     def list_io(self, *key: Any) -> ListIO:
-        """The settings for the list at `key` (see `ListKey`), merged from
-        its own entry and its field's: a period's list falls back to the
-        field's entry."""
+        """Return resolved ``ListIO`` settings for ``key``.
+
+        Merges progressively broader keys so a period list falls back to the
+        field entry.
+        """
         io = ListIO()
         for n in range(len(key), 0, -1):
             entry = self.lists.get(key[0] if n == 1 else key[:n])
@@ -371,13 +376,12 @@ class WriteContext:
         return io
 
     def to_numpy_printoptions(self) -> dict:
-        """
-        Convert WriteContext settings to numpy printoptions dict.
+        """Convert WriteContext settings to a ``numpy.printoptions`` dictionary.
 
         Returns
         -------
         dict
-            Dictionary suitable for use with np.printoptions()
+            Keyword arguments suitable for ``numpy.printoptions()``.
         """
         import sys
 
@@ -390,8 +394,11 @@ class WriteContext:
 
 
 def array_hash(values: Any) -> str:
-    """A digest of an array's values, as written: integers as 8-byte, any
-    other number as an 8-byte float, in C order. See `ArrayIO.hash`."""
+    """Compute a content digest of ``values`` in C order for ``ArrayIO.hash``.
+
+    Integers are hashed as 8-byte little-endian integers and all other numbers
+    as 8-byte little-endian floats.
+    """
     values = np.asarray(values)
     dtype = "<i8" if np.issubdtype(values.dtype, np.integer) else "<f8"
     data = np.ascontiguousarray(values, dtype=dtype).tobytes()
@@ -399,15 +406,18 @@ def array_hash(values: Any) -> str:
 
 
 def list_hash(rows: Any) -> str:
-    """A digest of a list's rows, as written: each row's tokens, a number
-    as an 8-byte float, a word as itself. See `ListIO.hash`."""
+    """Compute a content digest of list ``rows`` for ``ListIO.hash``.
+
+    Numeric tokens are hashed as 8-byte floats and string tokens (boundnames,
+    time-series names, keywords) as UTF-8 strings.
+    """
     h = hashlib.blake2b(digest_size=16)
     hash_rows(h, rows)
     return h.hexdigest()
 
 
 def hash_rows(h: Any, rows: Any) -> None:
-    """Add rows of tokens to `list_hash`'s digest `h`."""
+    """Update a ``list_hash`` digest ``h`` with token ``rows``."""
     for row in rows:
         for token in row:
             if isinstance(token, (int, float, np.number)) and not isinstance(token, bool):
@@ -418,8 +428,10 @@ def hash_rows(h: Any, rows: Any) -> None:
 
 
 def hash_numbers(h: Any, columns: "list[np.ndarray]") -> None:
-    """Add rows all numbers, given by token column, to `list_hash`'s digest
-    `h`, as `hash_rows` adds them."""
+    """Update a ``list_hash`` digest ``h`` with numeric token ``columns``.
+
+    Produces the same digest as ``hash_rows`` for rows containing only numbers.
+    """
     n, k = len(columns[0]), len(columns)
     out = np.empty((n, 9 * k + 1), dtype=np.uint8)
     tokens = out[:, :-1].reshape(n, k, 9)
@@ -431,5 +443,5 @@ def hash_numbers(h: Any, columns: "list[np.ndarray]") -> None:
 
 
 def _first(*values: Any) -> Any:
-    """The first of `values` that isn't None, or None."""
+    """Return the first non-``None`` item in ``values``, or ``None``."""
     return next((v for v in values if v is not None), None)

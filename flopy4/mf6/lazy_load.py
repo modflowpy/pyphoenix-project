@@ -1,5 +1,4 @@
-"""Arrays and lists read from their OPEN/CLOSE files on request: what
-`load` gives a field instead of its values, with `LoadContext.chunks`."""
+"""Lazy readers for external MF6 array and list files loaded with ``LoadContext.chunks``."""
 
 import hashlib
 import os
@@ -29,7 +28,7 @@ from flopy4.mf6.load_context import Chunks
 
 
 def _check_file(path: Path, size: int, mtime: int) -> None:
-    """Raise if a file isn't as it was when loaded."""
+    """Raise ``ExternalFileError`` if the file has been deleted or modified since load."""
     try:
         stat = path.stat()
     except FileNotFoundError:
@@ -44,21 +43,25 @@ def _check_file(path: Path, size: int, mtime: int) -> None:
 
 @attrs.frozen
 class ArrayFile:
-    """An OPEN/CLOSE array file to read later, as it was when loaded.
-    Reading it, or writing it elsewhere, raises if it has changed."""
+    """Reference to an external array file to be read on demand.
+
+    Tracks the file size and modification time observed at load time; reading
+    the file or copying it to another location raises ``ExternalFileError`` if
+    the file has changed.
+    """
 
     path: Path  # absolute, normalized
     dtype: np.dtype
-    count: int  # how many values the array takes from it
+    count: int  # number of values read from this file
     binary: bool
     size: int
     mtime: int
     factor: "int | float | None" = None
-    index: bool = False  # whether its values are 1-based, the array's 0-based
+    index: bool = False  # True when file values are 1-based indices converted to 0-based
 
     @classmethod
     def of(cls, path: Path, dtype: npt.DTypeLike, count: int, binary: bool) -> "ArrayFile":
-        """The file at `path`, which must exist, and if binary be long enough."""
+        """Create an ``ArrayFile`` for ``path``, validating header and size if binary."""
         stat = path.stat()
         file = cls(
             Path(os.path.abspath(path)),
@@ -78,19 +81,21 @@ class ArrayFile:
 
     @property
     def hash(self) -> str:
-        """Identifies the values read from the file, as `ArrayIO.hash`
-        does, without reading them."""
+        """Return a metadata digest identifying the file contents without reading them."""
         key = (str(self.path), str(self.dtype), self.count, self.binary)
         text = repr((*key, self.size, self.mtime, self.factor))
         return "file:" + hashlib.blake2b(text.encode(), digest_size=16).hexdigest()
 
     def check(self) -> None:
-        """Raise if the file isn't as it was when loaded."""
+        """Raise ``ExternalFileError`` if the file has been deleted or modified."""
         _check_file(self.path, self.size, self.mtime)
 
     def read(self, start: int, stop: int) -> np.ndarray:
-        """The array's values from `start` to `stop`. A binary file's
-        others aren't read; a text file is read whole."""
+        """Read array values from ``start`` to ``stop``.
+
+        For binary files, only the requested slice is read from disk. For ASCII
+        files, the entire file is parsed and then sliced.
+        """
         self.check()
         if self.binary:
             dtype = _binary_dtype(self.dtype)
@@ -104,9 +109,10 @@ class ArrayFile:
         return from_file_index(values) if self.index else values
 
     def holds(self, values: Any) -> bool:
-        """Whether `values`, as written (1-based if an index), are the
-        file's. Compares a few chunks at a time, up to the first that
-        differs."""
+        """Return whether ``values`` (in file representation) match this file.
+
+        Compares one slab at a time and stops at the first mismatch.
+        """
         if np.prod(values.shape) != self.count:
             return False
         start = 0
@@ -118,16 +124,15 @@ class ArrayFile:
         return True
 
 
-# what a text file of only numbers holds (a comma is a space, a D an E: see
-# `rows.NumberRows`)
+# Allowed bytes in a numeric-only ASCII list file (commas act as whitespace and
+# ``D``/``d`` as Fortran exponents; see ``rows.NumberRows``).
 _NUMBERS = np.zeros(256, bool)
 _NUMBERS[list(b"0123456789+-.eEdD, \t\r\n")] = True
-_SCAN = 1 << 20  # bytes of a text file scanned at a time
+_SCAN = 1 << 20  # bytes scanned per read pass
 
 
 def _blank_comments(data: bytes) -> bytes:
-    """Lines of text with comment-only lines as spaces, so they're blank
-    and every other line keeps its place."""
+    """Replace comment-only lines with spaces while preserving byte offsets."""
     if b"#" not in data and b"!" not in data:
         return data
     return b"\n".join(
@@ -137,9 +142,13 @@ def _blank_comments(data: bytes) -> bytes:
 
 
 def _scan_rows(path: Path) -> tuple[int, tuple[int, ...]] | None:
-    """How many rows a text list file has, and where every `ROW_BATCH`th
-    starts, and the last ends, in bytes. None if it has anything but
-    numbers and comment-only lines, or rows of different lengths."""
+    """Count rows and record byte offsets at every ``ROW_BATCH`` boundary.
+
+    Returns ``(row_count, offsets)`` including the final file offset, or
+    ``None`` if the file is empty, contains non-numeric tokens outside
+    comment-only lines (such as boundnames, time-series names, or inline
+    trailing comments), or has varying row widths.
+    """
     n, at, width = 0, 0, None
     offsets: list[int] = []
     with path.open("rb") as f:
@@ -159,17 +168,21 @@ def _scan_rows(path: Path) -> tuple[int, tuple[int, ...]] | None:
 
 @attrs.frozen
 class ListFile:
-    """An OPEN/CLOSE list file to read later, as it was when loaded.
-    Reading it, or writing it elsewhere, raises if it has changed."""
+    """Reference to an external list file to be read on demand.
+
+    Tracks the file size and modification time observed at load time; reading
+    the file or copying it to another location raises ``ExternalFileError`` if
+    the file has changed.
+    """
 
     path: Path  # absolute, normalized
     item_cls: type[Item]
-    context: RowContext  # how its rows are laid out
-    n: int  # its rows
+    context: RowContext  # row parsing context
+    n: int  # number of rows
     size: int
     mtime: int
-    spec: "list[tuple[str, int]] | None" = None  # a binary one's (see `binary_row_spec`)
-    offsets: tuple[int, ...] = attrs.field(default=(), repr=False)  # see `_scan_rows`
+    spec: "list[tuple[str, int]] | None" = None  # binary layout (see ``binary_row_spec``)
+    offsets: tuple[int, ...] = attrs.field(default=(), repr=False)  # see ``_scan_rows``
 
     @classmethod
     def of(
@@ -179,9 +192,12 @@ class ListFile:
         context: RowContext,
         spec: "list[tuple[str, int]] | None",
     ) -> "ListFile | None":
-        """The file at `path`, which must exist, binary if it has a `spec`,
-        or None if its rows can't be read in parts: one with anything but
-        numbers and comment-only lines, or none at all."""
+        """Create a ``ListFile`` for ``path``, or return ``None`` if not sliceable.
+
+        Returns ``None`` if the item type is not tabular, if the file is empty,
+        or if an ASCII file contains non-numeric tokens (other than
+        comment-only lines) or varying row widths.
+        """
         if not _plannable(item_cls):  # type: ignore[arg-type]  # lru_cache wants Hashable
             return None
         stat = path.stat()
@@ -198,22 +214,26 @@ class ListFile:
 
     @property
     def binary(self) -> bool:
+        """Return whether the external list file is binary."""
         return self.spec is not None
 
     @property
     def hash(self) -> str:
-        """Identifies the rows read from the file, as `ListIO.hash` does,
-        without reading them."""
+        """Return a metadata digest identifying the file contents without reading them."""
         text = repr((str(self.path), self.item_cls, self.spec, self.n, self.size, self.mtime))
         return "file:" + hashlib.blake2b(text.encode(), digest_size=16).hexdigest()
 
     def check(self) -> None:
-        """Raise if the file isn't as it was when loaded."""
+        """Raise ``ExternalFileError`` if the file has been deleted or modified."""
         _check_file(self.path, self.size, self.mtime)
 
     def read(self, start: int, stop: int) -> ItemTable:
-        """The rows from `start` to `stop`. A text file is read from the
-        `ROW_BATCH`th row before."""
+        """Read rows ``start`` through ``stop`` into an ``ItemTable``.
+
+        Binary files seek directly to ``start``. ASCII files seek to the
+        nearest preceding ``ROW_BATCH`` offset and parse only the requested
+        lines.
+        """
         self.check()
         if self.spec is not None:
             dtype = _binary_list_dtype(self.spec)
@@ -231,7 +251,7 @@ class ListFile:
             text = _blank_comments(f.read(self.offsets[end] - self.offsets[batch]))
         before = batch * ROW_BATCH
         if stop - start < min(end * ROW_BATCH, self.n) - before:
-            # only the lines asked for: parsing costs far more than finding them
+            # Slice to the requested lines before parsing, since parsing is the main cost.
             _, lines = line_widths(text)
             text = text[lines[start - before] : [*lines[stop - before :][:1], None][0]]
         rows = NumberRows(text.decode("ascii"))
@@ -241,35 +261,44 @@ class ListFile:
         return table
 
     def _table(self, rows: list) -> ItemTable:
-        """Rows of tokens a column can't be read from at once."""
+        """Build an ``ItemTable`` row by row when columnar parsing is not applicable."""
         return ItemTable.from_items(self.item_cls, self.item_cls.from_rows(rows, self.context))
 
     def holds(self, values: Any) -> bool:
-        """Whether the file has an array's `values` (see `ArrayFile.holds`)."""
+        """Return ``False`` because a list file never backs an array."""
         return False
 
 
 def lazy_list(
     path: Path, item_cls: type[Item], context: RowContext, spec: "list[tuple[str, int]] | None"
 ) -> LazyTable | None:
-    """The rows of the list file at `path`, read on request, or None to
-    read them now (see `ListFile.of`)."""
+    """Return a ``LazyTable`` for the external list file at ``path``, or ``None``.
+
+    Returns ``None`` when the file cannot be read lazily and should be loaded
+    eagerly instead (see ``ListFile.of``).
+    """
     if (file := ListFile.of(path, item_cls, context, spec)) is None:
         return None
     return LazyTable(item_cls, file.n, file.read, file)
 
 
 def from_file_index(value: np.ndarray) -> np.ndarray:
-    """1-based file values to 0-based. A negative value is allowed (DISU's
-    ja marks each cell's own entry that way) and means the same as positive."""
+    """Convert 1-based MF6 file indices to 0-based Python indices.
+
+    Negative indices (such as diagonal entries in DISU ``ja``) are converted
+    using their absolute value.
+    """
     return np.abs(value) - 1
 
 
 @attrs.frozen(eq=False)
 class LoadedArray:
-    """A flat array read from files on request: a part per control record,
-    each of `length` values. A part is a file, the values of an INTERNAL
-    record, or the one value (0-d) of a CONSTANT one."""
+    """Flat 1D array backed by control-record parts read on demand.
+
+    Each part corresponds to one control record of ``length`` values: an
+    ``ArrayFile`` for ``OPEN/CLOSE``, a 1D NumPy array for ``INTERNAL``, or a
+    0D NumPy array for ``CONSTANT``.
+    """
 
     parts: tuple["ArrayFile | np.ndarray", ...]
     length: int
@@ -279,10 +308,11 @@ class LoadedArray:
 
     @property
     def shape(self) -> tuple[int]:
+        """Return the flat 1D shape of the array."""
         return (len(self.parts) * self.length,)
 
     def __getitem__(self, key: Any) -> Any:
-        """The values at `key`, an index or a slice, as dask asks."""
+        """Read and return the element or slice requested by Dask."""
         (key,) = key if isinstance(key, tuple) else (key,)
         if not isinstance(key, slice):
             return self._read(int(key), int(key) + 1)[0]
@@ -305,8 +335,7 @@ class LoadedArray:
         return out
 
     def to_dask(self, chunks: "Chunks", ncpl: int) -> Any:
-        """The array as a dask array, chunked by layer (of `ncpl` cells) as
-        `chunks` says (see `LoadContext.chunks`)."""
+        """Wrap this array as a Dask array chunked by layer according to ``chunks``."""
         import dask.array as da
 
         sizes = self._chunks(chunks, ncpl)
@@ -320,8 +349,7 @@ class LoadedArray:
         return da.from_array(self, chunks=(sizes,), name=LOADED + h.hexdigest(), meta=meta)
 
     def _chunks(self, chunks: "Chunks", ncpl: int) -> tuple[int, ...]:
-        """The chunks' sizes. A text file is never split between chunks,
-        since reading any of it reads it all."""
+        """Compute Dask chunk sizes without splitting ASCII external files."""
         import dask.array as da
 
         (size,) = self.shape
@@ -343,8 +371,11 @@ class LoadedArray:
 def loaded_array(
     parts: "Sequence[ArrayFile | np.ndarray]", size: int, dtype: npt.DTypeLike, index: bool
 ) -> LoadedArray:
-    """The array of `size` values read from `parts`, a control record's
-    each; fewer records than layers repeat, to fill it."""
+    """Build a ``LoadedArray`` of ``size`` values from control-record ``parts``.
+
+    If ``parts`` has fewer records than layers, the sequence is tiled to fill
+    ``size``.
+    """
     dtype = np.dtype(dtype)
     length = next(p.count for p in parts if isinstance(p, ArrayFile))
     if size % (len(parts) * length) == 0:
