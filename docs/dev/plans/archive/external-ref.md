@@ -1,6 +1,6 @@
 # Plan: parse an OPEN/CLOSE record once
 
-Status: done on `open-close-record` (fork), PR #590. Archive once it merges.
+Status: done on `open-close-record` (fork), PR #590.
 
 ## Problem
 

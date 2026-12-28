@@ -1,7 +1,7 @@
 # Lazy arrays stack: PR groups and what's next
 
-The out-of-core stack ([out-of-core-refresh.md](out-of-core-refresh.md)) and
-the lazy I/O optimizations ([lazy-io-optimizations.md](lazy-io-optimizations.md))
+The out-of-core stack ([out-of-core-refresh.md](../archive/out-of-core-refresh.md)) and
+the lazy I/O optimizations ([lazy-io-optimizations.md](../archive/lazy-io-optimizations.md))
 were rebased onto `develop`
 at `679e6f29` (#577) and regrouped into five PRs, each stacked on the one
 before. Only the first is pushed.

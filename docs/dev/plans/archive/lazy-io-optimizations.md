@@ -33,7 +33,7 @@ does, writes binary, and prints times, peak RSS, files and bytes. iMOD Python
 was audited before running (wheel hash matches PyPI; no install-time code; no
 network or subprocess but `run` and sample data).
 
-Scratch scripts ([`data/lazy-io/`](data/lazy-io/), run from `bench-check`, dump
+Scratch scripts ([`data/lazy-io/`](../xarray/data/lazy-io/), run from `bench-check`, dump
 path as first argument): `profile_dask.py` (profile and Zarr read counts of a
 build and write; `SYNC=1` single-threaded, `NOPROF=1` timing only, `PKG=` to
 list a store's selections), `profile_netcdf.py`, `graph_layers.py` (each
@@ -126,7 +126,7 @@ Local branches, unpushed, each with a test that failed before its fix
 ## Next
 
 1. Done: the fixes were regrouped into the lazy arrays stack's PRs (see
-   [`lazy-arrays-stack.md`](lazy-arrays-stack.md)); "Opening PRs" below is
+   [`lazy-arrays-stack.md`](../xarray/lazy-arrays-stack.md)); "Opening PRs" below is
    superseded by it.
 2. Optional: a run at a larger subset to confirm, and repeated memory runs
    against iMOD Python. Needs `local-bench`.
