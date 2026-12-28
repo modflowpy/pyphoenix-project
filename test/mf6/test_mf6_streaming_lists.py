@@ -12,7 +12,7 @@ from flopy4.mf6.gwf import Sfr, Wel
 from flopy4.mf6.item_table import ItemTable
 from flopy4.mf6.write_context import WriteContext
 
-FORMATS = [None, "open/close", "binary"]
+FORMATS = [None, "external", "binary"]
 
 
 def _wel(workspace, nper, nrows, names=False):

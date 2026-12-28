@@ -18,9 +18,9 @@ from pathlib import Path
 import dask.array as da
 import numpy as np
 
+from flopy4.mf6 import LazyTable
 from flopy4.mf6.gwf import Chd, Dis, Gwf, Ic, Npf, Oc, Rcha, Wel
 from flopy4.mf6.ims import Ims
-from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.simulation import Simulation
 from flopy4.mf6.utils.time import Time
 from flopy4.mf6.write_context import WriteContext

@@ -30,16 +30,22 @@ ArrayHow = Literal[
 
 
 def block_begin(block_name: str) -> str:
-    """A block's BEGIN line after the keyword: its name, then its index
-    (PERIOD 1) or header record (CONTINUOUS FILEOUT <file>), whose case is
-    kept."""
+    """Format the header text following ``BEGIN`` for ``block_name``.
+
+    Uppercases the block keyword while preserving the case of any trailing
+    index (such as ``PERIOD 1``) or header record (such as
+    ``CONTINUOUS FILEOUT <file>``).
+    """
     name, _, header = block_name.partition(" ")
     return f"{name.upper()} {header}".rstrip()
 
 
 def block_end(block_name: str) -> str:
-    """A block's END line after the keyword: its name, and its index if any,
-    but not a header record."""
+    """Format the trailer text following ``END`` for ``block_name``.
+
+    Includes a trailing numeric index (such as ``PERIOD 1``) when present, but
+    omits non-numeric header records.
+    """
     name, _, header = block_name.partition(" ")
     if header and len(header.split()) == 1 and _NUMBER_RE.fullmatch(header):
         return f"{name.upper()} {header}"
@@ -49,24 +55,19 @@ def block_end(block_name: str) -> str:
 def array_how(
     value: xr.DataArray, netcdf: bool = False, array_format: "ArrayFormat | None" = None
 ) -> ArrayHow:
-    """
-    Determine how an array should be represented in MF6 input: the
-    record(s) to write it with, per the attrs `annotate_arrays` and
-    `write_external_arrays` mark it with, and `array_format`, the
-    context's.
+    """Determine how an array should be represented in MF6 input.
 
-    Unless its `ArrayIO.format` (or else `array_format`) is "internal",
-    an array whose values are all equal is CONSTANT; unless it's marked
-    `layered`, a layered array whose layers each are is LAYERED CONSTANT.
-    A lazy array skips the constant checks (they'd compute it) and is
-    INTERNAL, LAYERED for a layered one, unless marked `layered`, whose
-    layers are each checked as they're written.
+    Inspects attributes added by ``annotate_arrays`` and
+    ``write_external_arrays`` together with ``array_format``. Unless forced to
+    ``"internal"``, uniform arrays use ``CONSTANT`` and layer-uniform 3D arrays
+    use ``LAYERED`` with per-layer ``CONSTANT`` records. Lazy arrays skip
+    uniformity checks (which would trigger computation) and default to
+    ``INTERNAL`` or ``LAYERED`` unless per-layer inspection is requested.
     """
-    # arrays of fields MF6 reads from NetCDF are marked by egress
+    # Arrays configured for NetCDF output are marked during egress.
     if netcdf and value.attrs.get("netcdf", False):
         return "netcdf"
-    # arrays written to files of their own are marked by
-    # `write_external_arrays`
+    # Arrays written to external files are marked by ``write_external_arrays``.
     if "open_close" in value.attrs:
         return "external"
     layered = "nlay" in value.dims
@@ -93,9 +94,7 @@ def array_how(
 
 
 def iprn_option(value: xr.DataArray, layer: int | None = None) -> str:
-    """An INTERNAL control record's `` IPRN <n>`` option for `value`, or
-    for one of its layers, from the `iprn`/`layer_iprn` attrs
-    `annotate_arrays` sets; empty if none is set."""
+    """Return the `` IPRN <n>`` option suffix for ``value`` (or ``layer``), or ``""``."""
     iprn = value.attrs.get("layer_iprn", {}).get(layer) if layer is not None else None
     if iprn is None:
         iprn = value.attrs.get("iprn")
@@ -103,9 +102,7 @@ def iprn_option(value: xr.DataArray, layer: int | None = None) -> str:
 
 
 def binary_option(value: xr.DataArray, layer: int | None = None) -> str:
-    """An OPEN/CLOSE control record's `` (BINARY)`` option for `value`, or
-    for one of its layers, if `write_external_arrays` wrote its file
-    binary; else empty."""
+    """Return ``" (BINARY)"`` when ``value`` (or ``layer``) uses a binary external file."""
     if layer is None:
         binary = value.attrs.get("open_close_binary", False)
     else:
@@ -116,9 +113,7 @@ def binary_option(value: xr.DataArray, layer: int | None = None) -> str:
 def layer_is_constant(
     value: xr.DataArray, layer: int, data: NDArray, array_format: "ArrayFormat | None" = None
 ) -> bool:
-    """Whether to write a layer of layered `value`, whose values are `data`,
-    CONSTANT: if they're all equal, unless its `ArrayIO.format` (else the
-    whole array's, else `array_format`, the context's) is "internal"."""
+    """Return whether ``layer`` of ``value`` should be written as ``CONSTANT``."""
     fmt = value.attrs.get("layer_format", {}).get(layer) or value.attrs.get("format")
     if (fmt or array_format) == "internal":
         return False
@@ -163,21 +158,18 @@ def array2const(value: xr.DataArray, precision: "FloatPrecision | None" = None) 
 
 
 def array2string(value: NDArray, precision: "FloatPrecision | None" = None) -> str:
-    """
-    Convert an array to a string. The array can be 1D or 2D.
-    If the array is 1D, it is converted to a 1-line string,
-    with elements separated by whitespace. If the array is
-    2D, each row becomes a line in the string.
+    """Convert a 1D or 2D array to whitespace-delimited ASCII text.
 
-    Used for writing array-based input to MF6 input files.
+    A 1D array is formatted on a single line; a 2D array is formatted with one
+    line per row. Used when writing array-based input to MF6 input files.
 
     Parameters
     ----------
     value : NDArray
-        Array to convert
+        Array to convert.
     precision : int or "lossless", optional
-        Number of decimal places for float output. If "lossless" or None
-        (the default), floats are written losslessly.
+        Number of decimal places for float output. If ``"lossless"`` or
+        ``None`` (the default), floats are written losslessly.
     """
     buffer = StringIO()
     value = np.asarray(value)
@@ -206,13 +198,16 @@ _BARE_WORD = re.compile(r"[a-zA-Z0-9().\/:;<=>?@_~+\[\\-][a-zA-Z0-9'().\/:;<=>?@
 
 
 def quote_if_needed(value: Scalar) -> str:
-    """Format a scalar as one MF6 token: paths as POSIX, strings quoted
-    if they wouldn't read back as a single word. Prefers single quotes,
-    falls back to double if the value has a single quote."""
+    """Format a scalar as a single MF6 token, quoting strings when necessary.
+
+    Paths are converted to POSIX format. Strings that would not parse as a
+    single bare token are wrapped in single quotes, falling back to double
+    quotes if the string contains a single quote.
+    """
     if isinstance(value, PurePath):
         value = value.as_posix()
     if isinstance(value, str) and value == "":
-        # `''` reads back as nothing, or an error, in most places
+        # Empty quotes read back as nothing or an error in most MF6 contexts.
         raise ValueError("MF6 can't use an empty string as a value")
     if not isinstance(value, str) or _BARE_WORD.fullmatch(value):
         return str(value)
@@ -223,28 +218,28 @@ def quote_if_needed(value: Scalar) -> str:
     raise ValueError(f"MF6 can't represent a value with both quote types: {value!r}")
 
 
-# the most values to format at once
+# Maximum number of array elements formatted per batch
 _BATCH = 2**16
 
 
 def array2text(
     data: Any, precision: "FloatPrecision | None" = None, indent: str = ""
 ) -> Iterator[str]:
-    """
-    Yield an array's text in pieces, ending with a newline: a line per row
-    of a 2D or 3D array, a layer after the other, or one line for a 1D or
-    0D array. Only a slab of a lazy array is computed at a time (see
-    `Slabs`), and at most ``_BATCH`` values are formatted at once, so the
-    text of an array bigger than memory can be written as it's made.
+    """Yield formatted ASCII text chunks for an array, ending with a newline.
+
+    Formats one line per row for 2D/3D arrays (layers in sequence) and a single
+    line for 0D/1D arrays. Lazy arrays are computed one slab at a time (see
+    ``Slabs``), and at most ``_BATCH`` values are formatted at once so
+    out-of-memory arrays can be streamed to disk.
 
     Parameters
     ----------
-    data : array
-        Array to convert, numpy or lazy
+    data : array-like
+        NumPy or chunked lazy array to format.
     precision : int or "lossless", optional
-        Number of decimal places for float output, as for `array2string`
+        Number of decimal places for float output, as in ``array2string``.
     indent : str, optional
-        What to start each line with
+        Prefix prepended to each line.
     """
     if data.ndim > 3:
         raise ValueError(f"Arrays with ndim > 3 are not supported, got ndim={data.ndim}")
@@ -259,8 +254,7 @@ def array2text(
 
 
 def _array_pieces(data: Any, indent: str) -> Iterator[tuple[str, NDArray]]:
-    """Yield up to `_BATCH` of an array's values at a time, with the text
-    that goes before them."""
+    """Yield ``(prefix, chunk)`` pairs of up to ``_BATCH`` array values."""
     before = indent
     for slab in Slabs(data):
         if data.ndim < 2:
@@ -285,9 +279,7 @@ def _array_pieces(data: Any, indent: str) -> Iterator[tuple[str, NDArray]]:
 
 
 def array_lines(value: xr.DataArray, name: str, context: WriteContext) -> Iterator[str]:
-    """Yield an array's text in pieces: its keyword, if it has a name, and
-    its control record(s) (see `array_how`), with the values after an
-    INTERNAL one."""
+    """Yield MF6 input text chunks for an array, including its keyword and control record(s)."""
     how = array_how(value, bool(context.use_netcdf), context.array_format)
     if how == "netcdf":
         yield f" {name.upper()} NETCDF\n"
@@ -318,7 +310,7 @@ def array_lines(value: xr.DataArray, name: str, context: WriteContext) -> Iterat
             if k in paths:
                 yield open_close(paths[k], k)
                 continue
-            data = layers[k]  # computed to write it in any case
+            data = layers[k]  # computed for writing regardless of constant check
             if how == "layered constant" or (
                 how == "layered mixed" and layer_is_constant(value, k, data, context.array_format)
             ):
@@ -328,8 +320,7 @@ def array_lines(value: xr.DataArray, name: str, context: WriteContext) -> Iterat
 
 
 def list_file_record(value: Sequence) -> str:
-    """The OPEN/CLOSE record for a list `write_external_lists` wrote to a
-    file, with `` (BINARY)`` if it wrote it binary; else empty."""
+    """Return the ``OPEN/CLOSE`` record for an external list, or ``""`` if inline."""
     path = getattr(value, "open_close", None)
     if path is None:
         return ""
@@ -338,10 +329,10 @@ def list_file_record(value: Sequence) -> str:
 
 
 def data2lines(value: Iterable, inset: str = " ") -> Iterator[str]:
-    """
-    Yield list rows' text in pieces, a line per row, each ending with a
-    newline. Rows are joined many at a time, as iterating over them in a
-    Jinja template is much slower.
+    """Yield formatted ASCII text chunks for list rows, one line per row.
+
+    Rows are batched before joining because per-row rendering inside Jinja
+    templates is significantly slower.
     """
 
     def text(batch: list | Columns) -> str:
@@ -359,8 +350,7 @@ def data2lines(value: Iterable, inset: str = " ") -> Iterator[str]:
 
 
 def list_lines(value: Sequence) -> Iterator[str]:
-    """Yield a list's text in pieces: its rows, or the OPEN/CLOSE record for
-    one `write_external_lists` wrote to a file."""
+    """Yield MF6 input text chunks for a list (inline rows or an ``OPEN/CLOSE`` record)."""
     if record := list_file_record(value):
         yield f" {record}\n"
     else:

@@ -1,5 +1,4 @@
-"""Lists whose rows are read when they're used: what `load` gives a list in
-a file of its own, with `LoadContext.chunks`, or one built from a function."""
+"""Lazy tabular lists read on demand from external files or row-reader callbacks."""
 
 import copy
 import copyreg
@@ -20,37 +19,37 @@ _reading = threading.local()
 
 @attrs.frozen(eq=False)
 class _Source:
-    """Where a `LazyTable`'s rows come from."""
+    """Backing row source for a ``LazyTable``."""
 
     item_cls: type[Item]
     n: int
     read: "Callable[[int, int], ItemTable | Mapping[str, Any]]"
-    file: Any  # the `lazy_load.ListFile` it reads, if one
-    names: tuple[str, ...]  # the fields with columns
-    widths: dict[str, int | None]  # those all numbers, and an array's or cellid's size
-    files: list[Any]  # those read so far, by it or a lazy list it's computed from
+    file: Any  # backing ``lazy_load.ListFile``, if loaded from an external file
+    names: tuple[str, ...]  # field names that have columns
+    widths: dict[str, int | None]  # numeric columns and their per-row width (None for scalar)
+    files: list[Any]  # external list files read so far by this table or upstream lazy tables
 
     @classmethod
-    def of(
+    def from_reader(
         cls,
         item_cls: type[Item],
         n: int,
         read: Any,
-        file: Any,
-        widths: Mapping[str, int | None] | None = None,
+        file: Any = None,
+        column_widths: Mapping[str, int | None] | None = None,
     ) -> "_Source":
-        """Build a row source from ``read``, inferring column widths from row 0 or ``widths``."""
+        """Build a row source from ``read``, inferring widths from row 0 or ``column_widths``."""
         files = [] if file is None else [file]
         fields = attrs.fields_dict(item_cls)  # type: ignore[arg-type]
-        if widths is not None:
-            if unknown := set(widths) - set(fields):
+        if column_widths is not None:
+            if unknown := set(column_widths) - set(fields):
                 raise ValueError(f"Unknown field(s) {sorted(unknown)} for {item_cls.__qualname__}")
-            names = tuple(name for name in fields if name in widths)
-            return cls(item_cls, n, read, file, names, dict(widths), files)
+            names = tuple(name for name in fields if name in column_widths)
+            return cls(item_cls, n, read, file, names, dict(column_widths), files)
         given = _read(read, 0, 1, files) if n else {}
         columns = given.columns if isinstance(given, ItemTable) else given
         if unknown := set(columns) - set(fields):
-            raise ValueError(f"{item_cls.__qualname__} has no {sorted(unknown)}")
+            raise ValueError(f"Unknown field(s) {sorted(unknown)} for {item_cls.__qualname__}")
         columns = {name: columns[name] for name in fields if columns.get(name) is not None}
         widths = {}
         for name, col in columns.items():
@@ -63,26 +62,29 @@ class _Source:
         return source
 
     def rows(self, start: int, stop: int, given: Any = None) -> ItemTable:
-        """The rows from `start` to `stop`, read-only."""
+        """Read rows ``start`` through ``stop`` as a read-only ``ItemTable``."""
         if not (n := stop - start):
             return ItemTable(self.item_cls, {}, 0)
         if given is None:
             given = _read(self.read, start, stop, self.files)
         if not isinstance(given, ItemTable):
             if short := [k for k, v in given.items() if v is not None and len(v) != n]:
-                raise ValueError(f"expected {n} rows from {start}, got another count of {short}")
+                raise ValueError(
+                    f"Expected {n} rows starting at {start}, got mismatched lengths for {short}"
+                )
             columns = dict(given)
             given = ItemTable.from_columns(self.item_cls, n, columns)
             if given is None:
                 raise ValueError(
-                    f"rows {start} to {stop} aren't columns of {self.item_cls.__qualname__}: "
-                    f"{', '.join(columns)}"
+                    f"Rows {start}:{stop} are not valid columns for "
+                    f"{self.item_cls.__qualname__}: {', '.join(columns)}"
                 )
         for name, width in self.widths.items():
             col = given.columns.get(name)
             if col is None or col.dtype == object or given._width(name) != width:
                 raise ValueError(
-                    f"rows {start} to {stop}: {name} isn't all numbers, or as many, as in row 0"
+                    f"Rows {start}:{stop}: column {name!r} does not match the numeric type "
+                    "or width inferred from row 0"
                 )
         columns = {name: col.view() for name, col in given.columns.items()}
         for col in columns.values():
@@ -91,8 +93,7 @@ class _Source:
 
 
 def _read(read: Any, start: int, stop: int, files: list[Any]) -> Any:
-    """Read rows, adding to `files` those of lazy lists read meanwhile,
-    and `files` to those of the list being read, if this is one such."""
+    """Invoke ``read(start, stop)`` while tracking nested external list file dependencies."""
     outer = getattr(_reading, "files", None)
     _reading.files = files
     try:
@@ -105,12 +106,12 @@ def _read(read: Any, start: int, stop: int, files: list[Any]) -> Any:
 
 @lru_cache(maxsize=8)
 def _batch(source: _Source, i: int) -> ItemTable:
-    """The `i`th `ROW_BATCH` rows, for reading rows one at a time."""
+    """Return batch ``i`` (up to ``ROW_BATCH`` rows) for single-row indexing."""
     return source.rows(i * ROW_BATCH, min((i + 1) * ROW_BATCH, source.n))
 
 
 class _LazyColumns(Mapping):
-    """A `LazyTable`'s columns, each read, from all the rows, when used."""
+    """Mapping view of a ``LazyTable``'s columns, materializing each column on access."""
 
     def __init__(self, source: _Source) -> None:
         self._source = source
@@ -136,28 +137,36 @@ class _LazyColumns(Mapping):
 
 
 class LazyTable(ItemTable):
-    """A tabular list's rows, read when they're used, for a list bigger
-    than memory: iterating, or writing it, reads up to `ROW_BATCH` rows at
-    a time, a slice its own rows, and a column all of them.
+    """Tabular list whose rows are read on demand in batches.
 
-    `n` is how many rows there are, and ``read(start, stop)`` gives those
-    from `start` to `stop` by column, as `ItemTable` holds them, or a list
-    of a field's values::
+    Designed for list-based stress packages whose row counts exceed available
+    memory. Iteration and file writing read up to ``ROW_BATCH`` rows at a time;
+    slicing reads only the requested range; accessing a column reads all rows.
 
-        def read(start, stop):
-            return {"cellid": cells[start:stop], "q": rates[start:stop]}
+    Parameters
+    ----------
+    item_cls : type of Item
+        Record item class for the list rows.
+    n : int
+        Total number of rows.
+    read : callable
+        Callback ``read(start, stop)`` returning rows ``start`` through
+        ``stop`` as an ``ItemTable`` or a mapping of column names to arrays or
+        sequences::
 
-        Wel(stress_period_data={0: LazyTable(Wel.StressPeriodData, n, read)})
+            def read(start, stop):
+                return {"cellid": cells[start:stop], "q": rates[start:stop]}
 
-    Numeric columns must contain numeric values in every row. By default,
-    column types and widths are inferred by reading row 0 during
-    initialization. Pass ``widths`` to declare numeric columns upfront without
-    reading row 0, mapping each column name to its per-row element count
-    (or ``None`` for scalar columns). The ``read`` callback may be called more
-    than once for the same slice.
+            Wel(stress_period_data={0: LazyTable(Wel.StressPeriodData, n, read)})
 
-    Editing the list reads all of it into memory, where it stays. Columns
-    and slices are copies, and read-only."""
+        Numeric columns must contain numeric values in every row. The callback
+        may be called more than once for the same slice.
+
+    Notes
+    -----
+    Modifying any row materializes the full table into memory. Returned columns
+    and slices are read-only copies.
+    """
 
     __slots__ = ("_source", "_columns")
 
@@ -166,29 +175,30 @@ class LazyTable(ItemTable):
         item_cls: type[Item],
         n: int,
         read: "Callable[[int, int], ItemTable | Mapping[str, Any]]",
-        file: Any = None,
-        widths: Mapping[str, int | None] | None = None,
+        *,
+        _file: Any = None,
+        _column_widths: Mapping[str, int | None] | None = None,
     ) -> None:
         self.item_cls = item_cls
         self._n = n
-        self._source: _Source | None = _Source.of(item_cls, n, read, file, widths)
+        self._source: _Source | None = _Source.from_reader(
+            item_cls, n, read, file=_file, column_widths=_column_widths
+        )
         self._columns: dict[str, np.ndarray] = {}
 
     @property
     def lazy(self) -> bool:
-        """Whether the rows are still to be read, not edited."""
+        """Return whether the table is still lazy (not materialized in memory)."""
         return self._source is not None
 
     @property
     def file(self) -> Any:
-        """The file (see `lazy_load.ListFile`) the rows are read from, or
-        None if they're not, or not from a file `load` found."""
+        """Return the backing ``lazy_load.ListFile``, or ``None`` if not file-backed."""
         return None if self._source is None else self._source.file
 
     @property
     def files(self) -> list[Any]:
-        """The files the rows are known to be read from: `file`, or for
-        rows computed from other lazy lists, those read so far."""
+        """Return all external ``ListFile`` sources known to back this table."""
         return [] if self._source is None else self._source.files
 
     @property
@@ -214,7 +224,7 @@ class LazyTable(ItemTable):
         for start in range(0, self._n, ROW_BATCH):
             yield self[start : start + ROW_BATCH]
 
-    def with_words(self) -> Iterator[ItemTable]:
+    def _non_numeric_batches(self) -> Iterator[ItemTable]:
         if self._source is None:
             yield self
         elif len(self._source.widths) < len(self._source.names):
@@ -227,7 +237,7 @@ class LazyTable(ItemTable):
         return name in source.widths or any(rows.any_set(name) for rows in self._batches())
 
     def _lazy_view(self, i: int, rows: ItemTable, at: int) -> Item:
-        """A view of row `i`, read already as row `at` of `rows`."""
+        """Return a lazy row view for index ``i`` backed by row ``at`` of ``rows``."""
         view: Item = object.__new__(_view_class(self.item_cls, lazy=True))  # type: ignore[arg-type]
         object.__setattr__(view, "_table", self)
         object.__setattr__(view, "_i", i)

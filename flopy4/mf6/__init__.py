@@ -20,6 +20,7 @@ from flopy4.mf6.codec import load as load_mf6
 from flopy4.mf6.component import Component, WorkspaceComponent
 from flopy4.mf6.converter import unstructure
 from flopy4.mf6.enums import NetCDFFormat
+from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.load_context import LoadContext
 from flopy4.mf6.model import Model
 from flopy4.mf6.netcdf import NetCDFModel
@@ -105,6 +106,7 @@ __all__ = [
     "Ems",
     "NetCDFFormat",
     "Ims",
+    "LazyTable",
     "LoadContext",
     "NetCDFModel",
     "Tdis",

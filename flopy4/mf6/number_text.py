@@ -1,5 +1,8 @@
-"""Numbers as text, the same text with or without pyarrow: its C++ is faster
-than Python's `repr`, and can run on several threads at once."""
+"""Format numeric arrays and list columns as ASCII text.
+
+Uses PyArrow's C++ string formatting (optionally across worker threads) when
+installed, falling back to Python's ``repr`` while producing identical output.
+"""
 
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator
@@ -24,8 +27,10 @@ _MIN_VALUES = 256
 
 
 class Columns(NamedTuple):
-    """List rows' numbers by column, and their boundnames, if any, empty
-    for a row without one."""
+    """Numeric columns of a list batch and optional per-row boundnames.
+
+    Empty strings in ``boundnames`` denote rows without a boundname.
+    """
 
     numbers: list[np.ndarray]
     boundnames: list[str] | None = None
@@ -40,7 +45,7 @@ def _use_arrow(size: int, *dtypes: np.dtype) -> bool:
 
 
 def _strings(values: NDArray) -> Any:
-    """A 1D array's values as pyarrow strings, each as `repr` writes it."""
+    """Format a 1D numeric array as PyArrow strings matching Python ``repr``."""
     if values.dtype.kind != "f":
         return pc.cast(pa.array(values.astype(values.dtype.newbyteorder("="))), pa.string())
     values = values.astype(np.float64, copy=False)
@@ -48,10 +53,10 @@ def _strings(values: NDArray) -> Any:
     negative_zero = (values == 0) & np.signbit(values)
     whole = (values == np.floor(values)) & (size < 1e15) & ~negative_zero
     text = pc.cast(pa.array(values), pa.string())
-    if whole.any():  # pyarrow leaves off the ".0"
+    if whole.any():  # PyArrow omits the trailing ".0" on whole floats
         ints = pc.cast(pa.array(np.where(whole, values, 0).astype(np.int64)), pa.string())
         text = pc.if_else(pa.array(whole), pc.binary_join_element_wise(ints, ".0", ""), text)
-    # outside this range the two may write exponents differently
+    # Outside [1e-3, 1e9), PyArrow and Python may format exponents differently.
     other = ~whole & ~((size >= 1e-3) & (size < 1e9))
     if other.any():
         reprs = pa.array(list(map(repr, values[other].tolist())), pa.string())
@@ -60,13 +65,13 @@ def _strings(values: NDArray) -> Any:
 
 
 def _join(strings: Any, width: int, separator: str) -> Any:
-    """Join each `width` pyarrow strings into one."""
+    """Join consecutive groups of ``width`` PyArrow strings with ``separator``."""
     offsets = pa.array(np.arange(0, len(strings) + 1, width), pa.int32())
     return pc.binary_join(pa.ListArray.from_arrays(offsets, strings), separator)
 
 
 def array_text(values: NDArray) -> str:
-    """A 2D array of numbers as text, a line per row."""
+    """Format a 2D numeric array as ASCII text with one line per row."""
     if _use_arrow(values.size, values.dtype):
         rows = _join(_strings(values.ravel()), values.shape[1], " ")
         return _join(rows, len(rows), "\n")[0].as_py()
@@ -74,8 +79,11 @@ def array_text(values: NDArray) -> str:
 
 
 def columns_text(columns: Columns, inset: str = "") -> str:
-    """List rows as text, a line per row, each starting with `inset` and
-    ending with a newline. Boundnames are written as given."""
+    """Format tabular list rows as ASCII text, prefixed with ``inset``.
+
+    Each row ends with a newline, and boundnames are appended verbatim when
+    present.
+    """
     numbers, names = columns
     if _use_arrow(sum(map(len, numbers)), *(c.dtype for c in numbers)):
         rows = pc.binary_join_element_wise(*map(_strings, numbers), " ")
@@ -90,8 +98,11 @@ def columns_text(columns: Columns, inset: str = "") -> str:
 
 
 def map_in_order(function: Callable[[T], str], items: Iterable[T]) -> Iterator[str]:
-    """`map`, on a few threads if there's pyarrow to gain by it. Items are
-    read in order, on the caller's thread, and only a few ahead."""
+    """Apply ``function`` to ``items`` in order, using a thread pool when PyArrow is available.
+
+    Input items are pulled sequentially on the caller's thread with bounded
+    prefetching so memory stays bounded.
+    """
     items = iter(items)
     first = list(islice(items, 2))
     if pa is None or len(first) < 2:

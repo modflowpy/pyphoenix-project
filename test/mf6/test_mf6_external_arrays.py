@@ -64,12 +64,12 @@ def loaded_dis(tmp_path):
 def test_load_records_files(loaded_dis):
     dis, _ = loaded_dis
     assert dis.write_context.arrays == {
-        "delr": ArrayIO(iprn=2, path=Path("delr.txt"), format="open/close", layered=False),
+        "delr": ArrayIO(iprn=2, path=Path("delr.txt"), format="external", layered=False),
         "delc": ArrayIO(format="constant", layered=False),
-        "top": ArrayIO(path=Path("../data/top.txt"), format="open/close", layered=False),
+        "top": ArrayIO(path=Path("../data/top.txt"), format="external", layered=False),
         "botm": ArrayIO(layered=True),
         ("botm", 0): ArrayIO(format="internal"),
-        ("botm", 1): ArrayIO(path=Path("botm2.txt"), format="open/close"),
+        ("botm", 1): ArrayIO(path=Path("botm2.txt"), format="external"),
     }
 
 
@@ -116,11 +116,11 @@ def test_array_path_beats_whole_write_format_of_same_context(loaded_dis):
 
 
 def test_open_close_writes_every_array(loaded_dis):
-    """array_format="open/close" writes each array to a file named for its
+    """array_format="external" writes each array to a file named for its
     component and field, and each layer of a layered one to its own."""
     dis, out = loaded_dis
     dis.write_context = None
-    dis.write(context=WriteContext(array_format="open/close"))
+    dis.write(context=WriteContext(array_format="external"))
     assert _lines(dis.path, "OPEN/CLOSE") == [
         "OPEN/CLOSE out_dis_delr.txt",
         "OPEN/CLOSE out_dis_delc.txt",
@@ -177,7 +177,7 @@ def test_shared_file_kept_while_arrays_agree(shared_rcha):
 def test_load_records_hashes(shared_rcha):
     io = shared_rcha.write_context.arrays[("recharge", 0)]
     assert io.hash == array_hash([0.1] * 4)
-    assert io == ArrayIO(path=Path("rch.txt"), format="open/close", layered=False)
+    assert io == ArrayIO(path=Path("rch.txt"), format="external", layered=False)
 
 
 def test_shared_file_kept_by_unchanged_arrays(shared_rcha):
@@ -293,7 +293,7 @@ def test_load_applies_factor(scaled_rcha):
     assert np.ravel(scaled_rcha.recharge[0]).tolist() == [0.5, 1.0, 1.5, 2.0]
     assert np.ravel(scaled_rcha.recharge[1]).tolist() == [2.0, 4.0, 6.0, 8.0]
     io = scaled_rcha.write_context.arrays[("recharge", 1)]
-    assert io == ArrayIO(iprn=1, path=Path("rch.txt"), format="open/close", layered=False)
+    assert io == ArrayIO(iprn=1, path=Path("rch.txt"), format="external", layered=False)
     assert io.hash == array_hash([2.0, 4.0, 6.0, 8.0])
 
 
@@ -362,10 +362,10 @@ def test_factored_shared_file_inlined(scaled_rcha):
 
 
 def test_factored_shared_file_apart(scaled_rcha):
-    """With an "open/close" `array_format`, they're each written to a file
+    """With an "external" `array_format`, they're each written to a file
     of their own instead, and load back the same."""
     with pytest.warns(UserWarning, match="writing .*period 1 to out_rcha_recharge_p1.txt"):
-        scaled_rcha.write(context=WriteContext(array_format="open/close"))
+        scaled_rcha.write(context=WriteContext(array_format="external"))
     assert _lines(scaled_rcha.path, "OPEN/CLOSE") == [
         "OPEN/CLOSE out_rcha_recharge_p1.txt",
         "OPEN/CLOSE out_rcha_recharge_p2.txt IPRN 1",
@@ -380,10 +380,10 @@ def test_factored_shared_file_apart(scaled_rcha):
 
 def test_edited_array_apart(shared_rcha):
     """Of arrays sharing a file, one edited since loaded goes to a file of
-    its own with an "open/close" `array_format`; the others keep it."""
+    its own with an "external" `array_format`; the others keep it."""
     shared_rcha.recharge[0][:] = 0.5
     with pytest.warns(UserWarning, match="period 1 changed since loaded"):
-        shared_rcha.write(context=WriteContext(array_format="open/close"))
+        shared_rcha.write(context=WriteContext(array_format="external"))
     assert _lines(shared_rcha.path, "OPEN/CLOSE") == [
         "OPEN/CLOSE out_rcha_recharge_p1.txt",
         "OPEN/CLOSE rch.txt",
@@ -475,7 +475,7 @@ def test_write_keeps_binary_files(binary_dis):
 
 def test_open_close_writes_loaded_binary_files_as_text(binary_dis):
     dis, out = binary_dis
-    dis.write(context=WriteContext(array_format="open/close"))
+    dis.write(context=WriteContext(array_format="external"))
     assert _lines(dis.path, "OPEN/CLOSE")[-2:] == [
         "OPEN/CLOSE botm.bin IPRN 3",
         "OPEN/CLOSE idomain.bin",
@@ -547,7 +547,7 @@ def test_array_format_beats_context_format(tmp_path):
     dis.write(
         context=WriteContext(
             array_format="binary",
-            arrays={"top": ArrayIO(format="open/close"), "delr": ArrayIO(format="internal")},
+            arrays={"top": ArrayIO(format="external"), "delr": ArrayIO(format="internal")},
         )
     )
     assert _lines(dis.path, "OPEN/CLOSE", "INTERNAL") == [
@@ -658,7 +658,7 @@ def test_mf6_reads_open_close_arrays(function_tmpdir):
     sim.write()
     sim.run()
     sim = _sim(external)
-    sim.write(context=WriteContext(array_format="open/close"))
+    sim.write(context=WriteContext(array_format="external"))
     assert "OPEN/CLOSE gwf_npf_k_l2.txt" in (external / "gwf.npf").read_text()
     assert "OPEN/CLOSE gwf_dis_botm_l2.txt" in (external / "gwf.dis").read_text()
     sim.run()

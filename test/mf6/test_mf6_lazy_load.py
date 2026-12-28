@@ -27,7 +27,7 @@ NLAY, NROW, NCOL = 3, 4, 5
 NCPL = NROW * NCOL
 NODES = NLAY * NCPL
 DIMS = {"nlay": NLAY, "nrow": NROW, "ncol": NCOL, "ncpl": NCPL, "nodes": NODES}
-FILES = ["open/close", "binary"]
+FILES = ["external", "binary"]
 
 
 @pytest.fixture(autouse=True)

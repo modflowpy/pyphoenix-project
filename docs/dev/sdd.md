@@ -207,11 +207,11 @@ A top-level-template `blocks.jinja` iterates over blocks, calling field macros d
 Custom Jinja filters in `flopy4.mf6.codec.writer.filters` implement field-specific logic.
 
 The writer handles several MF6-specific concerns:
-- **Layered arrays**: an array on layers is written a layer at a time for `LAYERED` array input
-- **Lazy arrays**: a chunked array, e.g. dask's, is computed a slab at a time as it's written, whole layers as many chunks as fit in dask's chunk size, each chunk once (see `flopy4.mf6.lazy.Slabs`)
-- **Long lists**: a list's rows are made and written up to 10,000 at a time
-- **Numbers**: lossless numbers are formatted by pyarrow on a few threads if it's installed, else by `repr`, with the same text either way (see `flopy4.mf6.number_text`)
-- **External files**: Large arrays can reference external files via `OPEN/CLOSE`
+- **Layered arrays**: 3D arrays are written one layer at a time for `LAYERED` array input
+- **Lazy arrays**: Chunked arrays (such as Dask arrays) are computed one slab at a time during writing, grouping whole layers within Dask's chunk size so each chunk is computed once (see `flopy4.mf6.lazy.Slabs`)
+- **Long lists**: List rows are formatted and written in batches of up to 10,000 rows
+- **Numeric formatting**: Lossless numbers are formatted with PyArrow across worker threads when installed, falling back to `repr` with identical text output (see `flopy4.mf6.number_text`)
+- **External files**: Large arrays and lists can reference external ASCII or binary files via `OPEN/CLOSE`
 - **NetCDF output**: Array control records can specify `NETCDF` for array output
 - **Fill values**: Sparse data representation elides cells with fill value `DNODATA`
 
@@ -221,9 +221,9 @@ The reader in `flopy4.mf6.codec.reader` uses [Lark](https://lark-parser.readthed
 
 **Parsing**: A minimal *basic* grammar recognizes only block structure &mdash; blocks delimited by `BEGIN <name>` / `END <name>`, each containing lines of whitespace-separated tokens (words and numbers). `BasicTransformer` yields a `{BLOCK_NAME: [token_row, ...]}` mapping. This grammar is component-agnostic, so one parser handles every input file.
 
-**Lazy arrays**: `load(chunks=...)` makes griddata and period arrays in `OPEN/CLOSE` files dask arrays, whose files are read when their values are needed (see `LoadContext.chunks` and `flopy4.mf6.lazy_load`). A file must stay as it was when loaded: reading one changed since raises. Writing an unchanged array leaves its file alone, or copies it to another workspace, without reading its values. No write replaces a file that a lazy array of the simulation still reads: the values go to a new file beside it, with a warning.
+**Lazy arrays**: Calling `load(chunks=...)` loads griddata and period arrays backed by `OPEN/CLOSE` external files as Dask arrays read on demand (see `LoadContext.chunks` and `flopy4.mf6.lazy_load`). Backing files must remain unmodified after load; reading a modified or deleted file raises `ExternalFileError`. Writing an unchanged array leaves its file in place (or copies it when writing to a new workspace) without reading its values. Writes never overwrite a file still referenced by a lazily loaded array, redirecting to a new sibling file with a warning instead.
 
-**Lazy lists**: `load(chunks=...)` also makes lists of plain columns in `OPEN/CLOSE` files lazy, if binary or only numbers (see `flopy4.mf6.lazy_list`). A lazy list is an `ItemTable` that reads its rows up to 10,000 at a time. Loading reads its first row and counts the others, from a binary file's size or by a pass over a text file. Editing it reads it into memory, after which it no longer uses the file. The rules for files are the same as for arrays. A list too big for memory can be built as a `LazyTable`, from a row count and a function giving any range of rows by column.
+**Lazy lists**: Calling `load(chunks=...)` also loads tabular lists backed by binary or numeric-only ASCII external files lazily as `LazyTable` instances (see `flopy4.mf6.lazy_list`), reading up to 10,000 rows per batch. Loading inspects the first row and counts the remaining rows from the binary file size or a single scan of the ASCII file. Modifying a lazy list materializes it in memory and detaches it from its backing file. External-file safety rules match those for lazy arrays. Lists larger than memory can also be constructed directly as a `LazyTable` from a row count and a slice-reader callback.
 
 **Structuring**: `converter.ingress.structure` reconstructs a component from the parsed block mapping, using the component class's `attrs` field metadata as the specification:
 

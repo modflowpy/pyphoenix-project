@@ -1,3 +1,5 @@
+"""Load context passed down the component tree when reading MF6 input files."""
+
 from collections.abc import Mapping
 from importlib.util import find_spec
 from os import PathLike
@@ -13,7 +15,7 @@ if TYPE_CHECKING:
 
 
 Chunks = Literal["auto"] | Mapping[str, int]
-"""How to chunk arrays read on request (see `LoadContext.chunks`)."""
+"""Chunking specification for lazily loaded arrays (see ``LoadContext.chunks``)."""
 
 
 def _check_chunks(instance: Any, attribute: attrs.Attribute, value: Any) -> None:
@@ -27,50 +29,62 @@ def _check_chunks(instance: Any, attribute: attrs.Attribute, value: Any) -> None
 
 @attrs.frozen
 class LoadContext:
-    """What a file's reader needs to know about where the file sits in
-    the simulation. Passed down the tree as it loads, each level deriving
-    its children's context from its own with `attrs.evolve`."""
+    """Simulation context passed down the component tree during loading.
+
+    Each level derives the context for its child components via
+    ``attrs.evolve``.
+    """
 
     workspace: Path | None = attrs.field(default=None, converter=attrs.converters.optional(Path))
-    """The simulation directory. Like MF6, every relative path in every
-    input file resolves here, not against the file that names it."""
+    """Simulation directory used to resolve relative paths in input files.
+
+    Matches MF6 path resolution: relative paths resolve against the simulation
+    directory rather than the directory containing the referencing input file.
+    """
 
     dims: Mapping[str, int] = attrs.field(factory=dict, converter=lambda d: dict(d or {}))
-    """Grid dims in scope: the model's discretization, or given."""
+    """Grid dimensions in scope (from the model's discretization or caller)."""
 
     parent: type | None = None
-    """The class of the component whose file named this one, which tells
-    how to read some of its values (see OBS's ids)."""
+    """Class of the parent component referencing this file (used, e.g., for OBS IDs)."""
 
     models: "tuple[Model, ...] | None" = None
-    """The models the component's row in its parent's name file refers
-    to, in order (an exchange's two), whose grids give its cellids'
-    widths. Inherited by its children (an exchange's GNC, MVR, OBS)."""
+    """Models referenced by an exchange in name-file order.
+
+    Provides ``cellid`` widths for the exchange and its child packages (GNC,
+    MVR, OBS).
+    """
 
     chunks: Chunks | None = attrs.field(default=None, validator=_check_chunks)
-    """Whether to load arrays lazily, as dask arrays, and how to chunk
-    them, and lists. Unset, all are read as they're loaded. "auto" gives a chunk
-    per layer, split if bigger than dask's ``array.chunk-size``;
-    ``{"layer": n}`` gives n layers per chunk (-1, all of them).
+    """Chunking strategy for lazy loading of external arrays and lists.
 
-    Lazy are griddata and period arrays, of a layer's cells or more, with
-    an OPEN/CLOSE record, all their layers if any layer has one. Their
-    files are read when their values are first used, each time they are,
-    so must stay as they were: one changed since raises. Of a binary file
-    only the chunk is read. A text file is read whole, so one holding
-    every layer is a single chunk.
+    When ``None`` (the default), all arrays and lists are read eagerly during
+    load. Set to ``"auto"`` for one chunk per layer (subdivided if larger than
+    Dask's ``array.chunk-size``), or ``{"layer": n}`` for ``n`` layers per
+    chunk (``-1`` for all layers in one chunk).
 
-    Lazy too are lists of plain columns (WEL's periods, DISV's vertices)
-    in a file of their own, binary or of only numbers, each a
-    `lazy_list.LazyTable`.
-    One with words (boundnames, time series' names) or a comment after a
-    row's values is read as it's loaded. A list's rows are read up to
-    10,000 at a time, whatever the chunks. Editing one reads all of it
-    into memory."""
+    Griddata and period arrays with at least one layer of cells that use an
+    ``OPEN/CLOSE`` external file are loaded as Dask arrays (all layers of the
+    array are loaded lazily if any layer uses an external file). External files
+    are read on demand and must remain unmodified after load; modifying or
+    deleting a backing file raises ``ExternalFileError``. Binary external files
+    are sliced on disk so only the requested chunk is read. ASCII external
+    files are parsed in full, so an ASCII file containing all layers forms a
+    single chunk.
+
+    Tabular lists (such as WEL period data or DISV vertices) stored in binary
+    or numeric-only ASCII external files (comment-only lines are allowed) are
+    loaded as ``lazy_list.LazyTable`` instances. Lists containing boundnames,
+    time-series names, or trailing inline comments are loaded eagerly. Lazy
+    lists read up to 10,000 rows at a time regardless of ``chunks``, and
+    materialize in memory if edited.
+    """
 
     def resolve(self, path: str | PathLike) -> Path:
-        """A path as written in an input file, resolved against the
-        workspace. Absolute paths are returned as is."""
+        """Resolve an input-file path against ``workspace``.
+
+        Absolute paths are returned unchanged.
+        """
         path = Path(path)
         if path.is_absolute():
             return path
@@ -79,7 +93,7 @@ class LoadContext:
         return self.workspace / path
 
     def ncelldim(self, item_cls: type[Item]) -> int | Mapping[str, int] | None:
-        """The width of `item_cls`'s cellids."""
+        """Return the cell-ID width (or per-column widths for exchanges) for ``item_cls``."""
         cellids = {f.name: f.metadata.get("model") for f in item_cls.fields() if is_cellid(f)}
         widths = self._exchange_widths()
         if cellids and widths and all(model in widths for model in cellids.values()):
@@ -87,14 +101,13 @@ class LoadContext:
         return ncelldim_from_dims(dict(self.dims))
 
     def _exchange_widths(self) -> dict[str, int] | None:
-        """The cellid width of each of the `models` (an exchange's),
-        keyed as a cellid column names it (``"1"``, ``"2"``), or None if
-        there are none or one has no discretization package.
+        """Return the ``ncelldim`` of each exchange model, keyed by ``"1"`` and ``"2"``.
 
-        Resolved via `resolve_dims()` (walks the model's children for a
-        dimension provider), not a hardcoded `.dis` attribute, so it
-        works for any grid field name (`disv1d`, `dis2d`, ...), not just
-        `Gwf`-style models."""
+        Returns ``None`` if no models are attached or if either model has no
+        discretization package. Uses ``resolve_dims()`` rather than a hardcoded
+        ``.dis`` attribute so it supports any discretization field name
+        (``dis``, ``disv``, ``disv1d``, ``dis2d``, etc.).
+        """
         if self.models is None:
             return None
         widths = {}

@@ -1,50 +1,38 @@
-"""Period array fields (WELG's q, RCHA's recharge/irch/aux), stored per period.
+"""Helpers for period array fields (such as WELG ``q`` and RCHA ``recharge``).
 
-Each field holds only the periods it's given, keyed by 0-based stress period:
-``{0: arr, 3: arr}``. Periods fill forward: a period with no key repeats the
-previous one, as a period block missing from the file does in MF6. Aux nests
-the same way, ``aux[kper][name]``.
+Period array fields store only explicitly specified stress periods, keyed by
+0-based stress period index (for example, ``{0: arr, 3: arr}``). Omitted
+periods carry forward the preceding period, matching MF6 behavior when a
+``PERIOD`` block is absent. Auxiliary arrays nest by stress period and name:
+``aux[kper][name]``.
 
-How a period fills forward depends on the package:
+Carry-forward semantics depend on the package type:
 
-- Layer-array packages (RCHA, EVTA, SPCA) fill each array forward on its
-  own until it's given again.
-- Grid packages (CHDG, WELG, ...; those with a ``readarraygrid`` option)
-  do too, as MF6's loader does, but MF6 keeps a period's values only at its
-  active cells, so a filled-forward array must match them (``check_grid_periods``).
-  A ``None`` period, ``q={3: None}``, clears every boundary, as an empty
-  period block does, so each stress field given in that period must be
-  ``None``, and given again before any later period with active cells. An
-  array that's entirely ``FILL_DNODATA`` means the same, and is stored as
-  ``None``, unless it's a dask array, which isn't computed to check. (The
-  DFNs say stress arrays are required in each period block and only aux
-  fills forward; flopy4 follows the loader for now.)
+- **Layer-array packages** (RCHA, EVTA, SPCA; ``READASARRAYS``): each array
+  carries forward independently until replaced.
+- **Grid-array packages** (CHDG, WELG, ...; ``READARRAYGRID``): arrays carry
+  forward as in MF6's grid-array loader, where MF6 retains values only at
+  active boundary cells, so carried-forward arrays must match the active
+  boundary mask (see ``check_grid_periods``). Setting a stress field to
+  ``None`` (for example, ``q={3: None}``) clears all boundaries in that period
+  (written as an empty ``PERIOD`` block); every stress field specified in that
+  period must be ``None`` and must be supplied again before any later period
+  with active cells. A NumPy array filled entirely with ``FILL_DNODATA`` is
+  normalized to ``None``; Dask arrays are not computed during initialization.
 
-In layer-array packages a period's value can instead be a time-array
-series, by name (`TimeArraySeriesRef`), whose arrays MF6 interpolates in
-time: ``recharge={0: TimeArraySeriesRef("rchseries")}``, written
-``RECHARGE TIMEARRAYSERIES rchseries``. A plain name, ``{0: "rchseries"}``,
-works at runtime too, but isn't the typed form: mypy rejects it, since the
-conversion happens in ``Package._init_period_arrays``, after init.
+In layer-array packages, a period entry may instead be a
+``TimeArraySeriesRef`` referencing a time-array series (written as
+``RECHARGE TIMEARRAYSERIES <name>``). Plain string names are also accepted at
+runtime and converted in ``Package._init_period_arrays``. A series link ends at
+the next ``PERIOD`` block that omits the array; specify ``None`` to explicitly
+end a link (for example, ``recharge={0: TimeArraySeriesRef("s"), 2: None}``).
+Using ``None`` anywhere else in a layer-array package raises an error (see
+``check_series_link_ends``).
 
-A series link holds only until the next period block: MF6 ends it there if
-the block doesn't give the array, and sets the array to zero. A ``None``
-period ends a link, ``recharge={0: TimeArraySeriesRef("rchseries"), 2:
-None}``, and is written as that block without the array (an empty block, if
-it gives nothing else). A link not ended carries forward, as no block does,
-and is written again in any block written for another array.
-A ``None`` anywhere else in a layer-array package is an error
-(``check_series_link_ends``).
-
-A grid package's arrays are checked when it's written, not when it's made,
-since only values in the model's active cells matter and the grid may not be
-known until then. Numpy arrays are checked before any files are written. Dask
-arrays are checked after, from what the write computed (see
-``flopy4.mf6.lazy.Recorder``), so each is only computed once. This means a
-package that fails the check may leave some files written. An array the write
-didn't compute, e.g. one loaded lazily from a file and written back unchanged,
-is computed for the check. A package with one stress array and no aux has
-nothing to check.
+Grid-array packages are validated at write time once the model grid and active
+domain are known. NumPy arrays are checked before writing begins; Dask arrays
+are checked after writing using masks captured by ``flopy4.mf6.lazy.Recorder``
+so each array is computed once.
 """
 
 import warnings
@@ -60,8 +48,7 @@ from flopy4.mf6.constants import FILL_DNODATA, FILL_INT64
 
 
 def is_grid_package(cls: type) -> bool:
-    """Whether a package reads its period blocks as grid packages do (CHDG,
-    WELG, ...): those have a ``readarraygrid`` option."""
+    """Return whether ``cls`` is a grid-array stress package (has ``readarraygrid``)."""
     return "readarraygrid" in attrs.fields_dict(cls)
 
 
@@ -70,27 +57,29 @@ def _is_int(arr: Any) -> bool:
 
 
 def has_value(arr: Any) -> Any:
-    """Whether each value of an array is a stress, i.e. not ``FILL_DNODATA``."""
+    """Return a boolean mask of cells that contain a value (not ``FILL_DNODATA``)."""
     return arr != FILL_DNODATA
 
 
 def all_nodata(arr: Any) -> bool:
-    """Whether an array is entirely ``FILL_DNODATA``: no stress in any cell."""
+    """Return whether every element of ``arr`` equals ``FILL_DNODATA``."""
     return bool((arr == FILL_DNODATA).all())
 
 
 def is_cleared(value: Any) -> bool:
-    """Whether a grid package's period array means no stress in any cell:
-    ``None``, or a float array entirely ``FILL_DNODATA``. A dask array isn't
-    computed to check; MF6 reads one with no values as no stress too."""
+    """Return whether a grid-array period entry clears all boundary cells.
+
+    Returns ``True`` for ``None`` or an in-memory float array filled entirely
+    with ``FILL_DNODATA``. Dask arrays are not computed to check.
+    """
     return value is None or (
         hasattr(value, "shape") and not _is_dask(value) and not _is_int(value) and all_nodata(value)
     )
 
 
 def _as_array(value: Any) -> Any:
-    # Keep anything array-like (dask included) as it is, a time-array series
-    # reference, given by name or not, and None (a cleared grid period).
+    # Preserve array-like values (including Dask arrays), time-array series
+    # references, and None (cleared grid period).
     if value is None:
         return None
     if isinstance(value, str):
@@ -101,8 +90,10 @@ def _as_array(value: Any) -> Any:
 
 
 def split_tas(periods: Mapping[int, Any]) -> tuple[dict[int, Any], dict[int, Any]]:
-    """Split ``{kper: value}`` into its arrays and its time-array series
-    references, for either form (aux's ``{kper: {name: value}}`` too).
+    """Split ``periods`` into plain arrays and ``TimeArraySeriesRef`` entries.
+
+    Supports both ``{kper: value}`` and nested auxiliary ``{kper: {name: value}}``
+    mappings.
     """
     arrays: dict[int, Any] = {}
     refs: dict[int, Any] = {}
@@ -127,25 +118,28 @@ def check_grid_periods(
     domain: Optional[np.ndarray] = None,
     computed: Mapping[str, np.ndarray] = {},
 ) -> None:
-    """Check a grid package's periods read as MF6's grid-array loader reads them.
+    """Validate grid-array period blocks against MF6's ``READARRAYGRID`` rules.
 
-    In each period block, the first array written (stress fields as declared,
-    then aux) with a value in any cell sets the active cells, and MF6 keeps
-    values only there. An aux array sets them only if the block gives no stress
-    field, so a block whose stress fields have no value in an active cell has
-    no boundaries. Each other array in the block then needs a value in every
-    active cell, and an array filled forward from an earlier block needs the
-    same active cells it was last given with. A clear (None) must clear every
-    stress field given in its block, and a cleared field must be given again
-    before a later block with active cells.
+    In each period block, the first non-empty array written (stress fields in
+    declaration order, then auxiliary arrays if no stress field is given) sets
+    the active boundary cells. Every other array in the block must define a
+    value at all active boundary cells, and any array carried forward from an
+    earlier block must have the same active boundary mask. Clearing with
+    ``None`` must apply to all stress fields in the block, and cleared fields
+    must be supplied again before any later period with active cells.
 
-    Each dask array is read once, a few chunks at a time, and a block's active
-    cells are held in memory. An array given as one value has it in every cell.
-
-    ``domain`` (flat, by user node) marks the model's active cells: values
-    elsewhere don't matter, as MF6 ignores them. ``computed`` has `has_value`
-    of any dask arrays already computed, flattened, by dask name, so they
-    needn't be computed again (see ``flopy4.mf6.lazy.Recorder``).
+    Parameters
+    ----------
+    stress : mapping
+        Stress period arrays keyed as ``{field_name: {kper: array}}``.
+    aux : mapping, optional
+        Auxiliary period arrays keyed as ``{kper: {aux_name: array}}``.
+    domain : ndarray, optional
+        Flat boolean mask of active model cells (by user node); inactive cells
+        are ignored as in MF6.
+    computed : mapping, optional
+        Precomputed flattened ``has_value`` masks for Dask arrays keyed by Dask
+        name (see ``flopy4.mf6.lazy.Recorder``).
     """
     last: dict[str, np.ndarray] = {}  # active cells each array was last given with
     cleared: set[str] = set()  # stress fields cleared and not given since
@@ -205,10 +199,12 @@ def check_grid_periods(
 
 
 def check_series_link_ends(name: str, periods: Mapping[int, Any]) -> None:
-    """Raise if a layer-array package's period is ``None`` other than
-    where it ends a time-array series link: the array's last period given
-    before it is a series (each aux name on its own, in any case, for
-    ``{kper: {name: value}}``)."""
+    """Raise ``ValueError`` if ``None`` appears in a layer-array field without ending a series.
+
+    In layer-array packages, ``None`` is valid only when the immediately
+    preceding specified stress period for that array (or auxiliary variable) is
+    a ``TimeArraySeriesRef``.
+    """
     by_name: dict[str, dict[int, Any]] = {}
     for kper, value in periods.items():
         if isinstance(value, Mapping):
@@ -229,8 +225,7 @@ def check_series_link_ends(name: str, periods: Mapping[int, Any]) -> None:
 
 
 def _given_periods(value: Any) -> np.ndarray:
-    """Which periods of a dense ``(nper, ...)`` dask array have a value. Reads
-    a chunk of cells at a time, for the periods with no value found yet."""
+    """Return a boolean mask of periods in a dense ``(nper, ...)`` Dask array with any value."""
     given = np.zeros(value.shape[0], dtype=bool)
     bounds = [[slice(*b) for b in pairwise(accumulate(c, initial=0))] for c in value.chunks[1:]]
     for cells in product(*bounds):
@@ -245,10 +240,9 @@ def _given_periods(value: Any) -> np.ndarray:
 def split_periods(value: Any) -> dict[int, Any]:
     """Split a dense ``(nper, ...)`` array into ``{kper: array}``.
 
-    A float period that's entirely ``FILL_DNODATA`` means the period isn't
-    given, so it's dropped and the previous period fills forward. To clear
-    a grid package's period, use the dict form. Integer arrays have no such
-    value and keep every period.
+    Float periods filled entirely with ``FILL_DNODATA`` are omitted so the
+    previous period carries forward. Use the dict form to explicitly clear a
+    grid-array period. Integer arrays retain every period.
     """
     value = value if hasattr(value, "shape") else np.asarray(value)
     if value.ndim < 2:
@@ -302,8 +296,11 @@ def _fill_value(arr: Any) -> Any:
 
 
 def stack_periods(rows: list[Any], shape: tuple[int, ...], dtype: Any) -> Any:
-    """Stack each period's values, an array or one value, into a
-    ``(nper, *shape)`` array: a dask array if any of them is one."""
+    """Stack per-period arrays or scalars into a ``(nper, *shape)`` array.
+
+    Returns a Dask array if any element of ``rows`` is a Dask array, otherwise
+    a NumPy array.
+    """
     if any(_is_dask(row) for row in rows):
         import dask.array as da
 
@@ -320,17 +317,14 @@ def dense(
     fill_forward: bool = True,
     shape: Optional[tuple[int, ...]] = None,
 ) -> Any:
-    """Stack ``{kper: array}`` into a dense ``(nper, ...)`` array, a dask
-    array if any period is one.
+    """Stack ``{kper: array}`` into a dense ``(nper, ...)`` NumPy or Dask array.
 
-    A 0-d array (a period given as one value, a CONSTANT) fills its periods.
-    Each period's shape is that of the periods given in full, else
-    ``shape``, which must then be given.
-
-    A period missing from ``periods`` holds the last value at or before it
-    (``fill_forward``), or a fill value: ``FILL_DNODATA`` for floats and
-    ``FILL_INT64`` for integers. A ``None`` (cleared) period is filled too.
-    Periods past ``nper`` are dropped, with a warning.
+    Scalar (0D) period entries broadcast to ``shape`` (inferred from any
+    non-scalar period entry, or required via ``shape`` when all entries are
+    scalar). Missing periods either carry forward the preceding period
+    (``fill_forward=True``) or use ``FILL_DNODATA`` / ``FILL_INT64``. Cleared
+    (``None``) periods receive the fill value. Periods at or beyond ``nper``
+    are dropped with a warning.
     """
     if not periods:
         raise ValueError("no periods to stack")
