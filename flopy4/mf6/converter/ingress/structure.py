@@ -36,8 +36,9 @@ from flopy4.mf6.item import (
     parse_union_items,
     sized_by,
 )
-from flopy4.mf6.item_table import ItemTable, list_tokens, read_rows
-from flopy4.mf6.lazy_load import ArrayFile, LoadedArray, from_file_index, loaded_array
+from flopy4.mf6.item_table import ItemTable, Rows, read_rows
+from flopy4.mf6.lazy_list import LazyTable
+from flopy4.mf6.lazy_load import ArrayFile, LoadedArray, from_file_index, lazy_list, loaded_array
 from flopy4.mf6.load_context import LoadContext
 from flopy4.mf6.package import Package
 from flopy4.mf6.period_arrays import is_grid_package
@@ -50,7 +51,7 @@ from flopy4.mf6.spec import (
     following_tags,
     to_field_type,
 )
-from flopy4.mf6.write_context import ArrayIO, ListIO, WriteContext, array_hash, list_hash
+from flopy4.mf6.write_context import ArrayIO, ListIO, WriteContext, array_hash
 from flopy4.spec import is_array, referenced
 from flopy4.utils import fortran_float, from_text, unwrap_optional
 
@@ -98,6 +99,20 @@ def _tagged_value(f: Any, row: list) -> Any:
     return from_text(row[1], t)
 
 
+def _row_context(
+    item_cls: "type[Item] | tuple[type[Item], ...]",
+    context: LoadContext,
+    sizes: "Mapping[str, int] | None",
+    enabled: frozenset[str],
+) -> RowContext:
+    """What the layout of a list's rows depends on."""
+    classes = item_cls if isinstance(item_cls, tuple) else (item_cls,)
+    ncelldim = context.ncelldim(classes[0]) if len(classes) == 1 else None
+    if ncelldim is None:
+        ncelldim = ncelldim_from_dims(dict(context.dims))
+    return RowContext(ncelldim=ncelldim, sizes=sizes or {}, enabled=enabled)
+
+
 def _parse_rows(
     rows: list,
     item_cls: "type[Item] | tuple[type[Item], ...]",
@@ -115,11 +130,7 @@ def _parse_rows(
     tabular."""
     if not rows:
         return None
-    classes = item_cls if isinstance(item_cls, tuple) else (item_cls,)
-    ncelldim = context.ncelldim(classes[0]) if len(classes) == 1 else None
-    if ncelldim is None:
-        ncelldim = ncelldim_from_dims(dict(context.dims))
-    row_context = RowContext(ncelldim=ncelldim, sizes=sizes or {}, enabled=enabled)
+    row_context = _row_context(item_cls, context, sizes, enabled)
     if isinstance(item_cls, tuple):
         return parse_union_items(
             rows, item_cls, words=words, context=row_context, load_child=load_child
@@ -218,6 +229,34 @@ def _resolve_open_close_rows(
     return read_list_file(path)
 
 
+def _lazy_rows(
+    rows: list,
+    context: LoadContext,
+    item_cls: "type[Item] | tuple[type[Item], ...]",
+    sizes: "Mapping[str, int]",
+    enabled: "frozenset[str]",
+) -> LazyTable | None:
+    """The rows of the file a block's only row names, to read on request,
+    or None to read the block's rows now: they're in the block, or can't
+    be read in parts (see `ListFile.of`)."""
+    if not isinstance(item_cls, type):
+        return None
+    if (row := _open_close_row(rows)) is None or len(row) < 2:
+        return None
+    spec = None
+    if any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:]):
+        if (spec := _binary_list_row_spec(item_cls, context, sizes, enabled)) is None:
+            return None
+    path = context.resolve(_strip_quotes(str(row[1])))
+    return lazy_list(path, item_cls, _row_context(item_cls, context, sizes, enabled), spec)
+
+
+def _in_binary_file(rows: list) -> bool:
+    """Whether a block's only row names a binary file."""
+    row = _open_close_row(rows)
+    return row is not None and any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
+
+
 def _open_close_row(rows: list) -> list | None:
     """A block's only row, if it's an OPEN/CLOSE record, else None."""
     if isinstance(rows, (NumberRows, BlockRows)):
@@ -239,12 +278,17 @@ def _list_io(
     `row_list`. None for a list in its block."""
     if (row := _open_close_row(rows)) is None or len(row) < 2 or row_list is None:
         return None
+    file = row_list.file if isinstance(row_list, LazyTable) else None
     binary = any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
-    ncelldim = context.ncelldim(item_cls) if isinstance(item_cls, type) else None
+    hash = file.hash if file else None
+    if hash is None:
+        table = Rows(context.ncelldim(item_cls) if isinstance(item_cls, type) else None)
+        table.append(row_list)
+        hash = table.hash()
     return ListIO(
         path=Path(_strip_quotes(str(row[1]))),
         format="binary" if binary else "open/close",
-        hash=list_hash(list_tokens(row_list, ncelldim)),
+        hash=hash,
     )
 
 
@@ -1209,7 +1253,18 @@ class _Load(ComponentLoad):
 
     def untagged_list(self, f: Any, rows: list, item_cls: Any, header: Any) -> Any:
         """An untagged list's value (see `record_list_io`)."""
-        value = self.parse_list(self.from_files(rows, item_cls), item_cls, item_list_words(f.type))
+        value: "LazyTable | ItemTable | None" = None
+        lazy = self.context.chunks is not None
+        if lazy or _in_binary_file(rows):
+            context = attrs.evolve(self.context, dims=self.dims)
+            value = _lazy_rows(rows, context, item_cls, *self.layout(item_cls))
+            if value is not None and not lazy:  # read by column, now
+                read = value[0 : len(value)]
+                columns = {k: c.copy() for k, c in read.columns.items()}
+                value = ItemTable(item_cls, columns, len(read))
+        if value is None:
+            rows_ = self.from_files(rows, item_cls)
+            value = self.parse_list(rows_, item_cls, item_list_words(f.type))
         self.record_list_io(f, rows, value, item_cls, header)
         return value
 

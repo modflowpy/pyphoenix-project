@@ -1,5 +1,5 @@
-"""Arrays read from their OPEN/CLOSE files on request: what `load` gives
-an array field instead of its values, with `LoadContext.chunks`."""
+"""Arrays and lists read from their OPEN/CLOSE files on request: what
+`load` gives a field instead of its values, with `LoadContext.chunks`."""
 
 import hashlib
 import os
@@ -11,14 +11,35 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
+from flopy4.mf6.codec.reader.transformer.rows import NumberRows
+from flopy4.mf6.constants import ROW_BATCH
 from flopy4.mf6.external import (
     _BINARY_HEADER,
     ExternalFileError,
     _binary_dtype,
+    _binary_list_dtype,
+    _binary_rows,
     read_array_file,
 )
+from flopy4.mf6.item import Item, RowContext, _plannable
+from flopy4.mf6.item_table import ItemTable, columns_of, line_widths, read_rows
 from flopy4.mf6.lazy import LOADED, Slabs
+from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.load_context import Chunks
+
+
+def _check_file(path: Path, size: int, mtime: int) -> None:
+    """Raise if a file isn't as it was when loaded."""
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        raise ExternalFileError(
+            f"{path}: deleted since an array or list was loaded from it, so its values are lost"
+        ) from None
+    if (stat.st_size, stat.st_mtime_ns) != (size, mtime):
+        raise ExternalFileError(
+            f"{path}: changed since an array or list was loaded from it; load it again"
+        )
 
 
 @attrs.frozen
@@ -65,16 +86,7 @@ class ArrayFile:
 
     def check(self) -> None:
         """Raise if the file isn't as it was when loaded."""
-        try:
-            stat = self.path.stat()
-        except FileNotFoundError:
-            raise ExternalFileError(
-                f"{self.path}: deleted since an array was loaded from it, so its values are lost"
-            ) from None
-        if (stat.st_size, stat.st_mtime_ns) != (self.size, self.mtime):
-            raise ExternalFileError(
-                f"{self.path}: changed since an array was loaded from it; load it again"
-            )
+        _check_file(self.path, self.size, self.mtime)
 
     def read(self, start: int, stop: int) -> np.ndarray:
         """The array's values from `start` to `stop`. A binary file's
@@ -104,6 +116,136 @@ class ArrayFile:
                 return False
             start = stop
         return True
+
+
+# what a text file of only numbers holds (a comma is a space, a D an E: see
+# `rows.NumberRows`)
+_NUMBERS = np.zeros(256, bool)
+_NUMBERS[list(b"0123456789+-.eEdD, \t\r\n")] = True
+_SCAN = 1 << 20  # bytes of a text file scanned at a time
+
+
+def _scan_rows(path: Path) -> tuple[int, tuple[int, ...]] | None:
+    """How many rows a text list file has, and where every `ROW_BATCH`th
+    starts, and the last ends, in bytes. None if it has anything but
+    numbers, or rows of different lengths."""
+    n, at, width = 0, 0, None
+    offsets: list[int] = []
+    with path.open("rb") as f:
+        while data := f.read(_SCAN) + f.readline():
+            if not _NUMBERS[np.frombuffer(data, np.uint8)].all():
+                return None
+            counts, starts = line_widths(data.replace(b",", b" "))
+            if len(counts):
+                width = counts[0] if width is None else width
+                if (counts != width).any():
+                    return None
+                offsets += (at + starts[-n % ROW_BATCH :: ROW_BATCH]).tolist()
+                n += len(counts)
+            at += len(data)
+    return (n, (*offsets, at)) if n else None
+
+
+@attrs.frozen
+class ListFile:
+    """An OPEN/CLOSE list file to read later, as it was when loaded.
+    Reading it, or writing it elsewhere, raises if it has changed."""
+
+    path: Path  # absolute, normalized
+    item_cls: type[Item]
+    context: RowContext  # how its rows are laid out
+    n: int  # its rows
+    size: int
+    mtime: int
+    spec: "list[tuple[str, int]] | None" = None  # a binary one's (see `binary_row_spec`)
+    offsets: tuple[int, ...] = attrs.field(default=(), repr=False)  # see `_scan_rows`
+
+    @classmethod
+    def of(
+        cls,
+        path: Path,
+        item_cls: type[Item],
+        context: RowContext,
+        spec: "list[tuple[str, int]] | None",
+    ) -> "ListFile | None":
+        """The file at `path`, which must exist, binary if it has a `spec`,
+        or None if its rows can't be read in parts: one with anything but
+        numbers, or none at all."""
+        if not _plannable(item_cls):  # type: ignore[arg-type]  # lru_cache wants Hashable
+            return None
+        stat = path.stat()
+        offsets: tuple[int, ...] = ()
+        if spec is not None:
+            n = stat.st_size // _binary_list_dtype(spec).itemsize
+        elif (rows := _scan_rows(path)) is None:
+            return None
+        else:
+            n, offsets = rows
+        path = Path(os.path.abspath(path))
+        file = cls(path, item_cls, context, n, stat.st_size, stat.st_mtime_ns, spec, offsets)
+        return file if n else None
+
+    @property
+    def binary(self) -> bool:
+        return self.spec is not None
+
+    @property
+    def hash(self) -> str:
+        """Identifies the rows read from the file, as `ListIO.hash` does,
+        without reading them."""
+        text = repr((str(self.path), self.item_cls, self.spec, self.n, self.size, self.mtime))
+        return "file:" + hashlib.blake2b(text.encode(), digest_size=16).hexdigest()
+
+    def check(self) -> None:
+        """Raise if the file isn't as it was when loaded."""
+        _check_file(self.path, self.size, self.mtime)
+
+    def read(self, start: int, stop: int) -> ItemTable:
+        """The rows from `start` to `stop`. A text file is read from the
+        `ROW_BATCH`th row before."""
+        self.check()
+        if self.spec is not None:
+            dtype = _binary_list_dtype(self.spec)
+            at = start * dtype.itemsize
+            records = np.fromfile(self.path, dtype=dtype, count=stop - start, offset=at)
+            pieces = [records[name] for name in dtype.names or ()]
+            first = [str(v) for piece in pieces for v in piece[0].tolist()]
+            columns = columns_of(self.item_cls, first, np.column_stack(pieces), self.context)
+            if columns is not None:
+                return ItemTable(self.item_cls, columns, len(records))
+            return self._table(_binary_rows(records))
+        batch, end = start // ROW_BATCH, -(-stop // ROW_BATCH)
+        with self.path.open("rb") as f:
+            f.seek(self.offsets[batch])
+            text = f.read(self.offsets[end] - self.offsets[batch])
+        before = batch * ROW_BATCH
+        if stop - start < min(end * ROW_BATCH, self.n) - before:
+            # only the lines asked for: parsing costs far more than finding them
+            _, lines = line_widths(text)
+            text = text[lines[start - before] : [*lines[stop - before :][:1], None][0]]
+        rows = NumberRows(text.decode("ascii"))
+        table = read_rows(self.item_cls, rows.text, self.context)
+        if not isinstance(table, ItemTable):
+            table = self._table(rows.rows)
+        return table
+
+    def _table(self, rows: list) -> ItemTable:
+        """Rows of tokens a column can't be read from at once."""
+        return ItemTable.from_items(self.item_cls, self.item_cls.from_rows(rows, self.context))
+
+    def holds(self, values: Any) -> bool:
+        """Whether the file has an array's `values` (see `ArrayFile.holds`)."""
+        return False
+
+
+def lazy_list(
+    path: Path, item_cls: type[Item], context: RowContext, spec: "list[tuple[str, int]] | None"
+) -> LazyTable | None:
+    """The rows of the list file at `path`, read on request, or None to
+    read them now (see `ListFile.of`)."""
+    if (file := ListFile.of(path, item_cls, context, spec)) is None:
+        return None
+    return LazyTable(item_cls, file.n, file.read, file)
 
 
 def from_file_index(value: np.ndarray) -> np.ndarray:

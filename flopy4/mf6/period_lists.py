@@ -526,6 +526,7 @@ def _dense_tables(
     for kper, t in sorted(periods.items()):
         if not len(t):
             continue
+        t = t[:]  # a lazy one's, read once
         kcol = t.columns.get(kf.name)
         if kcol is None or kcol.dtype.kind != "i":
             return None
@@ -1169,6 +1170,7 @@ def _to_sparse(pkg: Any, periods: dict[int, Any]) -> xr.Dataset:
     n = 0
     for kper, rows in sorted(periods.items()):
         if isinstance(rows, ItemTable) and rows.item_cls is item:
+            rows = rows[:]  # a lazy one's, read once
             for f in item.fields() if len(rows) else ():
                 a = rows.columns.get(f.name)
                 if a is not None and _put_block(put_block, aux, f, n, a):

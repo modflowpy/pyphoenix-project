@@ -149,6 +149,36 @@ def loaded_chd(tmp_path):
     return chd, out
 
 
+def test_binary_list_file_is_read_by_column(tmp_path, monkeypatch):
+    rows = np.array([((1, 1, 2), 4.0, 0.5), ((1, 1, 3), 6.0, 1.5)], dtype=CHD_ROW)
+    (tmp_path / "p.bin").write_bytes(rows.tobytes())
+    (tmp_path / "m.chd").write_text(
+        textwrap.dedent("""\
+            BEGIN OPTIONS
+              AUXILIARY c
+            END OPTIONS
+            BEGIN DIMENSIONS
+              MAXBOUND 2
+            END DIMENSIONS
+            BEGIN PERIOD 1
+              OPEN/CLOSE p.bin (BINARY)
+            END PERIOD 1
+        """)
+    )
+
+    def by_row(cls, *args, **kwargs):
+        pytest.fail("read by row")
+
+    monkeypatch.setattr(Chd.StressPeriodData, "from_rows", classmethod(by_row))
+    chd = Chd.load(tmp_path / "m.chd", dims=DIMS, context=LoadContext(workspace=tmp_path))
+    table = chd.stress_period_data[0]
+    table[1].head = 7.0
+    columns = table[0:2].columns
+    assert columns["cellid"].tolist() == [[0, 0, 1], [0, 0, 2]]
+    assert columns["head"].tolist() == [4.0, 7.0]
+    assert columns["aux"].tolist() == [[0.5], [1.5]]
+
+
 def test_load_records_list_files(loaded_chd):
     chd, _ = loaded_chd
     lists = chd.write_context.lists
@@ -159,6 +189,22 @@ def test_load_records_list_files(loaded_chd):
         ("stress_period_data", 3): ListIO(path=Path("shared.txt"), format="open/close"),
     }
     assert lists[("stress_period_data", 1)].hash == list_hash([[1, 1, 2, 4.0, 0.5]])
+
+
+def test_rows_of_numbers_are_hashed_by_column(monkeypatch):
+    """Rows of numbers hash as their tokens do, without making them."""
+    from flopy4.mf6 import item_table
+
+    n = 5
+    cells = np.arange(3 * n).reshape(n, 3) % 3
+    table = item_table.ItemTable.from_columns(
+        Wel.StressPeriodData, n, {"cellid": cells, "q": np.arange(n) * 1.5}
+    )
+    rows = Rows()
+    rows.append(table)
+    tokens = list(rows)
+    monkeypatch.setattr(item_table, "list_tokens", lambda *a: pytest.fail("made tokens"))
+    assert rows.hash() == list_hash(tokens)
 
 
 def test_write_keeps_list_files(loaded_chd):
