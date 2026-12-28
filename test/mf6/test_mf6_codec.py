@@ -4511,6 +4511,29 @@ def test_structure_component_reads_binary_period_rows_with_aux(tmp_path):
     assert rows[1].aux == (pytest.approx(6.0),)
 
 
+@pytest.mark.parametrize(
+    "row, fname, binary",
+    [
+        (["OPEN/CLOSE", "k.txt"], "k.txt", False),
+        (["OPEN/CLOSE", "'my k.txt'"], "my k.txt", False),
+        (["open/close", '"k.bin"', "FACTOR", "2", "(BINARY)"], "k.bin", True),
+        (["OPEN/CLOSE", "k.bin", "binary", "IPRN", "3"], "k.bin", True),
+    ],
+)
+def test_open_close_record(row, fname, binary):
+    from flopy4.mf6.converter.ingress.structure import _OpenClose
+
+    record = _OpenClose.of(row)
+    assert (record.fname, record.binary) == (fname, binary)
+
+
+def test_open_close_record_needs_a_file_name():
+    from flopy4.mf6.converter.ingress.structure import _OpenClose
+
+    with pytest.raises(ValueError, match="missing a filename"):
+        _OpenClose.of(["OPEN/CLOSE"])
+
+
 def test_binary_list_row_spec_rejects_complex_layout():
     from flopy4.mf6.converter.ingress.structure import _binary_list_row_spec
     from flopy4.mf6.gwf import Maw

@@ -162,19 +162,32 @@ def _strip_quotes(fname: str) -> str:
     return fname
 
 
+@attrs.frozen
+class _OpenClose:
+    """An OPEN/CLOSE record, an array's or a block's: its file name as
+    written, without quotes, and whether the file is binary."""
+
+    fname: str
+    binary: bool
+
+    @classmethod
+    def of(cls, row: list) -> "_OpenClose":
+        """Parse a record's tokens, the keyword first."""
+        if len(row) < 2:
+            raise ValueError("OPEN/CLOSE control record missing a filename")
+        binary = any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
+        return cls(_strip_quotes(str(row[1])), binary)
+
+
 def _read_open_close_values(
-    vrow: list, context: LoadContext, dtype, length: int, lazy: bool = False
+    record: _OpenClose, context: LoadContext, dtype, length: int, lazy: bool = False
 ) -> "np.ndarray | ArrayFile":
     """The first ``length`` values of an ``OPEN/CLOSE`` control record's
     file, or if `lazy` the file. FACTOR is applied by the caller."""
-    tokens = [str(t) for t in vrow[1:]]
-    if not tokens:
-        raise ValueError("OPEN/CLOSE control record missing a filename")
-    path = context.resolve(_strip_quotes(tokens[0]))
-    binary = any(t.upper() in ("BINARY", "(BINARY)") for t in tokens[1:])
+    path = context.resolve(record.fname)
     if lazy:
-        return ArrayFile.of(path, dtype, length, binary)
-    return read_array_file(path, dtype, length, binary=binary)
+        return ArrayFile.of(path, dtype, length, record.binary)
+    return read_array_file(path, dtype, length, binary=record.binary)
 
 
 def _binary_list_row_spec(
@@ -211,13 +224,10 @@ def _resolve_open_close_rows(
     row -- and returns the referenced file's rows in its place; otherwise
     returns `rows` unchanged.
     """
-    if (row := _open_close_row(rows)) is None:
+    if (record := _open_close(rows)) is None:
         return rows
-    if len(row) < 2:
-        raise ValueError("OPEN/CLOSE control record missing a filename")
-    path = context.resolve(_strip_quotes(str(row[1])))
-
-    if any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:]):
+    path = context.resolve(record.fname)
+    if record.binary:
         if item_cls is None or isinstance(item_cls, tuple):
             raise ValueError(f"{path}: flopy4 doesn't support binary list input here")
         if (spec := _binary_list_row_spec(item_cls, context, sizes, enabled)) is None:
@@ -241,29 +251,28 @@ def _lazy_rows(
     be read in parts (see `ListFile.of`)."""
     if not isinstance(item_cls, type):
         return None
-    if (row := _open_close_row(rows)) is None or len(row) < 2:
+    if (record := _open_close(rows)) is None:
         return None
     spec = None
-    if any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:]):
+    if record.binary:
         if (spec := _binary_list_row_spec(item_cls, context, sizes, enabled)) is None:
             return None
-    path = context.resolve(_strip_quotes(str(row[1])))
+    path = context.resolve(record.fname)
     return lazy_list(path, item_cls, _row_context(item_cls, context, sizes, enabled), spec)
 
 
 def _in_binary_file(rows: list) -> bool:
     """Whether a block's only row names a binary file."""
-    row = _open_close_row(rows)
-    return row is not None and any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
+    return (record := _open_close(rows)) is not None and record.binary
 
 
-def _open_close_row(rows: list) -> list | None:
-    """A block's only row, if it's an OPEN/CLOSE record, else None."""
+def _open_close(rows: list) -> _OpenClose | None:
+    """The OPEN/CLOSE record that is a block's only row, if it is one, else None."""
     if isinstance(rows, (NumberRows, BlockRows)):
         return None  # has numbers (and counting them would read them)
     if len(rows) != 1 or not rows[0] or str(rows[0][0]).upper() != "OPEN/CLOSE":
         return None
-    return rows[0]
+    return _OpenClose.of(rows[0])
 
 
 def _list_io(
@@ -276,18 +285,17 @@ def _list_io(
     back the same way: the file, as written (relative to the simulation
     directory), whether binary, and the hash of the list read from it,
     `row_list`. None for a list in its block."""
-    if (row := _open_close_row(rows)) is None or len(row) < 2 or row_list is None:
+    if (record := _open_close(rows)) is None or row_list is None:
         return None
     file = row_list.file if isinstance(row_list, LazyTable) else None
-    binary = any(str(t).upper() in ("BINARY", "(BINARY)") for t in row[2:])
     hash = file.hash if file else None
     if hash is None:
         table = Rows(context.ncelldim(item_cls) if isinstance(item_cls, type) else None)
         table.append(row_list)
         hash = table.hash()
     return ListIO(
-        path=Path(_strip_quotes(str(row[1]))),
-        format="binary" if binary else "open/close",
+        path=Path(record.fname),
+        format="binary" if record.binary else "open/close",
         hash=hash,
     )
 
@@ -393,13 +401,11 @@ def _control_io(vrow: list, values: "np.ndarray | ArrayFile") -> ArrayIO:
             break
     if kind == "INTERNAL":
         return ArrayIO(iprn=iprn, format="internal")
-    if not tokens:
-        return ArrayIO(iprn=iprn)
-    binary = any(t.upper() in ("BINARY", "(BINARY)") for t in tokens[1:])
+    record = _OpenClose.of(vrow)
     return ArrayIO(
         iprn=iprn,
-        path=Path(_strip_quotes(tokens[0])),
-        format="binary" if binary else "open/close",
+        path=Path(record.fname),
+        format="binary" if record.binary else "open/close",
         hash=values.hash if isinstance(values, ArrayFile) else array_hash(values),
     )
 
@@ -460,7 +466,7 @@ def _read_control_record(
     factor = _factor(vrow, dtype)
     if kind == "OPEN/CLOSE":
         # read only the values the array needs; a file may hold more
-        array = _read_open_close_values(vrow, context, dtype, length, lazy)
+        array = _read_open_close_values(_OpenClose.of(vrow), context, dtype, length, lazy)
         if isinstance(array, ArrayFile):
             return (array := attrs.evolve(array, factor=factor)), _control_io(vrow, array), i + 1
         j = i + 1
