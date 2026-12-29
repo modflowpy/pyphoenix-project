@@ -107,6 +107,10 @@ def _is_children(value) -> bool:
     return False
 
 
+def _path_str(val) -> str:
+    return val.as_posix() if isinstance(val, Path) else str(val).replace("\\", "/")
+
+
 def _canon_key(obj):
     """Case-insensitive sort key for unordered record sequences."""
     if attrs.has(type(obj)):
@@ -119,7 +123,7 @@ def _canon_key(obj):
             ),
         )
     if isinstance(obj, Path):
-        return str(obj).lower()
+        return obj.as_posix().lower()
     if isinstance(obj, str):
         return obj.lower()
     if isinstance(obj, (list, tuple)):
@@ -229,7 +233,7 @@ def _diff_values(a, b, path: str, out: list[str], *, rtol: float, atol: float) -
         return
 
     if isinstance(a, Path) or isinstance(b, Path):
-        a, b = str(a), str(b)
+        a, b = _path_str(a), _path_str(b)
     if isinstance(a, str) and isinstance(b, str):
         a, b = a.lower(), b.lower()
     if a != b:
@@ -275,8 +279,8 @@ def _diff_components(
             and isinstance(va, Sequence)
             and isinstance(vb, Sequence)
         ):
-            va = sorted(va, key=lambda blk: str(blk.output.obs_output_file_name).lower())
-            vb = sorted(vb, key=lambda blk: str(blk.output.obs_output_file_name).lower())
+            va = sorted(va, key=lambda blk: _path_str(blk.output.obs_output_file_name).lower())
+            vb = sorted(vb, key=lambda blk: _path_str(blk.output.obs_output_file_name).lower())
         _diff_values(va, vb, f"{path}.{f.name}", out, rtol=rtol, atol=atol)
 
     ca = {k.lower(): v for k, v in a._children.items()}

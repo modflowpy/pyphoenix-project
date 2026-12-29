@@ -49,15 +49,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          pixi run mf dfns sync
-          pixi run mf models sync || echo "::warning::models registry sync failed"
+          pixi run -e test313 mf dfns sync
+          pixi run -e test313 mf models sync || echo "::warning::models registry sync failed"
 
       - name: Show MF6 sync status
-        run: pixi run flopy4 mf6 status
+        run: |
+          mf6 -v
+          pixi run -e test313 flopy4 mf6 status
 
       - name: Run MF6 equivalence tests
         env:
           MPLBACKEND: Agg
         run: >-
-          pixi run pytest test/mf6/test_mf6_equivalence.py
+          pixi run -e test313 pytest test/mf6/test_mf6_equivalence.py
           --run-equivalence -m equivalence -v -n auto --dist worksteal
