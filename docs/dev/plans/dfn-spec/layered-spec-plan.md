@@ -365,19 +365,21 @@ publishes v2.0.
 
 ### Phase 0: Freeze accretion and settle the boundary
 
-- [ ] Close or park `modflow-devtools#417` (`binding-params`) and mark
-      [flow-model-param.md](flow-model-param.md) superseded once this plan is accepted.
-- [ ] Confirm with MF6 / `modflowapi` stakeholders which artifacts each consumer reads directly
-      (`mf6ivar`/IDM → `formats/mf6_files/`; `modflowapi` → `formats/mf6_memory/` + `logical/`;
-      `flopy4` → all three layers).
-- [ ] Agree on the exact boundary of `formats/mf6_files/`: keep **local** `pk`/`fk` (needed for
-      `dynamic` keywords, `packagedata.ncon(ifno)`, and `dense()` indexing), `[observations]` wire
-      forms, `dims`, `header` (`fill_forward`, `update`), `hosts`, and `cellid.model`; move all
-      cross-component `fk`, `RULES`, `params`, `args`, and polymorphic `KeySet`s out of the file
-      IDL.
+- [x] Mark [flow-model-param.md](flow-model-param.md) superseded and park
+      `modflow-devtools#417` (`binding-params`).
+- [x] Settle Phase 0 packaging decisions: new `modflow_devtools/spec/` package (clean break from
+      `modflow_devtools/dfns/`), separate `formats/mf6_memory/<component>.toml` files, and a single
+      `logical/options.toml` catalog for all 224 distinct option names.
+- [x] Draft the boundary contract in [boundary-contract.md](boundary-contract.md) listing every
+      attribute allowed in `formats/mf6_files/`, `formats/mf6_memory/`, `logical/`, and `rules/`,
+      plus cross-layer static validation invariants.
+- [ ] Confirm with MF6 / `modflowapi` stakeholders that each consumer's artifact contract in
+      [boundary-contract.md](boundary-contract.md#package-layout-and-consumer-matrix) matches
+      upstream expectations (`mf6ivar`/IDM → `formats/mf6_files/`; `modflowapi` →
+      `formats/mf6_memory/` + `logical/`; `flopy4` → all three layers).
 
-**Exit check:** A one-page boundary contract listing every attribute allowed in `formats/mf6_files/`
-versus `logical/` and `rules/`.
+**Exit check:** [boundary-contract.md](boundary-contract.md) reviewed and agreed; ready to begin
+Phase 1 in `modflow-devtools`.
 
 ### Phase 1: Build the minimal logical core (`logical/`)
 
@@ -495,10 +497,9 @@ and `OBS` checks catch all 22 broken copies.
 
 ### Open questions to settle in Phase 0–1
 
-1. **Physical packaging of `formats/mf6_memory/`:** Should memory variables live in separate files
-   (`formats/mf6_memory/gwf-wel.toml`) or remain a cleanly isolated `[memory]` section inside each
-   component file? Separate files enforce decoupling; a single file keeps per-component PR diffs
-   together for MF6 authors.
+1. **Physical packaging of `formats/mf6_memory/` (settled in Phase 0):** Separate per-component
+   files (`formats/mf6_memory/<component>.toml`) inside a new `modflow_devtools/spec/` package.
+   See [boundary-contract.md](boundary-contract.md#settled-phase-0-decisions).
 2. **In-memory vs. SQLite execution of Layer 2 in `flopy4`:** For fast interactive `pkg.validate()`
    calls, should `flopy4` compile `rules/constraints.dl` to lightweight Python functions over the
    object graph (using SQLite only for full-simulation checks / CI), or export metadata tables to
