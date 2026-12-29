@@ -2,10 +2,17 @@
 
 Written 2026-11-11, for flopy4 development. The DFN spec's
 [Bindings](https://github.com/MODFLOW-ORG/modflow-devtools/blob/develop/docs/md/dfnspec.md#bindings)
-section (on devtools' `binding-params` branch until it merges) explains bindings with a function
+section (on devtools' `binding-params` branch, PR #417) explains bindings with a function
 call analogy. This note gives the more exact match, from compiler theory, and what it suggests for
 [binding-navigation.md](binding-navigation.md). It isn't for the spec, whose readers needn't know
 any of it.
+
+> **Historical note (2026-12-28):** Recognizing PR #417 as a Knuth attribute grammar with copy
+> rules clarified why it strained on non-tree graph edges (`flow_model`, `OBS`, `no_advanced_transport`).
+> The active plan in [layered-spec-plan.md](layered-spec-plan.md) replaces tree-based parameter
+> passing with a relational logical schema (`logical/`), Datalog rules (`rules/constraints.dl`),
+> and parent-hosted fields (`hosts`) in `formats/mf6_files/`. Kept here for its theoretical
+> mapping and rationale.
 
 ## Attribute grammars, briefly
 

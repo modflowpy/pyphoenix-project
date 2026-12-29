@@ -5,6 +5,12 @@ and tests hypothesis H3. It's paper only: nothing here is in the schema. The bin
 ran against the dev3 DFNs on devtools' `keyset-when` (`a83de97e`), and no real model has been
 through it.
 
+> **Historical note (2026-12-28):** Prototyped on devtools' `binding-params` branch (PR #417) and
+> then superseded by [layered-spec-plan.md](layered-spec-plan.md), which replaces per-file
+> `[params]`/`File.args` with a relational logical schema (`logical/`), Datalog rules
+> (`rules/constraints.dl`), and parent-hosted fields (`hosts`) in `formats/mf6_files/`. Kept here
+> for its empirical inventory of binding sites and the boundname/OBS findings.
+
 ## Result
 
 **Keep it, though it doesn't clearly meet the bar we set.** The overview said to keep the construct

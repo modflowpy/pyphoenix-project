@@ -69,26 +69,29 @@ testing) sit one level up. For what's scheduled, and in what order, see
 
 ## The DFN spec
 
-Research on whether the DFN spec should describe MF6 input at two levels,
-logical and layout, and what that means for flopy4 (discussion #287).
-Start with [dfn-spec/overview.md](dfn-spec/overview.md), which defines the
-terms the others use.
+Research and execution plan for restructuring the MODFLOW 6 specification in
+`modflow-devtools` into a logical schema, relational rules, and lean encoding
+IDLs (discussion #287). Start with [dfn-spec/overview.md](dfn-spec/overview.md)
+for the research background and vocabulary, and
+[dfn-spec/layered-spec-plan.md](dfn-spec/layered-spec-plan.md) for the active
+architecture and phased plan.
 
 | Doc | What |
 |---|---|
-| [dfn-spec/overview.md](dfn-spec/overview.md) | concepts, hypotheses, evidence, next steps |
-| [dfn-spec/factoring.md](dfn-spec/factoring.md) | the design rule: what goes in the DFN, the classes, the codec and named checks; three structural changes |
-| [dfn-spec/option-classification.md](dfn-spec/option-classification.md) | every DFN option labelled layout, logical or output |
+| [dfn-spec/layered-spec-plan.md](dfn-spec/layered-spec-plan.md) | **active plan:** three-layer MF6 specification (logical schema, Datalog relational rules, lean encoding IDLs with `hosts`), superseding devtools #417 |
+| [dfn-spec/overview.md](dfn-spec/overview.md) | research entry point: concepts, hypotheses (H1–H5), empirical evidence, and pivot to the layered plan |
+| [dfn-spec/factoring.md](dfn-spec/factoring.md) | design rule for placing constraints and format facts across the logical schema, relational rules, file IDL, classes, and codec; three structural changes |
+| [dfn-spec/option-classification.md](dfn-spec/option-classification.md) | every DFN option labelled layout, logical, directive, or mixed |
 | [dfn-spec/constraint-audit.md](dfn-spec/constraint-audit.md) | kinds of input constraint, where each is enforced, and what could express it |
 | [dfn-spec/dfn-gaps.md](dfn-spec/dfn-gaps.md) | rules MF6 enforces that the DFNs don't state, and memory catalog gaps; for MF6 and devtools developers |
 | [dfn-spec/layout-logical-decisions.md](dfn-spec/layout-logical-decisions.md) | the layout/logical rule applied to MMP issues #226, #229, #259, #345, #523 |
 | [dfn-spec/schema-polymorphism.md](dfn-spec/schema-polymorphism.md) | schema polymorphism (#287) vs. component key roles (devtools #405) |
 | [dfn-spec/ddl-export.md](dfn-spec/ddl-export.md) | completed: running the DDL slice's rules on real models loaded with flopy4 (all three stages done) |
-| [dfn-spec/ddl-next-steps.md](dfn-spec/ddl-next-steps.md) | post-DDL roadmap: DFN fixes, binding parameters, and binding navigation |
-| [dfn-spec/parameter-sketch.md](dfn-spec/parameter-sketch.md) | syntax sketch for DFN binding parameters (overview step 4) |
-| [dfn-spec/binding-navigation.md](dfn-spec/binding-navigation.md) | binding-graph navigation and unified conversion (overview steps 5–6) |
-| [dfn-spec/bindings-as-attribute-grammar.md](dfn-spec/bindings-as-attribute-grammar.md) | compiler-theory framing of DFN bindings as an attribute grammar |
-| [dfn-spec/flow-model-param.md](dfn-spec/flow-model-param.md) | follow-up on passing `flow_model` as a binding parameter from `mfsim.nam` |
+| [dfn-spec/ddl-next-steps.md](dfn-spec/ddl-next-steps.md) | post-DDL findings and follow-ups; remaining steps folded into [layered-spec-plan.md](dfn-spec/layered-spec-plan.md) |
+| [dfn-spec/binding-navigation.md](dfn-spec/binding-navigation.md) | flopy4 navigation, validation, and `RCHA ↔ RCH` conversion (Phase 5 of [layered-spec-plan.md](dfn-spec/layered-spec-plan.md)) |
+| [dfn-spec/parameter-sketch.md](dfn-spec/parameter-sketch.md) | historical (superseded by [layered-spec-plan.md](dfn-spec/layered-spec-plan.md)): syntax sketch for DFN binding parameters |
+| [dfn-spec/bindings-as-attribute-grammar.md](dfn-spec/bindings-as-attribute-grammar.md) | historical: compiler-theory framing of devtools #417's binding parameters as an attribute grammar |
+| [dfn-spec/flow-model-param.md](dfn-spec/flow-model-param.md) | superseded by [layered-spec-plan.md](dfn-spec/layered-spec-plan.md): follow-up exploring `flow_model` as a binding parameter |
 
 ## Archive
 

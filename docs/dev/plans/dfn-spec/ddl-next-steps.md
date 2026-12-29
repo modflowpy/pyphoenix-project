@@ -3,49 +3,61 @@
 Written 2026-11-05, when [ddl-export.md](ddl-export.md) finished. Results are in the slice's
 README (devtools' `ddl-slice` branch, local only).
 
+> **Update (2026-12-28):** After prototyping Step 3 (`binding-params`, devtools #417) and drafting
+> [flow-model-param.md](flow-model-param.md), we pivoted from extending per-file DFNs with
+> attribute-grammar parameters to the three-layer architecture in
+> [layered-spec-plan.md](layered-spec-plan.md) (**logical schema**, **Datalog relational rules**,
+> and **lean encoding IDLs with `hosts`**). The remaining open steps below (Steps 4–8) are folded
+> into Phases 0–6 of [layered-spec-plan.md](layered-spec-plan.md).
+
 ## Where this leaves us
 
 **A relational model is the right way to think about MF6's constraints, and a good way to
-check them, but SQL is too verbose to be the spec.** That's a judgement, and steps 5 and
-7 below are what could overturn it.
+check them, but raw SQL is too verbose to be the specification.**
 
-- **The model holds.** Union records are sparse tables, SPC vs. SPCA is a key kind, and each
-  period regime in the slice is one view. The rules reject no valid model in 260 corpus models
+- **The model holds.** Union records are sparse tables, SPC vs. SPCA is a key domain, and each
+  period regime in the slice is one SQL view. The rules reject no valid model in 260 corpus models
   and 49 built ones, and agree with MF6 on 128 of 131 changed or baseline copies.
 - **It finds things.** Three MF6 memory or input bugs, two flopy4 load bugs, an invalid corpus
   model and DFN errors. `keys.py` never caught anything the rules missed.
 - **The text is large.** About 1,900 lines for roughly 30 of 145 components, keeping only
   what the rules read. Much of the 62% declared share comes from copying a dimension into each
   child row, which the DFN says in one line.
-- **Views can fail silently.** A bad join reports "clean", and did twice in stage 3. The same
+- **SQL views can fail silently.** A bad join reports "clean", and did twice in stage 3. The same
   case mistake in a foreign key was reported at once.
 - **It strains on** arrays (64 million rows on Biscayne), geometry and run-time state.
 
-So the working proposal ([factoring.md](factoring.md) has the rule for what stays out of the DFN):
-the DFN stays the source, with relational meaning. The DDL is
-generated from it where possible, with a short registry of named rules for what stays a view.
-SQL is the checking target and test harness, and not what people maintain.
+So the updated architecture ([layered-spec-plan.md](layered-spec-plan.md); see also
+[factoring.md](factoring.md)) separates three layers in `modflow-devtools`: a declarative
+**logical schema** (`logical/`), a compact typed **Datalog relational rule set**
+(`rules/constraints.dl`) that eliminates silent SQL join failures and compiles to SQLite views or
+Python checks, and **lean encoding IDLs** (`formats/mf6_files/`, `formats/mf6_memory/`,
+`formats/mf6_netcdf/`). SQL remains a compiled checking target and test harness, not hand-authored
+source.
 
-**What we don't know:** whether DFNs can generate propagated keys and period regimes, and how
-the rules do on models they haven't seen. The rules were corrected after seeing failures, so
-"no false alarms" is in-sample.
+**What we still need to verify:** generating SQLite DDL + views from `logical/` + `rules/`
+(Phase 4 of [layered-spec-plan.md](layered-spec-plan.md)), and running the generated rules on
+unseen models (`modflow6-examples` and held-out MF6 autotests). The earlier rules were corrected
+after seeing failures, so "no false alarms" is still in-sample.
 
 ## Picking this up
 
+- **The active phased plan:** [layered-spec-plan.md](layered-spec-plan.md) (Phases 0–6).
 - **The slice, and how to run it:** [ddl-export.md's "Picking this up"](ddl-export.md#picking-this-up).
 - **Open PRs and worktrees:**
 
-  | PR | Branch | Worktree |
-  |---|---|---|
-  | devtools #417 (draft) | `binding-params` | `modflow-devtools-binding-params` |
+  | PR | Branch | Worktree | Status |
+  |---|---|---|---|
+  | devtools #417 (draft) | `binding-params` | `modflow-devtools-binding-params` | **Parked / superseded** by [layered-spec-plan.md](layered-spec-plan.md) |
 
   Every step 2 PR had merged by 2026-11-13, and their worktrees were removed on 2026-11-16. The
   branches remain in the local repos.
 
-- **After #417 merges:** start at step 4, [binding-navigation.md](binding-navigation.md). Its "Where
-  this starts" points at the `binding-params` worktree; use devtools' `develop` instead, and
-  clean up that worktree once merged. Check first that #417 merged as `5f4a3c19` describes
-  (`gh pr view 417 -R MODFLOW-ORG/modflow-devtools`), since review may change the syntax.
+- **Next steps:** Start at Phase 0 of [layered-spec-plan.md](layered-spec-plan.md) (settle the
+  boundary contract, park #417) before building `logical/`, slimming `formats/mf6_files/` with
+  `hosts`, and compiling `rules/constraints.dl` to SQLite/Python. Step 4's `flopy4` work
+  ([binding-navigation.md](binding-navigation.md)) now targets Phase 5 of the layered plan rather
+  than #417.
 - **MF6 tests:** the pixi environment that was used lived in a removed worktree. In a new MF6
   worktree, run `pixi install` (MF6 has a `pixi.toml`) and use
   `.pixi/envs/default/bin/{python,ruff,fprettify}`. Run the touched test files from `autotest/`,
@@ -108,40 +120,41 @@ checkout's `archive/`, the DFN ones in the devtools checkout's `archive/`.
 
 ### 3. The parameter syntax sketch
 
-Done: [parameter-sketch.md](parameter-sketch.md). Moved up from after the SQL work on 2026-11-05,
-since it's what bears on development now. Keep it, though it comes out about the same size as what
-it replaces, and what it buys is coverage.
+*Completed; superseded by [layered-spec-plan.md](layered-spec-plan.md).* Prototyped in
+[parameter-sketch.md](parameter-sketch.md) and `modflow-devtools#417`
+(`binding-params`), then evaluated against the full simulation graph and superseded by
+[layered-spec-plan.md](layered-spec-plan.md).
 
-- [x] Do "To do when this goes in" there on a devtools branch. Done on `binding-params`
-  (`/Users/wbonelli/dev/modflow-devtools-binding-params`), with one change from the sketch:
-  parameters are passed at the call site. A component's `params` is a signature (`type`, optional
-  `rule`), and the `file` field that binds it passes `args`, each naming one binding-row column or
-  one of the binder's own parameters. The sketch's `from` is gone, and so are `obstype`'s `fk` and
-  the reserved `observations` key. The owner is implicit, so `utl-obs` declares nothing.
-  [binding-navigation.md](binding-navigation.md#where-this-starts) has the details
-- [x] Push and open the PR: devtools #417, a draft, at `5f4a3c19` on the fork
-- [ ] Review of #417, and merge
+- [x] Prototype call-site `params`/`args` on devtools' `binding-params` branch and open draft PR
+      devtools #417 (`5f4a3c19`, later updated to `15a590c3`)
+- [x] Evaluate #417 and [flow-model-param.md](flow-model-param.md) against the full domain model:
+      concluded that tree-based parameter passing over-complicates the file IDL for 5 binding sites
+      while leaving `flow_model`, `no_advanced_transport`, `mover_enabled`, and `utl-obs` outside
+      the mechanism
+- [ ] Park/close devtools #417 (Phase 0 of [layered-spec-plan.md](layered-spec-plan.md))
 
 ### 4. Binding navigation, and one conversion
 
-Planned in [binding-navigation.md](binding-navigation.md). The flopy4 side waits for devtools'
-`binding-params` (#417) to merge. A devtools follow-up, making `flow_model` a parameter, is planned in
-[flow-model-param.md](flow-model-param.md).
+*Moved to Phase 5 of [layered-spec-plan.md](layered-spec-plan.md).* Updated in
+[binding-navigation.md](binding-navigation.md) to build on Phases 1–4 of
+[layered-spec-plan.md](layered-spec-plan.md) (`hosts`-backed attributes on `Exchange`, `Solution`,
+`Package`, and `Spc`/`Spca`, plus Layer 2 relational rules for cross-component keys and the 22
+missed `OBS` checks) instead of devtools #417 and [flow-model-param.md](flow-model-param.md).
 
-Steps 5 and 6 of the overview. This is the real test of the construct: if `Spc.target` and
-`Mvr.model1` don't both come from one resolver, it isn't what it claims to be. `Obs.target` is
-now just the owner. Two notes from the export:
+Two notes from the export still apply:
 
-- `keys.py` can check OBS ids against the owner's `[observations]`; whether that's enough is an
-  open question in the plan.
+- `keys.py` missed 22 broken OBS copies; Layer 2 relational rules over `[observations]` cover
+  them cleanly.
 - RCHA is much more common than the plan thought, at 92 packages in 87 models, and
   `v_rch_rate` has now run on real data, so RCHA ↔ RCH has a test bed. Its static part stops at
   `FIXED_CELL`: without it, MF6 moves recharge to the highest active cell at run time.
 
 ### 5. Run the rules on models they haven't seen
 
-The missing number. Freeze `schema.sql`, `rules.sql` and the exporter at a commit, and don't
-touch them until the first run is sorted.
+*Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* The missing number — now the
+exit gate for Phase 4. Freeze `logical/`, `rules/constraints.dl`, the
+generated SQLite schema/views, and the exporter at a commit, and don't touch them until the first
+run is sorted.
 
 - **Models:** `modflow6-examples` (7 built, 76 scripts), and MF6's autotests beyond the 23
   modules already used (457 in all). Prefer those with components the slice models but the
@@ -160,49 +173,41 @@ seen. No new sum type.
 
 ### 6. Stop views failing silently
 
-Two silent failures in one stage is too many to leave to care. This is worth doing even if the
-slice is never used again, since it's a lesson for any checker built on it.
+*Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* Two silent failures in one
+stage is too many to leave to care. In Phase 4, type-checking `rules/constraints.dl`
+against `logical/` tables and columns catches typo'd joins before compilation; the SQLite
+compiler also applies these safeguards:
 
-- [ ] Make every model and package name column `COLLATE NOCASE`, so the whole class of case
-  mistake goes, rather than fixing joins one at a time
-- [ ] Test every `r_*` and `w_*` view on a real model's data, not only on the fixture. A view
-  with no broken copy that fires it gets reported. Today, each view's test uses the fixture, and
-  the broken real models fire only some of the views
+- [ ] Emit `COLLATE NOCASE` on every generated model and package name column, so the whole class
+  of case mistake disappears
+- [ ] Test every generated `r_*` and `w_*` SQL view on a real model's data, not only on the
+  fixture. A view with no broken copy that fires it gets reported
 - [ ] Report a view that has rows to apply to, and whose join finds none
 
 **Done when** the report lists each view as fired on real data, or as untested, with a reason.
 
 ### 7. Try generating one package's DDL from its DFN
 
-The test of the proposal. Extend `gen_catalog.py` to write the tables for two packages:
-**WEL**, as the plain case, and **MAW**, which has scoped keys, a union, `when` and propagated
-dimensions.
+*Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* Replaces the earlier "one
+package from its DFN" spike with compiling `logical/` (entity graph, roles,
+period persistence, and `concepts/` overrides) plus `rules/constraints.dl` into SQLite DDL and
+views, starting with **WEL** and **MAW** and scaling across the slice.
 
-- Generate the tables, keys, CHECKs and propagated columns.
-- Run `test_slice.py`'s rule tests for those packages against the generated DDL.
-- Count three things: constraints generated, constraints that needed a new DFN field, and
-  constraints that had to stay by hand.
+- Generate the tables, keys, CHECKs, propagated columns, and SQL views.
+- Run `test_slice.py`'s rule tests against the generated DDL and views.
+- Count constraints generated cleanly versus constraints that still need hand-written checks.
 
-**Fails if** more than a quarter of those packages' declared constraints stay by hand, or the
-DFN needs a construct used only to serve generation. Then the DFN isn't enough, and the choice
-is between a richer spec language and giving up on generating.
-
-**Predictions, written before looking:** keys and ranges generate easily. Propagated columns are
-mechanical once a dimension's owner is known. Period regimes need a new field, since nothing in
-the DFN says "snapshot" or "delta". Row CHECKs like `strt >= bottom` have no home in the DFN.
-
-[parameter-sketch.md](parameter-sketch.md#why-this-isnt-name-again) says how parameters become
-columns, so this can start from that.
+**Fails if** compiling `rules/constraints.dl` requires a general-purpose expression language, or
+more than a quarter of declared constraints still have to be written by hand.
 
 ### 8. Post
 
-[Step 7 of the overview](overview.md#plan) said to post after steps 3 and 4 there, which are now
-both done. There's a draft for discussion, `discussion-relational-results.md` in the main
-checkout, which predates the sketch and doesn't cover its results.
+*Moved to Phase 6 of [layered-spec-plan.md](layered-spec-plan.md).* There's an earlier draft,
+`discussion-relational-results.md` in the main checkout, which predates the layered plan.
 
-- [ ] Add the sketch's results to the draft
-- [ ] Push the slice's branch, if the post links to it
-- [ ] Word its "Next" section for whatever's been filed by then
+- [ ] Update the draft with the layered specification design and empirical results
+- [ ] Push any referenced branch if the post links to it
+- [ ] Post the summary to [discussion #287](https://github.com/modflowpy/pyphoenix-project/discussions/287)
 
 ## Not doing, unless something changes
 

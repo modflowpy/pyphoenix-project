@@ -231,16 +231,15 @@ stable for a release or two.
 
 ## Not before MMP
 
-The rest of the spec research is off the gate. None of it changes what
-testers write:
+The rest of the specification restructuring in [layered-spec-plan.md](layered-spec-plan.md) is
+off the MMP gate. None of it changes what testers write:
 
-- the DDL slice and parameter syntax sketch (overview steps 3–4);
-- conversions between layouts (RCH ↔ RCHA by densify and sparsify,
-  overview step 6), which are additive;
-- logical annotations in the DFN schema, in devtools 2.0 if ready before
-  the release candidates, otherwise in a later minor version;
-- `source`/derivation metadata for modflowapi's memory catalog;
-- the MF6 NetCDF format conversation.
+- Phases 0–4 of [layered-spec-plan.md](layered-spec-plan.md) (`logical/`, slimmed
+  `formats/mf6_files/` with `hosts`, decoupled `formats/mf6_memory/`, and `rules/constraints.dl`
+  compiled to SQLite/Python), in `modflow-devtools` 2.0 if ready before the release candidates,
+  otherwise in a later minor version;
+- conversions between layouts (`RCH ↔ RCHA`, `WEL ↔ WELG`, Phase 5), which are additive;
+- the MF6 NetCDF format conversation (`formats/mf6_netcdf/`).
 
 ## Open questions
 

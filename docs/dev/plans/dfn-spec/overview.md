@@ -2,21 +2,26 @@
 
 Research on whether the DFN spec should describe MF6 input at two levels,
 logical and layout, and what that means for flopy4 ([discussion
-#287][d287]). This is the entry point: it defines the vocabulary the other
-docs in this folder use, states the hypotheses and the evidence so far,
-and lists the next steps. [layout-logical-decisions.md](layout-logical-decisions.md)
-applies the rule to specific flopy4 issues.
+#287][d287]). This is the research entry point: it defines the vocabulary
+the other docs in this folder use, states the hypotheses (H1–H5) and the
+empirical evidence from Steps 1–4, and links to the active phased
+architecture plan in [layered-spec-plan.md](layered-spec-plan.md).
+[layout-logical-decisions.md](layout-logical-decisions.md) applies the
+layout/logical rule to specific flopy4 issues.
 
 | Doc | What it is |
 |---|---|
-| this one | concepts, hypotheses, plan |
-| [factoring.md](factoring.md) | the design rule: where a constraint or format fact belongs, and what stays out of the DFN |
-| [option-classification.md](option-classification.md) | every DFN option labelled layout, logical or output |
+| this one | concepts, hypotheses, empirical evidence, research plan |
+| [layered-spec-plan.md](layered-spec-plan.md) | **active architecture & execution plan:** logical schema graph, Datalog relational rules, and lean encoding IDLs (`hosts`), superseding devtools #417 |
+| [factoring.md](factoring.md) | the design rule: where a constraint or format fact belongs across the layers, classes, and codec |
+| [option-classification.md](option-classification.md) | every DFN option labelled layout, logical, directive, or mixed |
 | [constraint-audit.md](constraint-audit.md) | the kinds of constraint a valid simulation must satisfy, and where each is enforced |
 | [dfn-gaps.md](dfn-gaps.md) | what those two studies found missing from the DFNs and the memory catalog, for MF6 and devtools developers |
 | [layout-logical-decisions.md](layout-logical-decisions.md) | the rule applied to open MMP issues (#226, #229, #259, #345, #523) |
 | [schema-polymorphism.md](schema-polymorphism.md) | how #287's variants relate to devtools' component key roles |
-| [ddl-export.md](ddl-export.md) | working plan, not started: run the DDL slice's rules on real models |
+| [ddl-export.md](ddl-export.md) | completed: ran the DDL slice's rules on 260 corpus models and 49 built models |
+| [ddl-next-steps.md](ddl-next-steps.md) | post-DDL findings and follow-ups; remaining items folded into [layered-spec-plan.md](layered-spec-plan.md) |
+| [binding-navigation.md](binding-navigation.md) | flopy4 navigation, validation, and `RCHA ↔ RCH` conversion (Phase 5 of the layered plan) |
 | `data/` | scripts and CSVs behind the two studies |
 
 [d287]: https://github.com/modflowpy/pyphoenix-project/discussions/287
@@ -398,11 +403,16 @@ file can state its binding arguments, and MF6 rejects it whenever they
 disagree with the binding (`gwf-mvr.f90:785-798`). With a `models`
 parameter, the option goes away.
 
-**Evidence:** supported by the constraint audit, and in part by
-[parameter-sketch.md](parameter-sketch.md). The construct holds, at about the size of what it
-replaces rather than smaller. It corrects this section: `utl-ts`, `utl-tas` and `grid` need no
-parameter, `models` is two names, `MODELNAMES` stays in the file format, the rule registry goes to
-three rather than one, and co-occurrence rules don't fit.
+**Evidence:** initially supported by the constraint audit, then **refuted as a per-file DFN
+mechanism** after prototyping [parameter-sketch.md](parameter-sketch.md), `modflow-devtools#417`
+(`binding-params`), and [flow-model-param.md](flow-model-param.md). Modeling a small, fixed-depth
+simulation graph via Knuth attribute-grammar parameters on per-file DFNs added substantial
+machinery (`params`, `File.args`, 5-field `ForeignKey`, copy rules) for only 5 binding sites
+while leaving `flow_model`, `no_advanced_transport`, `mover_enabled`, and `utl-obs` outside the
+mechanism. The underlying relational reading ("a parent key column serialized on a parent file's
+binding row") still holds—and is captured cleanly by separating the **logical schema** (graph
+entities and arrows) and **relational rules** (Datalog) from **parent-hosted fields (`hosts`)**
+in the file layout IDL. See [layered-spec-plan.md](layered-spec-plan.md).
 
 ### H4: SPC/SPCA pairing is a key-kind match
 
@@ -469,22 +479,20 @@ placing a constraint and when the spec should stop growing:
 
 ## Plan
 
-In order. Each step answers a question and is cheap to abandon.
+In order. Steps 1–4 are complete and established the evidence for separating the logical schema,
+relational rules, and encoding IDLs. Following the evaluation of `modflow-devtools#417`, the
+remaining work (Steps 5–7 and the DFN v2.0 restructuring) is organized into Phases 0–6 of
+[layered-spec-plan.md](layered-spec-plan.md).
 
-| # | Step | Where |
-|---|---|---|
-| 1 | **Option classification.** Label every DFN option, with a failure threshold fixed beforehand. | desk |
-| 2 | **Constraint audit.** Classify the constraints a valid simulation must satisfy by kind, level, DFN coverage and the database construct each would need. | desk |
-| 3 | **DDL slice.** Hand-write SQL DDL for a slice of components covering every hard case. | devtools |
-| 4 | **Parameter syntax sketch.** Write `[params]` for SPC, MVR, GNC, OBS and TS, and rewrite the rules in it. | devtools, paper only |
-| 5 | **Binding-graph navigation.** `Spc.target`, `Mvr.models`, `Obs.target`, `Model.flow_model`, implemented once. | flopy4 |
-| 6 | **One conversion end to end.** RCHA ↔ RCH through an explicit logical intermediate. | flopy4 |
-| 7 | **Post** a summary to #287, after steps 3-4. | GitHub |
-
-Steps 1 and 2 are done: the split holds for options
-([option-classification.md](option-classification.md)), and the layering
-holds for constraints, with `when` and binding fitting one form
-([constraint-audit.md](constraint-audit.md)).
+| # | Step | Status | Where |
+|---|---|---|---|
+| 1 | **Option classification.** Label every DFN option, with a failure threshold fixed beforehand. | Done ([option-classification.md](option-classification.md)) | desk |
+| 2 | **Constraint audit.** Classify the constraints a valid simulation must satisfy by kind, level, DFN coverage and the database construct each would need. | Done ([constraint-audit.md](constraint-audit.md)) | desk |
+| 3 | **DDL slice.** Hand-write SQL DDL for a slice of components covering every hard case, and run on real models. | Done ([ddl-export.md](ddl-export.md)) | devtools |
+| 4 | **Parameter syntax sketch.** Write `[params]` for SPC, MVR, GNC, OBS and TS, and prototype in devtools #417. | Done; superseded by [layered-spec-plan.md](layered-spec-plan.md) | devtools |
+| 5 | **Layered spec + binding-graph navigation.** Implement `logical/`, `rules/`, and `hosts`-based encoding IDLs, then wire `flopy4` navigation and validation (`OBS` included). | Active: Phases 0–5 of [layered-spec-plan.md](layered-spec-plan.md) and [binding-navigation.md](binding-navigation.md) | devtools + flopy4 |
+| 6 | **One conversion end to end.** RCHA ↔ RCH (and WEL ↔ WELG) through an explicit logical intermediate. | Active: Phase 5 of [layered-spec-plan.md](layered-spec-plan.md) and [binding-navigation.md](binding-navigation.md) | flopy4 |
+| 7 | **Post** a summary to #287 and publish `modflow-devtools` 2.0. | Planned: Phase 6 of [layered-spec-plan.md](layered-spec-plan.md) | GitHub |
 
 ### Step 3: the DDL slice
 
@@ -582,31 +590,28 @@ the ones below: a frozen run on unseen models, and generating DDL from the DFNs.
 
 ### Step 4: parameter syntax sketch
 
-Done: [parameter-sketch.md](parameter-sketch.md). What was asked:
+*Completed and superseded by [layered-spec-plan.md](layered-spec-plan.md).* Done in
+[parameter-sketch.md](parameter-sketch.md) and prototyped on `modflow-devtools#417`
+(`binding-params`), with the attribute-grammar analysis in
+[bindings-as-attribute-grammar.md](bindings-as-attribute-grammar.md) and the `flow_model`
+follow-up in [flow-model-param.md](flow-model-param.md).
 
-Write `[params]` (the name is open) for SPC, MVR, GNC, OBS and TS, and how
-binding rows supply them. Rewrite `ssm_package`, `exchange_models` and
-CellID `model` in it. Keep it if the result is smaller than the rules plus
-CellID `model`; drop it otherwise. Also:
-
-- make parameters names that `when` can test;
-- replace MVR `MODELNAMES` with the `models` parameter;
-- check that co-occurrence rules (MVR ⇒ MVT, LKT ⇒ LAK) can be written in
-  the same form.
-
-The DFN's `[observations]` tables (dev3, 63 components) already declare
-observation types on the target package. Build on them rather than adding
-a parallel construct.
+That prototype showed that threading graph relationships through per-file DFN parameters adds
+high conceptual overhead for 5 binding sites while leaving `flow_model`, `no_advanced_transport`,
+`mover_enabled`, and `utl-obs` outside the mechanism. Rather than merging #417, the plan pivots
+to separating the **logical schema** (`logical/`), **relational rules** (`rules/constraints.dl`),
+and **lean encoding IDLs** (`formats/mf6_files/` with `hosts`, plus `formats/mf6_memory/` and
+`formats/mf6_netcdf/`). See [layered-spec-plan.md](layered-spec-plan.md) for the rationale and
+Phases 0–6.
 
 ### Step 5: binding-graph navigation
 
-Add explicit navigation (`Spc.target`, `Mvr.models`, `Obs.target`,
-`Model.flow_model`), implemented once over the binding graph, and have
-`keys.py` and reference fields
-([../archive/reference-fields-notes.md](../archive/reference-fields-notes.md))
-both use it. This is worth doing whatever happens in the spec, because both
-already need it. #226 and #259 need the same attach operation; see
-[layout-logical-decisions.md](layout-logical-decisions.md).
+Now Phase 5 of [layered-spec-plan.md](layered-spec-plan.md) (detailed in
+[binding-navigation.md](binding-navigation.md)): generate `hosts`-backed attributes uniformly on
+`Exchange`, `Solution`, `Package`, and `Spc`/`Spca`, simplify `LoadContext` to read
+`Exchange.(model1, model2)` directly, and evaluate Layer 2 relational rules for cross-component
+keys and the 22 previously missed `OBS` checks. #226 and #259 share the same attach operation;
+see [layout-logical-decisions.md](layout-logical-decisions.md).
 
 ### Step 6: one conversion
 

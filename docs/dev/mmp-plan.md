@@ -127,7 +127,8 @@ candidates can follow MMP.
   Track C (period data and arrays). Keep Track C changes scoped until the
   harness is running.
 - `#226` (packages without a grid), `#259` (parent/child initialization), and
-  `#287`'s binding-graph navigation (`Spc.target`, `Model.flow_model`, etc.)
+  `#287`'s `hosts`-based navigation (`Exchange.(model1, model2)`, `Spc.flow_package`,
+  `Model.flow_model`, see [`layered-spec-plan.md`](plans/dfn-spec/layered-spec-plan.md) Phase 5)
   all depend on the same attach operation and should be designed together so
   the relationship is not maintained in two places.
 - Track A's two comparisons check different properties: round-trip (FUNC-7)

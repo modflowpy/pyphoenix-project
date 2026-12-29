@@ -3,6 +3,13 @@
 Written 2026-11-11. A follow-up to devtools' `binding-params` branch, for a separate PR after it
 merges. Nothing here is started.
 
+> **Superseded (2026-12-28):** Replaced by [layered-spec-plan.md](layered-spec-plan.md). Extending
+> `File.args` with a reverse-join query DSL (`{from, component, take}`) and copy rules on
+> `gwt-nam`/`gwe-nam` demonstrated the limits of encoding a simulation graph inside a tree-shaped
+> per-file DFN. In the layered specification, `flow_model(tm, fm)` is a 2-line derived relation in
+> `rules/constraints.dl` over `Exchange.(model1, model2)` in `logical/simulation.toml`. Kept here
+> for its rationale.
+
 ## The situation
 
 SSM's `sources.pname` and `fileinput.pname` name a package of the flow model paired with SSM's

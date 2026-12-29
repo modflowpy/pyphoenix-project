@@ -31,8 +31,11 @@ parentheses when it clarifies a design question.
 | **`bound`** | Key role for a package whose rows define boundary entries. In prose, use "feature", "list entry", or "grid entry". | `bound`, `nbound` in Fortran source | | |
 | **binding** | A row or option in one input file that attaches another component to the simulation (e.g. a `PACKAGES` row or `OBS6 FILEIN`) | | | |
 | **binding arguments** | Context supplied by the binding rather than the bound file itself, such as the two models connected by an exchange | | | |
+| **parent-hosted field** (`hosts`) | A logical attribute or graph arrow of a child component that MODFLOW 6 serializes on a parent file's binding row (e.g. `Exchange.model1`/`model2` on `sim-nam` `EXCHANGES`, `Spc.flow_package` on `ssm` `FILEINPUT`) | | | layout lens |
 | **layout** | How a MODFLOW 6 input file serializes data: blocks, keywords, list vs. array input form, control records (`CONSTANT`, `INTERNAL`, `OPEN/CLOSE`), `LAYERED`, and scale factors | | | physical schema |
-| **logical** | The underlying model data independent of serialization: tables, columns, keys, and settings that affect what MODFLOW 6 computes | | | logical schema |
+| **logical** | The underlying model data independent of serialization: tables, columns, keys, and settings that affect what MODFLOW 6 computes | | | logical schema, ACSet |
+| **encoding IDL** | A per-format interface definition specifying wire or memory layout and lenses to the logical schema (input files, runtime memory, NetCDF profile) | DFN | DFN | IDL |
+| **relational rule** | A declarative cross-component derived relation or validity invariant over the logical schema (authored in a non-Turing-complete Datalog subset and compilable to SQL views or Python checks) | | | Datalog |
 | **runtime memory** | MODFLOW 6's internal runtime variables, as listed in the DFN `[memory]` catalog. This is a distinct level from the logical schema. | memory | | |
 | **option label** | Classification of a DFN option: **layout** (re-encoding data preserves model results), **logical** (describes model physics or structure), **directive** (controls execution, output, or checks only), or **mixed** (only CSUB's `HEAD_BASED`) | | | |
 | **`schema` option** | An option that determines which logical columns or tables exist, or what other components may reference (`AUXILIARY`, `BOUNDNAMES`, `SORPTION`). Carried as an attribute separate from the option label. | | | row polymorphism, dependent record |
@@ -63,7 +66,7 @@ the remaining senses:
 | **spec** | Do not use bare | "DFN spec", "representation spec" |
 | **view** | Computed from held component data | "SQL view", "row proxy" (for a row wrapper over `ItemTable`) |
 | **context** | Do not use bare | "binding arguments", `WorkspaceComponent`, `RowContext`, "memory context" |
-| **rule** | Do not use bare | "named rule" (in a DFN), "layout preservation", "rewrite rule" (in the codemod), "constraint" (validity requirement on a simulation) |
+| **rule** | Do not use bare | "named rule" (in a legacy DFN), "relational rule" (in Datalog), "layout preservation", "rewrite rule" (in the codemod), "constraint" (validity requirement on a simulation) |
 | **tag** | Do not use bare | "tagged" (DFN key), "type tag", "discriminator", "option attribute" (for `binding` and `schema`) |
 | **contract** | Do not use bare | "sync contract", "data contract", "import-linter contract", "input constraints" |
 | **schema** | Do not use bare | "DFN schema version", "`schema` option", "representation" (for xarray export), "database schema" |

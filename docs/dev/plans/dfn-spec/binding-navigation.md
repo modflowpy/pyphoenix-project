@@ -1,108 +1,80 @@
 # Binding navigation, and one conversion
 
-Written 2026-11-11. This is step 4 of [ddl-next-steps.md](ddl-next-steps.md#4-binding-navigation-and-one-conversion),
-which is steps 5 and 6 of the [overview](overview.md#step-5-binding-graph-navigation). Nothing here
-is started.
+Written 2026-11-11; updated 2026-12-28 for [layered-spec-plan.md](layered-spec-plan.md). This is
+Phase 5 of [layered-spec-plan.md](layered-spec-plan.md) (originally step 4 of
+[ddl-next-steps.md](ddl-next-steps.md#4-binding-navigation-and-one-conversion) and steps 5–6 of
+[overview.md](overview.md#step-5-binding-graph-navigation)). Nothing here is started.
 
 ## Where this starts
 
-Step 3 put binding parameters in the DFN schema, on devtools' `binding-params` branch
-(`/Users/wbonelli/dev/modflow-devtools-binding-params`). It went past the
-[sketch](parameter-sketch.md) in one way that matters here: binding now works like a function call.
+This note originally assumed `modflow-devtools#417` (`binding-params`) would merge and `flopy4`
+would evaluate inherited `params`/`args` with a demand-driven `param()` resolver (analyzed in
+[bindings-as-attribute-grammar.md](bindings-as-attribute-grammar.md), with `flow_model`
+explored in [flow-model-param.md](flow-model-param.md)).
 
-- A component declares `params` as a signature, with `type` and an optional `rule`.
-- The `file` field that binds it passes `args`. Each argument names exactly one thing: a column of
-  the binding row, following its `fk`, or one of the binder's own parameters.
-- The binder isn't a parameter. It's the file's owner, as `self` is, so `utl-obs` declares none.
-- An unpassed parameter is unset: GNC and MVR under a model get no models.
-- `flow_model` stays a rule. No binding edge reaches a transport model from its flow model, so
-  that one lookup runs backward, from the model to the exchanges that name it. A follow-up could
-  make it a parameter, passed by `mfsim.nam`, which has the pairing: see
-  [flow-model-param.md](flow-model-param.md).
+[layered-spec-plan.md](layered-spec-plan.md) replaces `params`/`args` with two simpler pieces:
 
-| Binder's `file` field | Passes | To |
-|---|---|---|
-| `sim-nam` `exchanges.exgfile` | `{ model1 = "exgmnamea", model2 = "exgmnameb" }` | all 8 exchanges |
-| `exg-gwfgwf` `mvr6_filename`, `gnc6_filename` | `{ model1 = "model1", model2 = "model2" }` | `gwf-mvr`, `gwf-gnc` |
-| `gwt-ssm`, `gwe-ssm` `fileinput.spc6_filename` | `{ target = "pname" }` | `utl-spc`, `utl-spca` |
+- **Parent-hosted fields (`hosts`) in `formats/mf6_files/`** declare which logical attributes of
+  a child component live on the parent's binding row:
 
-**The flopy4 side waits** until the DFNs switch: the branch merges, and flopy4 regenerates against
-it. Parts A and B below are flopy4. Part C, the conversion, depends on none of this and can start
-any time.
+  | Binder's `file` field | `hosts` mapping | Child entity |
+  |---|---|---|
+  | `sim-nam` `exchanges.exgfile` | `{ model1 = "exgmnamea", model2 = "exgmnameb" }` | `Exchange` (all 8 exchanges) |
+  | `sim-nam` `solutiongroup` | `{ models = "slnmnames" }` | `Solution` |
+  | `model-nam` `packages.fname` | `{ name = "pname" }` | `Package` |
+  | `gwt-ssm`, `gwe-ssm` `fileinput.spc6_filename` | `{ flow_package = "pname" }` | `Spc`, `Spca` |
+  | `gwf-lak` `tables` | `{ lakeno = "lakeno" }` | `Laktab` |
 
-[bindings-as-attribute-grammar.md](bindings-as-attribute-grammar.md) maps this onto attribute
-grammars, and draws some predictions for the design below from it.
+  `gwf-mvr` and `gwf-gnc` need no parameters and `exg-gwfgwf` needs no copy rules: `Mvr` and
+  `Gnc` simply inspect their owner (`Model` or `Exchange`, which already holds `model1`/`model2`).
+- **Layer 2 relational rules (`rules/constraints.dl`)** express `flow_model`, `mvr_model`,
+  `no_advanced_transport`, `mover_enabled`, role keys (`mover_provider`, `mover_receiver`,
+  `bound`, `layer_array_bound`), and `OBS` target/id dispatch uniformly over the simulation graph.
+
+**The flopy4 side waits** for Phases 1–4 of [layered-spec-plan.md](layered-spec-plan.md) to land
+in `modflow-devtools` (Parts A and B below). Part C, the `RCHA ↔ RCH` conversion, depends only
+on the logical model in `logical/concepts/recharge.toml` and can start independently.
 
 ## The goal
 
-Simpler concepts in the spec, and simpler code in flopy4. Where the two conflict, or where either
-grows, stop and decide rather than build through it.
+Simpler concepts in the specification, and simpler code in flopy4. Where the two conflict, or
+where either grows, stop and decide rather than build through it.
 
-**The test of the construct:** every parameter in a real simulation resolves from its binder's
-`args`, along binding edges, using one function. The owner is implicit. `flow_model` is the only
-lookup that runs backward. Anything else that needs its own search is a finding, to record and
-not to work around.
+**The test of the design:** every parent-hosted attribute (`Exchange.(model1, model2)`,
+`Solution.models`, `Package.name`, `Spc.flow_package`) is generated and attached by one uniform
+`hosts` mechanism, `LoadContext` reads `Exchange.(model1, model2)` directly, and all
+cross-component reference checks (including `flow_model`, `MVR`, `SPC`/`SPCA`, and `OBS`) come
+from Layer 2 rules rather than hand-written tree searches in `keys.py`.
 
-## Before the flopy4 side
+## Resolved design questions
 
-Settle these before the branch merges, since flopy4 would be written against them. Each is short.
-
-- [x] **Unset vs. default.** Done in `896a2050`. Say in `dfnspec.md` that unset means null everywhere, and that a
-  cellid whose model is null means its owner's model. Today, GNC's cellid reads unset `model1` as
-  "this model", and MVR's `when = "model2"` reads unset `model2` as absent. Both behaviours are
-  right, but they read as two meanings of "unset".
-- [x] **An argument may go through a rule.** Done in `896a2050`. SSM's `pname`, which `target` is passed, has
-  `rule = "flow_model"` on its `fk`. Say that following an argument's `fk` applies its rule, and
-  that the parameter's own `rule` (`no_advanced_transport`) applies after that.
-- [ ] **The SSM row** (see open questions).
-- [ ] **The OBS checks** (see open questions).
-- [x] Update `ddl-next-steps.md`'s step 3 entry.
-- [x] Push `216c8d75` and `896a2050`: on the fork, in devtools #417 (draft).
-
-## Open questions
+The two open questions from the earlier `binding-params` draft settle directly under the layered
+specification:
 
 ### The SSM row
 
-A parameter comes from the binding row. flopy4 has two kinds of binding row:
+*Resolved by `hosts`.* Previously, name-file rows (`sim-nam` `exchanges`, `model-nam` `packages`) spread their columns
+onto the child as reference fields, whereas SSM's `Fileinput(pname, spc)` forced `keys.py` to
+scan the parent (`_binding_package`).
 
-- **Name-file rows** (`sim-nam`'s `models` and `exchanges`, a model's `packages`) aren't stored as
-  rows. Their columns are spread onto the child: `exchange.exgmnamea` already holds the model
-  object, as a reference field. So `Exchange.model1` exists today, under another name.
-- **Other rows** are real rows in the parent. SSM's `Fileinput(pname, spc)` holds the SPC file as
-  a field. `keys.py` gets back to that row by scanning the parent (`_binding_package`).
-
-`args` on a name-file row is the mapping codegen needs: it names which column is which
-parameter. The question is the other kind. Can the SPC reach its row without a scan?
-
-- **A back-reference** to the row, set when the child is attached. It's general, but it's new
-  state to keep right on every attach and copy.
-- **Spread SSM's row onto the SPC**, as name-file rows are. It's uniform, but `pname` is SSM's
-  data, so it would be duplicated, or moved out of SSM.
-- **Keep the scan,** inside the one resolver, for non-name-file rows. There are only two binders
-  (the SSMs), so it's cheap, but it's a second path.
-
-Open decision; whichever option is chosen should also cover `LoadContext.models` (below).
-
-The [attribute grammar reading](bindings-as-attribute-grammar.md#what-it-suggests-for-flopy4)
-leans to the back-reference. An argument is an equation of the binding, so evaluating it needs the
-binding row, and name-file children already have theirs, spread onto them. A back-reference gives
-every child the same thing.
+With `hosts = { flow_package = "pname" }` on `gwt-ssm` / `gwe-ssm` `fileinput.spc6_filename`,
+SSM's binding row follows the exact same rule as name-file rows: `Spc` and `Spca` carry
+`flow_package` directly (attached by the same attach operation used by #226 and #259), and the
+SSM writer emits `fileinput`'s `pname` column from `spc.flow_package` (or keeps both synchronized
+through the attach hook). No parent scan and no special back-reference path are needed.
 
 ### The OBS checks
 
-`keys.py` misses 22 broken OBS copies that MF6 rejects. Those were the sketch's main argument for
-parameters. The branch dropped `obstype`'s `fk` and the reserved `observations` key. That was
-right, since a reserved name is a one-off, but now nothing in the DFN declares the check.
+*Resolved by Layer 2 relational rules.* `keys.py` misses 22 broken OBS copies that MF6 rejects. Because `utl-obs` fell outside PR #417's
+`params`, nothing in the DFN declared the check.
 
-The spec already says the target's `[observations]` table declares its types, and picks the arm
-for `id` and `id2`. The question is whether that sentence is enough for a consumer to check:
+Under [layered-spec-plan.md](layered-spec-plan.md), `formats/mf6_files/` keeps each target
+package's `[observations]` wire forms (which `utl-obs` needs at parse time), and
+`rules/constraints.dl` expresses the full OBS validity checks directly against `owner(obs)`:
 
-- that `obstype` is one of the target's types;
-- that `id` and `id2` name rows of the target, by position, boundname or cellid, for that type.
-
-If it is, the check is generic code over `[observations]`, and the DFN needs nothing. If not,
-decide what's missing. Start from the 22 copies: sort them by which of the two checks catches
-them.
+- `obstype` is one of the owning component's declared observation types;
+- `id` and `id2` match the owning component's valid keys (index, cellid, or boundname when the
+  target's `BOUNDNAMES` option is set).
 
 ## A: navigation in flopy4
 
@@ -112,70 +84,57 @@ Navigation is spread over several mechanisms, each with its own lookup:
 
 | Where | What | Becomes |
 |---|---|---|
-| `keys.py` `_unbound` | walks up to the nearest ancestor with references (MVR's `mname`) | `param()` |
-| `keys.py` `_binding_package`, `_ssm_package` | scans the parent for the row holding this file (SPC) | `param()`, plus the `no_advanced_transport` rule |
-| `keys.py` `_flow_model` | finds exchanges that name the model | the `flow_model` rule, on `Model.exchanges` |
-| `keys.py` `_context`, `_instance`, `_row` | follow a path `fk` | stay. Path `fk`s aren't parameters |
-| reference fields (`flopy4/spec.py`, #501) | a name-file row's model names, on the child | generated parameters |
-| `LoadContext.models`, `_exchange_widths` | an exchange's models, by position `"1"`, `"2"`, inherited by GNC, MVR and OBS when loading | `param()`, by name |
-| `gwf/mvr.py` | `rule="exchange_models"` on `mname`, `mname1`, `mname2` | `fk` to `model1`, `model2` (regenerated) |
-| `utl/spc.py` | `rule="ssm_package"` on `bndno` | `key="bound", param="target"` (regenerated) |
-| 6 generated classes | `cellid_(model="1")` and `"2"` | `"model1"`, `"model2"` (regenerated) |
+| `keys.py` `_unbound` | walks up to the nearest ancestor with references (MVR's `mname`) | Layer 2 `mvr_model(mvr, m)` rule over `owner(mvr)` |
+| `keys.py` `_binding_package`, `_ssm_package` | scans the parent for the row holding this file (SPC) | `hosts`-backed `Spc.flow_package` + Layer 2 `apt_paired` rule |
+| `keys.py` `_flow_model` | finds exchanges that name the model | Layer 2 `flow_model(tm, fm)` rule (and `Model.flow_model` helper over `sim.exchanges`) |
+| `keys.py` `_context`, `_instance`, `_row` | follow a local path `fk` | stay for local FKs; cross-component FKs move to Layer 2 |
+| reference fields (`flopy4/spec.py`, #501) | a name-file row's model names, on the child | generated from `hosts` in `formats/mf6_files/` |
+| `LoadContext.models`, `_exchange_widths` | an exchange's models, by position `"1"`, `"2"`, inherited by GNC, MVR and OBS when loading | read `Exchange.(model1, model2)` directly (keyed by `"model1"`, `"model2"`) |
+| `gwf/mvr.py` | `rule="exchange_models"` on `mname`, `mname1`, `mname2` | Layer 2 `mvr_model` check (no cross-component `fk` in file IDL) |
+| `utl/spc.py` | `rule="ssm_package"` on `bndno` | Layer 2 `role_key(fp, "bound", n)` check |
+| 6 generated classes | `cellid_(model="1")` and `"2"` | `cellid_(model="model1")` and `"model2"` (regenerated) |
 
 ### The design
 
-- **Parameters are generated attributes on the child,** from its DFN's `params`. Reference fields
-  become the case where the argument names a name-file row column. The renames come from `args`,
-  so codegen guesses nothing. This replaces the row-column guessing in `binding-rows-plan.md`'s
-  design, and the two plans should agree before either is built.
-- **One resolver,** used by `keys.py`, loading (`LoadContext`) and writing. Roughly:
-  ```python
-  def param(component, name):
-      arg = binding_args(component)[name]       # from the binder's file field
-      if arg is None:
-          return None
-      if arg in component.parent.params:
-          return param(component.parent, arg)
-      return follow_fk(binding_row(component), arg)  # applies the fk's rule
-  ```
-  Then the parameter's own `rule`, if any. `binding_row` is the SSM row question. In attribute
-  grammar terms this is a demand-driven evaluator of inherited attributes, with three kinds of
-  equation: a copy rule (the parent's parameter), a reference (a row column's `fk`), or null.
-- **No caching, at first.** The tree is mutable, and no chain is longer than two links (`sim-nam`
-  to the exchange to the mover), so a cache would cost invalidation for little gain. Add one only
-  if profiling asks for it.
-- **`flow_model` reads `Model.exchanges`,** which already collects the exchanges naming a model: a
-  collection attribute. Nothing else in the design should need one. If something does, it's a
-  finding.
-- **The owner is `_parent`.** `Obs.target` is just that, with no parameter.
-- **Writers set `MODELNAMES`** from `model2`, so users never do. Its `when = "model2"` with
-  `optional = false` says when it's written.
+- **`hosts`-backed attributes are generated uniformly on children.** `Exchange.(model1, model2)`,
+  `Solution.models`, `Package.name`, and `Spc.flow_package` all come from `hosts` on the binding
+  `file` field in `formats/mf6_files/`, validated against `logical/simulation.toml`. This replaces
+  both row-column guessing and the `binding-params` `param()` evaluator.
+- **No copy rules and no demand-driven parameter cache.** `Mvr` and `Gnc` simply check whether
+  their `parent` is a `Model` or an `Exchange` (which already owns `model1` and `model2`).
+- **`Model.flow_model` is a graph view over `Simulation.exchanges`** (matching `flow_model(tm, fm)`
+  in `rules/constraints.dl`). No reverse-join DSL or copy rule on `gwt-nam`/`gwe-nam` is needed.
+- **The owner is `_parent`.** `Obs.target` is simply its owner (`_parent`).
+- **Writers derive `MODELNAMES`** from `isinstance(mvr.parent, Exchange)`, as declared by its
+  `layout` option label in `logical/` + `formats/mf6_files/`, so users never set it manually.
 
 ### Tasks
 
-- [ ] Regenerate against the merged branch, and fix what breaks (the table's last three rows)
-- [ ] Generate parameters, and fold reference fields into them
-- [ ] The resolver, with `binding_row` as decided
-- [ ] Move `LoadContext.models` onto it, keyed by parameter name
-- [ ] Check when loading can resolve `flow_model`. Every parameter is known before its child loads,
-  since the parent's binding row is read first. `flow_model` isn't: it needs `sim-nam`'s
-  exchanges, which come after its models. Find where flopy4 loads exchanges relative to models,
-  and whether a load-time check of SSM's `pname` needs a second pass, or waits until the
-  simulation is built
-- [ ] Implement `flow_model` on `Model.exchanges`
-- [ ] Writers set `MODELNAMES`
-- [ ] Delete what the table says becomes `param()`
+- [ ] Regenerate classes from `formats/mf6_files/` + `logical/` (Phases 1–2 of
+      [layered-spec-plan.md](layered-spec-plan.md))
+- [ ] Generate `hosts`-backed attributes and fold reference fields + SSM `flow_package` into one
+      attach operation (shared with #226 and #259)
+- [ ] Simplify [LoadContext](../../../../flopy4/mf6/load_context.py) to read `Exchange.(model1, model2)`
+      by name (`"model1"`, `"model2"`), removing positional `"1"`/`"2"` widths
+- [ ] Verify load-time ordering for `flow_model`: `mfsim.nam` is parsed before child models load,
+      so `Exchange.(model1, model2)` is available once `mfsim.nam` finishes; cross-component
+      validation of SSM's `pname` runs after the simulation graph is assembled
+- [ ] Expose `Model.flow_model` over `Simulation.exchanges` (consistent with `rules/constraints.dl`)
+- [ ] Derive `MODELNAMES` in the MVR writer from `owner is Exchange`
+- [ ] Delete the ad hoc searches listed in the table above
 
-## B: `keys.py` on the resolver
+## B: `keys.py` and Layer 2 validation
 
-- [ ] `mname`, `mname1`, `mname2` check against `model1` and `model2`
-- [ ] `bndno` checks against `target`'s `bound` key set. A target that doesn't play `bound` is an
-  error, not a skip, so SPC on RCHA or EVTA is reported. This is the role error from step 3's
-  to-do list
-- [ ] SPCA's target is RCHA or EVTA, by its parameter's `type`
-- [ ] The OBS checks, in whatever form the open question settles on
-- [ ] Rerun `key_errors` on the corpus and the 49 built models. Compare with the slice's rules on
-  the 53 and 78 broken copies, as stages 2 and 3 did
+- [ ] Evaluate `rules/constraints.dl` (via compiled Python checks for interactive `validate()`
+      and/or SQLite export for full-simulation validation), covering:
+  - MVR `mname`, `mname1`, `mname2` against `mvr_model(mvr, m)` and `mover_enabled(p)`;
+  - SPC `bndno` against `role_key(fp, "bound", n)` (reporting an error when the target lacks
+    `bound`, such as RCHA or EVTA);
+  - SPCA target against `layer_array_bound` (`RCHA`/`EVTA`);
+  - SSM mutual exclusion of `sources` and `fileinput`, `flow_model`, and `no_advanced_transport`;
+  - OBS `obstype`, `id`, `id2`, and target `BOUNDNAMES` checks.
+- [ ] Rerun validation on the 260 corpus models, the 49 built autotest models, and the 53 + 78
+      broken copies from stages 2–3, confirming all 22 previously missed OBS copies are caught.
 
 ## C: RCHA ↔ RCH
 
@@ -207,11 +166,12 @@ Count before and after, in flopy4:
 
 ## Fails if
 
-- A parameter on a real simulation needs a lookup other than `param()` and `flow_model`.
-- flopy4 ends up with more navigation code than it started with.
-- The OBS checks need a construct used only by OBS.
+- `flopy4` still needs package-specific binding searches outside `hosts` and Layer 2 relational
+  rules.
+- `flopy4` ends up with more navigation and validation code than it started with.
+- The OBS checks need a construct used only by OBS outside `[observations]` + `rules/constraints.dl`.
 
-Then the call-site form isn't enough, and that goes back to the spec before more code.
+Then the layered design has a gap that goes back to `modflow-devtools` before adding workarounds.
 
 ## Predictions, written before looking
 
