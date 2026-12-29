@@ -31,14 +31,25 @@ SPEC_GAPS = {
 }
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--run-equivalence",
+        action="store_true",
+        default=False,
+        help="run MODFLOW 6 execution equivalence tests against FloPy 3",
+    )
+
+
 def pytest_collection_modifyitems(config, items):
     # deselect rather than skip: syrupy fails the session on snapshots
     # unused by selected tests, and a skipped test's snapshot goes unused
     unmet = {model: reason for model, (check, reason) in SPEC_GAPS.items() if not check()}
-    if not unmet:
-        return
+    run_equivalence = config.getoption("--run-equivalence", False)
     keep, drop = [], []
     for item in items:
+        if not run_equivalence and item.get_closest_marker("equivalence"):
+            drop.append(item)
+            continue
         callspec = getattr(item, "callspec", None)
         model = callspec.params.get("model_name") if callspec else None
         (drop if model in unmet else keep).append(item)

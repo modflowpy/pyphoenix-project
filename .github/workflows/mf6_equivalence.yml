@@ -1,0 +1,65 @@
+name: MODFLOW 6 equivalence
+
+# Run MODFLOW 6 on FloPy 3 and FloPy 4 workspaces and compare outputs
+# (test/mf6/test_mf6_equivalence.py). Input diffing runs in ci.yml on every PR.
+
+on:
+  schedule:
+    - cron: '0 8 * * *'  # daily, 8 AM UTC
+  pull_request:
+    types: [opened, reopened, labeled, synchronize]
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  equivalence:
+    name: FloPy 3 vs FloPy 4 equivalence
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'equivalence') ||
+      contains(github.event.pull_request.labels.*.name, 'mf6')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install nightly build
+        uses: modflowpy/install-modflow-action@v1
+        with:
+          repo: modflow6-nightly-build
+
+      - name: Setup pixi
+        uses: prefix-dev/setup-pixi@v0.9.6
+        with:
+          pixi-version: v0.72.0
+          environments: test313
+          activate-environment: true
+
+      - name: Sync devtools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          pixi run -e test313 mf dfns sync
+          pixi run -e test313 mf models sync || echo "::warning::models registry sync failed"
+
+      - name: Show MF6 sync status
+        run: |
+          mf6 -v
+          pixi run -e test313 flopy4 mf6 status
+
+      - name: Run MF6 equivalence tests
+        env:
+          MPLBACKEND: Agg
+        run: >-
+          pixi run -e test313 pytest test/mf6/test_mf6_equivalence.py
+          --run-equivalence -m equivalence -v -n auto --dist worksteal
