@@ -112,12 +112,10 @@ follow `Record.convert`:
 
 ## Steps
 
-1. **Stop `LegacyKwargs.__call__` hiding constructors.** Put it behind
+1. **Stop `LegacyKwargs.__call__` hiding constructors (done in `#556`).** Put it behind
    `if not TYPE_CHECKING:`. Also check `_LegacyInputs` in `disv_methods.py`,
    which the prototype didn't cover. This restores Pyright's types and
-   brings back false errors on plain values, until stubs land. It ships
-   alone, ahead of the other steps, and is tracked in the
-   [backlog](../maintenance/backlog.md).
+   brings back false errors on plain values, until stubs land.
 2. **Survey accepted values.** Fill in the table above, with a parametrized
    runtime test per kind. These tests keep the stubs from promising a form
    the runtime rejects.
@@ -178,15 +176,10 @@ on. mypy users of an installed package only benefit from step 7.
   `("a", "b")`). The rule needs no per-field list, and it keeps `str` off
   keyword-only and numeric records, which have `bool` and `tuple` forms.
 
-## Related bug
+## Related bug (fixed in `#558`)
 
-`Record.convert` drops tokens it doesn't recognize.
-`Gwf(newtonoptions="garbage")` makes the record with `under_relaxation=None`,
-which turns on the Newton formulation, and `Npf(xt3doptions="garbage")` turns
-on XT3D, with no error. `Npf(rewet="garbage")` does raise, because the token
-fills a float field. Stubs would catch these calls statically only where
-`str` is left out, so this needs a runtime fix either way, independent of
-this plan. It's tracked in the [backlog](../maintenance/backlog.md).
+`Record.convert` previously dropped tokens it didn't recognize. `#558` fixed
+this to raise `ValueError` on leftover tokens for Python inputs.
 
 ## Costs
 

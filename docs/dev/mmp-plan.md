@@ -6,7 +6,7 @@ that follow. It serves as a concise index linking to the detailed plans under
 `docs/dev/plans/`; update the status column here as work lands. Every active
 and archived design note is indexed in [plans/README.md](plans/README.md).
 
-Last status refresh: 2026-12-28 (after `#580`–`#593`).
+Last status refresh: 2026-12-28 (after `#580`–`#595`, `upstream/develop` `9fc11be7a`).
 
 ## Release strategy
 
@@ -59,7 +59,7 @@ SRS requirements targeted for MMP (plus the remaining MVP requirement):
 
 | Req | MoSCoW | Status (2026-12-28) | Remaining |
 | --- | --- | --- | --- |
-| FUNC-7 round-trip with identical results (MVP) | C | Not done. [`test.md`](test.md) still has FloPy 3/4 comparison and round-trip checks unchecked. | Track A |
+| FUNC-7 round-trip with identical results (MVP) | C | Partial. Load/write/reload round-trip tests pass on the registry (`test/mf6/test_mf6_io_roundtrip.py`) and MF6 autotest run-and-compare CI landed (`#560`, `#578`). FloPy 3/4 cross-engine equivalence (Tier E) remains. | Track A |
 | FUNC-8 larger-than-memory models | M | Mostly implemented (`#580`–`#591`): streaming writes across formats, lazy load for external arrays and lists, `grid_to_list`, and the large-models guide have landed. Full 133M-cell CONUS target run and construction-peak profiling remain. | Track C, [`out-of-core.md`](plans/xarray/out-of-core.md) |
 | FUNC-18 lazy input everywhere | M | Implemented for griddata, period arrays, and lists (`#580`, `#587`, `#589`); lazy `dense()` remains. | Track C |
 | FUNC-19 lazy load, unchanged write-through | M | Implemented for external arrays (`#582`) and external lists (`#587`, `#590`, `#591`). | Track C (remaining edge cases / target validation) |
@@ -83,8 +83,8 @@ with this document.
 
 - [ ] Tier E (equivalence harness) passes on the registry corpus, with any
   accepted gaps documented (satisfies FUNC-7).
-- [ ] Load/write round-trip tests pass over the registry corpus.
-- [ ] Bare-list `stress_period_data` bug fixed.
+- [x] Load/write round-trip tests pass over the registry corpus (`test/mf6/test_mf6_io_roundtrip.py`; MF6 autotest run-and-compare CI in `#560`, `#578`).
+- [x] Bare-list `stress_period_data` bug fixed (`#557`).
 - [ ] User-facing API decisions in Track B finalized and implemented before
   testers write code against them.
 - [ ] Datetime period keys (`#518`) implemented or explicitly deferred.
@@ -109,9 +109,9 @@ MMP; post-MMP work is summarized under [After MMP](#after-mmp).
 
 | Track | Scope | Required by MMP | Details |
 | --- | --- | --- | --- |
-| **A. Engine correctness** | Bare-list bug; Tier E equivalence harness over the registry corpus; round-trip tests; resulting bug fixes | All | [`replacing-flopy-mf6.md`](plans/integration/replacing-flopy-mf6.md) ("Tests"), [`test.md`](test.md). **Longest and least predictable; start first.** |
+| **A. Engine correctness** | Tier E equivalence harness (FloPy 3 vs. FloPy 4 runs and normalized input diffs over the registry corpus); resulting bug fixes. (Bare-list bug `#557`, registry load/write/reload round trips, and MF6 autotest round-trip CI `#560`/`#578` are done.) | All | [`replacing-flopy-mf6.md`](plans/integration/replacing-flopy-mf6.md) ("Tests"), [`test.md`](test.md). **Longest and least predictable; start first.** |
 | **B. API decisions** | `output.head` (I3); `get_package`/`modelgrid` on `Model`; `name` vs. `sim_name`; accessor naming and `flatten()`/`node`; field naming (`name` vs. `longname`, `#258`); parent/child init (`#259`); unified output loading (`#342`); data-shape questions decided under the layout/logical rule: STO types (`#229`), UZF placeholders (`#523`), SFR `connectiondata` (`#345`), packages without a grid (`#226`) | Decided and implemented | [`replacing-flopy-mf6.md`](plans/integration/replacing-flopy-mf6.md) ("Open questions"); [`overview.md`](plans/xarray/overview.md) ("Open questions"); [`layout-logical-decisions.md`](plans/dfn-spec/layout-logical-decisions.md) |
-| **C. Data and xarray** | `to-xarray-constants` fix; datetime period keys (`#518`, `#226`); lossless `to_xarray`/`from_xarray` and lazy `dense()` (export phase 1), including an Options section in the representation spec and opt-in views for runtime derivations (`AUXMULTNAME`, TAS); `simplify-converter` rebased and merged; remaining FUNC-8 validation (construction peak, CONUS target) | Fix, `#518`, export phase 1, `simplify-converter`, and FUNC-8 target validation | [`export.md`](plans/xarray/export.md), [`datetime-periods.md`](plans/xarray/datetime-periods.md), [`representation.md`](plans/xarray/representation.md), [`layout-logical-decisions.md`](plans/dfn-spec/layout-logical-decisions.md) ("Track C"), [`converter-rebase.md`](plans/io/converter-rebase.md), [`out-of-core.md`](plans/xarray/out-of-core.md) |
+| **C. Data and xarray** | Datetime period keys (`#518`, `#226`); lossless `to_xarray`/`from_xarray` and lazy `dense()` (export phase 1–2), including an Options section in the representation spec and opt-in views for runtime derivations (`AUXMULTNAME`, TAS); remaining FUNC-8 validation (construction peak, CONUS target). (`#538` constants in `to_dataarray`, `#544` `simplify-converter`, and `#577` multi-layer `to_xarray` are done.) | `#518`, export phase 1–2, and FUNC-8 target validation | [`export.md`](plans/xarray/export.md), [`datetime-periods.md`](plans/xarray/datetime-periods.md), [`representation.md`](plans/xarray/representation.md), [`layout-logical-decisions.md`](plans/dfn-spec/layout-logical-decisions.md) ("Track C"), [`out-of-core.md`](plans/xarray/out-of-core.md) |
 | **D. Docs** | API reference; concepts and glossary (`#217`); adapted 3.x examples; [`migrating.md`](../migrating.md) for compat; SDD update after export phase 1 | All | [`map.md`](map.md), [`srs.md`](srs.md), [`sdd.md`](sdd.md) |
 | **E. Migration** | Classify every FloPy 3 difference (accept, deprecate, break); runtime aliases in `flopy4` (positional parent, `register_ims_package`, `write_simulation`, `get_package`, `modelgrid`, `*_filerecord`, etc.); shared `Legacy` table; `flopy4 migrate` codemod; corpus scoreboard over MF6 autotests and examples. Generated `ModflowXxx` class names stay in `flopy` 4.x's compat layer | Classification, aliases, and scoreboard; codemod if time allows | [`aliases-and-codemod.md`](plans/integration/aliases-and-codemod.md); [`replacing-flopy-mf6.md`](plans/integration/replacing-flopy-mf6.md) ("The compat layer") |
 | **F. 3.x prep** (`flopy` `develop`) | 3.x items 1–5: extract utilities out of `flopy/mf6`, define shared-code protocol, upstream patches, deprecations, forward-compatible keywords | Nothing required for MMP; items 1–2 before cutting `4.x` | [`replacing-flopy-mf6.md`](plans/integration/replacing-flopy-mf6.md) ("3.x work") |
@@ -143,6 +143,52 @@ candidates can follow MMP.
   E harness.
 - Export phase 2's `dense()` should be built lazy from the start, aligned with
   the out-of-core layer (`flopy4.mf6.lazy`).
+
+### Sequencing alongside the layered spec rethink
+
+Phases 0–4 of [`layered-spec-plan.md`](plans/dfn-spec/layered-spec-plan.md)
+happen in `modflow-devtools` and are off the MMP gate. While that work runs:
+
+- **Proceed in parallel (recommended order):**
+  1. **Track A:** Tier E equivalence harness (FloPy 3 vs. FloPy 4 runs and
+     normalized input diffs over the registry corpus). Normalization uses the
+     option labels already in
+     [`option-classification.md`](plans/dfn-spec/option-classification.md).
+  2. **Track B (non-attach):** settle `output.head` (I3), default filenames,
+     `get_package`/`get_model`/`modelgrid`, accessor and `flatten()`/`node`
+     naming, `#258`, `#342`, and `#282`/`#367`; decide whether to post `#287`
+     and close `#229`, `#523`, `#345`.
+  3. **Track C:** datetime period keys and `create_tdis` (`#518`, time half of
+     `#226`), lossless `to_xarray`/`from_xarray` and lazy `dense()` (export
+     phase 1–2 plus the Options section of `representation.md`), and FUNC-8
+     construction-peak profiling and CONUS validation.
+  4. **Track E:** keyword classification table in `migrating.md`, handwritten
+     runtime aliases after Track B naming settles, and the MF6 autotest
+     scoreboard. (Defer generated `_legacy_table.py` if avoiding codegen churn
+     before Phase 5.)
+  5. **Track F (`flopy` `develop`):** 3.x prep items 1–5.
+  6. **Track D and self-contained cleanups:** concepts/glossary (`#217`),
+     publishing developer notes ([`dev-docs.md`](plans/maintenance/dev-docs.md)),
+     API reference (after Track B), reader/grid/dis mixin deduplication
+     ([`simplification-survey.md`](plans/maintenance/simplification-survey.md)
+     items 2, 3, 7), and lazy `xugrid`.
+- **Wait on `modflow-devtools` Phases 1–4:**
+  - Phase 5 of [`layered-spec-plan.md`](plans/dfn-spec/layered-spec-plan.md)
+    (`hosts`-backed navigation, `LoadContext` cleanup, Layer 2 validation
+    including the 22 OBS checks, derived `MODELNAMES`, class-constant variant
+    flags).
+  - The shared attach operation for `#226` (packages without a grid) and
+    `#259` (parent/child init).
+  - Codegen-heavy changes: [`constructor-stubs.md`](plans/components/constructor-stubs.md),
+    [`user-dir-classes.md`](plans/components/user-dir-classes.md),
+    `build_component_spec` refactoring, and rebuilding the parked typed loader.
+  - `modflow-devtools` 2.0 release (Track G). It gates `flopy==4.0.0rc1` on
+    PyPI, not MMP betas from GitHub; finish at least Phases 1–2 before cutting
+    2.0.
+- **Post-MMP / defer:** `RCH <-> RCHA` and `WEL <-> WELG` conversions,
+  list-to-grid conversion, `Item`/`Record` unification
+  ([`record-unify.md`](plans/lists/record-unify.md)), xarray package
+  extraction, vector export, and `modflowapi` integration.
 
 ### Critical path
 

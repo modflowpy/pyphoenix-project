@@ -1,7 +1,7 @@
 # Backlog
 
 Small open items that don't belong to a live plan, checked against
-develop `8d25e4b7`. Earlier lists, with the items since done, are in the
+develop `9fc11be7a`. Earlier lists, with the items since done, are in the
 archive: [`followups-after-row-layout.md`](../archive/followups-after-row-layout.md),
 [`open-followups.md`](../archive/open-followups.md) and
 [`dead-code-audit.md`](../archive/dead-code-audit.md).
@@ -62,35 +62,6 @@ for `main` and `develop`, ignores `**.md` changes, and `develop` has no
 `docs/dev/plans`, so a job there would miss most of the docs. A job on
 `dev-plans` or a pre-commit hook would cover them. Small; decide where first.
 
-## Dimensions after an in-place append
-
-From [`dimension-issues.md`](../archive/dimension-issues.md) (issue 2).
-Assigning a dimension that disagrees with its list's rows raises. But
-appending to the list in place doesn't update the dimension until
-something reads dims:
-
-```python
-t = Tdis(perioddata=[(1.0, 1, 1.0), (2.0, 1, 1.0)])
-t.perioddata.append(t.perioddata[0])
-t.nper         # 2, until t.get_dims(); then 3
-```
-
-There are two options:
-- read linked dims through `_sync_dims`, as a property or on attribute
-  access;
-- or document that they're current only after a dims read (`get_dims`,
-  `resolve_dims`, writing).
-
-Small; decide which first.
-
-## `sel_z` and layer labels
-
-`vertical.sel_z` replaces `layer` with the chosen positions
-(`flopy4/mf6/utils/vertical.py:99`). On a dataset with 1-based `layer`
-labels (MF6 netCDF output opened with `xr.open_dataset`), the result's
-`layer` is off by one. It should keep the labels when `layer` has them
-(`obj[dim].values[idx]`), and positions only when it has none. Small.
-
 ## flopy3 adapter: lists besides stress period data
 
 From [`dead-code-audit.md`](../archive/dead-code-audit.md). #531 wrapped
@@ -98,32 +69,3 @@ stress period data for flopy3's `DataListInterface`, but not `packagedata`
 or `connectiondata`, which flopy3's SFR/LAK/MAW/UZF `plot_bc` reads. Do it
 here, or through the neutral protocol in flopy3 (3.x item 2 of
 [`replacing-flopy-mf6.md`](../integration/replacing-flopy-mf6.md)).
-
-## Record strings drop unknown tokens
-
-A record given as a string keeps the tokens it recognizes and drops the rest,
-with no error, so a bad string can switch on a solver option:
-
-```python
-Gwf(newtonoptions="garbage").newtonoptions  # Newtonoptions(under_relaxation=None): Newton on
-Npf(xt3doptions="garbage").xt3doptions      # Xt3doptions(rhs=None): XT3D on
-Npf(rewet="garbage")                        # raises: the token has to fill a float
-```
-
-`Record.convert` passes strings to `Record.from_tokens`
-(`flopy4/mf6/record.py`). It should raise on tokens it can't place. The file
-loader may also use `from_tokens`, so check what it relies on first. Tuples
-have a similar gap: `Ts.Sfac.convert(("a", "b"))` keeps strings in a float
-array. Small. Do this soon, because it can silently change a model's results.
-
-## Pyright sees constructors as `Any`
-
-`LegacyKwargs.__call__` (`flopy4/mf6/legacy.py`, #503) is typed `-> Any`, and
-Pyright uses a metaclass `__call__` in place of `__init__`. So it doesn't check
-`Component` constructor calls, and `Npf()` is `Any`. Put `__call__` behind
-`if not TYPE_CHECKING:`, and check `_LegacyInputs` in `disv_methods.py` too.
-
-This brings back Pyright's false errors on plain values like
-`Npf(rewet=(1.0, 1, 0))`, until the stubs in
-[`constructor-stubs.md`](../components/constructor-stubs.md) land. It's step 1
-of that plan, and ships ahead of the rest. Small. Do this soon.
