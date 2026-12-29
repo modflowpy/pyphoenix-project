@@ -36,7 +36,7 @@ def pytest_addoption(parser):
         "--run-equivalence",
         action="store_true",
         default=False,
-        help="run full MODFLOW 6 execution equivalence tests against FloPy 3",
+        help="run MODFLOW 6 execution equivalence tests against FloPy 3",
     )
 
 

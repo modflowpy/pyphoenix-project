@@ -1,24 +1,13 @@
-"""Tier E equivalence harness: compare FloPy 3 and FloPy 4 over the registry corpus.
+"""FloPy 3 vs. FloPy 4 equivalence tests over registry models.
 
-Two checks run over every model in ``KNOWN_PASSING`` (excluding ``mf6/large/``):
+`test_input_equivalence` loads and writes each model with FloPy 3 and FloPy 4,
+reloads both workspaces, and diffs normalized fields.
 
-1. ``test_input_equivalence``: load and write with both FloPy 3 and FloPy 4,
-   reload both written workspaces through ``Simulation.load``, and assert the
-   normalized component trees match. Reloading normalizes syntactic layout
-   (comments, whitespace, keyword casing, empty blocks, default package names,
-   number notation, and array control records); the diff additionally normalizes
-   case-insensitive identifiers, unordered OC period records and OBS continuous
-   blocks, and FloPy 3's default float formatting precision.
-2. ``test_equivalence`` (``@pytest.mark.equivalence``, ``@pytest.mark.slow``,
-   requires ``--run-equivalence`` and ``mf6``): run MODFLOW 6
-   on both written copies and compare all outputs (binary dependent variables,
-   cell budgets, CSVs, NetCDF outputs, and model listing budgets) using the
-   comparison helpers from ``test/mf6_roundtrip/roundtrip.py``.
+`test_equivalence` (`--run-equivalence`, requires `mf6`) runs MODFLOW 6 on both
+written workspaces and compares outputs and listing budgets.
 
-Models with ``DEV_`` options are skipped unless the generated classes include
-``developmode`` fields (``flopy4 mf6 sync --developmode``). Models with known
-FloPy 3 gaps are compared directly between FloPy 4 and the unmodified registry
-input/run so FloPy 4 coverage is preserved.
+Models with `DEV_` options skip unless classes are synced with `--developmode`.
+Models with known FloPy 3 gaps compare FloPy 4 against the original input/run.
 """
 
 from __future__ import annotations
@@ -50,8 +39,7 @@ from .test_mf6_load_all_models import KNOWN_PASSING
 
 MODELS = sorted(m for m in KNOWN_PASSING if not m.startswith("mf6/large/"))
 
-# Models where FloPy 3 fails to reproduce the unmodified registry run on MF6;
-# FloPy 4 is compared directly against the unmodified run instead.
+# Models FloPy 3 cannot reproduce on MF6; compare FloPy 4 against original run.
 FLOPY3_RUN_GAPS: dict[str, str] = {
     "mf6/test/test001h_evt_array4": "flopy3 drops evt-1.aux for periods 0..2",
     "mf6/test/test001h_rch_array4": "flopy3 drops rch-1.aux for periods 0..2",
@@ -65,8 +53,7 @@ FLOPY3_RUN_GAPS: dict[str, str] = {
     "mf6/test/test051_uzfp2_openclose": "flopy3 drops oc.stress_period_data",
 }
 
-# Models where FloPy 3 drops input fields or child packages on load/write;
-# FloPy 4 is compared directly against the unmodified input instead.
+# Models where FloPy 3 drops input data; compare FloPy 4 against original input.
 FLOPY3_INPUT_GAPS: dict[str, str] = {
     **{k: v for k, v in FLOPY3_RUN_GAPS.items() if k != "mf6/test/test048_lgr3d_unconfB"},
     "mf6/test/test016_Keating_disu_250": "flopy3 drops bare NO_PTC in ims-1",
@@ -80,8 +67,7 @@ XFAIL_INPUT: dict[str, set[str]] = {}
 
 RUN_TIMEOUT = 240.0
 
-# FloPy 3 formats floats with default precision 8 (10 total chars), so rounded
-# values can differ from full float64 by up to ~5e-9 absolute or ~5e-6 relative.
+# FloPy 3 writes floats at 8-digit precision.
 FLOPY3_FLOAT_RTOL = 1e-5
 FLOPY3_FLOAT_ATOL = 1e-8
 
@@ -89,7 +75,7 @@ HAS_DEVELOPMODE = any(f.name.startswith("dev_") for f in attrs.fields(Lak))
 
 _OC_TYPES = (GwfOc, GwtOc, GweOc)
 
-# Simulation-level binding fields stored on Exchange/Solution without block metadata.
+# Exchange/Solution binding fields without block metadata.
 _BINDING_FIELDS = ("exgmnamea", "exgmnameb", "exgtype", "group", "slnmnames")
 
 
@@ -122,7 +108,7 @@ def _is_children(value) -> bool:
 
 
 def _canon_key(obj):
-    """Build a case-insensitive sort key for unordered MF6 record sequences."""
+    """Case-insensitive sort key for unordered record sequences."""
     if attrs.has(type(obj)):
         return (
             type(obj).__name__.lower(),
@@ -142,14 +128,14 @@ def _canon_key(obj):
 
 
 def _normalize_binding(name: str, value):
-    """Normalize simulation binding fields (model references -> lowercased names)."""
+    """Normalize binding field model references to lowercase names."""
     if name == "slnmnames" and isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return [(x.name if isinstance(x, Component) else str(x)).lower() for x in value]
     return value
 
 
 def _diff_values(a, b, path: str, out: list[str], *, rtol: float, atol: float) -> None:
-    """Compare two normalized MF6 field values and append any mismatches to ``out``."""
+    """Append mismatches between normalized field values to `out`."""
     if isinstance(a, xr.DataArray):
         a = a.values
     if isinstance(b, xr.DataArray):
@@ -259,7 +245,7 @@ def _diff_components(
     rtol: float = FLOPY3_FLOAT_RTOL,
     atol: float = FLOPY3_FLOAT_ATOL,
 ) -> None:
-    """Compare normalized block and binding fields of two loaded component trees."""
+    """Diff normalized block and binding fields of two component trees."""
     if type(a) is not type(b):
         out.append(f"{path}: {type(a).__name__} != {type(b).__name__}")
         return
@@ -303,7 +289,7 @@ def _diff_components(
 
 
 def _run_control(orig_ws: Path, mf6: str) -> tuple[bool, str]:
-    """Run the unmodified registry workspace as a control."""
+    """Run the original workspace as a control."""
     try:
         proc = rt.run(orig_ws, mf6, timeout=RUN_TIMEOUT)
     except subprocess.TimeoutExpired:
@@ -357,7 +343,7 @@ def _compare_already_run(
     new_ws: Path,
     label: str,
 ) -> list[str]:
-    """Compare outputs of two workspaces that have already been run."""
+    """Compare outputs of two already-run workspaces."""
     outputs, _ = rt.file_records(ref_ws)
     problems = []
     for keyword, orig in outputs:
@@ -405,7 +391,7 @@ def _write_flopy4(ws: Path, dest: Path | None = None) -> Simulation:
 
 @pytest.mark.parametrize("model_name", [_param(m, XFAIL_INPUT) for m in MODELS])
 def test_input_equivalence(model_name: str, tmp_path: Path):
-    """Normalized written inputs from FloPy 3 and FloPy 4 match on reload."""
+    """Written inputs from FloPy 3 and FloPy 4 match on reload."""
     orig_ws = tmp_path / "orig"
     copy_to(orig_ws, model_name, verbose=False)
     _skip_if_needs_developmode(model_name, orig_ws)
@@ -465,7 +451,7 @@ def test_input_equivalence(model_name: str, tmp_path: Path):
 @pytest.mark.skipif(not shutil.which("mf6"), reason="mf6 executable not found on PATH")
 @pytest.mark.parametrize("model_name", [_param(m, XFAIL_RUN, slow=True) for m in MODELS])
 def test_equivalence(model_name: str, tmp_path: Path):
-    """MODFLOW 6 outputs from FloPy 3 and FloPy 4 written workspaces match."""
+    """MODFLOW 6 outputs from FloPy 3 and FloPy 4 match."""
     mf6 = shutil.which("mf6")
     assert mf6 is not None
 
@@ -476,7 +462,7 @@ def test_equivalence(model_name: str, tmp_path: Path):
     f4_ws = tmp_path / "flopy4"
     shutil.copytree(orig_ws, f4_ws)
 
-    # Known FloPy 3 gaps: compare FloPy 4 directly against the unmodified run
+    # Known FloPy 3 gaps: compare FloPy 4 against original run.
     if model_name in FLOPY3_RUN_GAPS:
         orig_ok, orig_note = _run_control(orig_ws, mf6)
         if not orig_ok:
@@ -492,7 +478,7 @@ def test_equivalence(model_name: str, tmp_path: Path):
     f3_ws = tmp_path / "flopy3"
     shutil.copytree(orig_ws, f3_ws)
 
-    # 1. FloPy 3 load, write, and run
+    # FloPy 3 load, write, run
     f3_error: str | None = None
     try:
         with warnings.catch_warnings():
@@ -508,7 +494,7 @@ def test_equivalence(model_name: str, tmp_path: Path):
     except Exception as exc:
         f3_error = f"flopy3 load/write failed: {_err(exc)}"
 
-    # 2. FloPy 4 load and write
+    # FloPy 4 load, write
     try:
         _write_flopy4(f4_ws)
     except Exception as exc:
@@ -521,7 +507,7 @@ def test_equivalence(model_name: str, tmp_path: Path):
             )
         pytest.fail(f"flopy4 load/write failed: {_err(exc)}")
 
-    # 3. If FloPy 3 failed, run control (orig) and compare FloPy 4 against orig
+    # FloPy 3 failed: compare FloPy 4 against original run
     if f3_error is not None:
         orig_ok, orig_note = _run_control(orig_ws, mf6)
         if not orig_ok:
@@ -534,12 +520,12 @@ def test_equivalence(model_name: str, tmp_path: Path):
             )
         pytest.skip(f"{model_name}: flopy3 failed ({f3_error}); flopy4 matches original run")
 
-    # 4. Run FloPy 4 and compare against FloPy 3
+    # Run FloPy 4 and compare against FloPy 3
     problems = _compare_pair(f3_ws, f4_ws, mf6, label="flopy4 vs flopy3", expected_ws=orig_ws)
     if not problems:
         return
 
-    # 5. Diagnose mismatch with control (original unmodified run)
+    # Diagnose mismatch against original run
     orig_ok, orig_note = _run_control(orig_ws, mf6)
     diag = [orig_note]
     if orig_ok:

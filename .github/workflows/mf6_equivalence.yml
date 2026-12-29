@@ -1,10 +1,7 @@
 name: MODFLOW 6 equivalence
 
-# Compare FloPy 3 and FloPy 4 over the modflow-devtools registry corpus by
-# running MODFLOW 6 on both written workspaces and comparing all outputs
-# (test/mf6/test_mf6_equivalence.py). Normalized input diffing runs in ci.yml
-# on every PR; this workflow runs the full MF6 execution comparison daily,
-# on manual dispatch, or on PRs labeled `equivalence` or `mf6`.
+# Run MODFLOW 6 on FloPy 3 and FloPy 4 workspaces and compare outputs
+# (test/mf6/test_mf6_equivalence.py). Input diffing runs in ci.yml on every PR.
 
 on:
   schedule:
