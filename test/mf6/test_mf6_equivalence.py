@@ -9,7 +9,8 @@ Two checks run over every model in ``KNOWN_PASSING`` (excluding ``mf6/large/``):
    number notation, and array control records); the diff additionally normalizes
    case-insensitive identifiers, unordered OC period records and OBS continuous
    blocks, and FloPy 3's default float formatting precision.
-2. ``test_equivalence`` (``@pytest.mark.slow``, requires ``mf6``): run MODFLOW 6
+2. ``test_equivalence`` (``@pytest.mark.equivalence``, ``@pytest.mark.slow``,
+   requires ``--run-equivalence`` and ``mf6``): run MODFLOW 6
    on both written copies and compare all outputs (binary dependent variables,
    cell budgets, CSVs, NetCDF outputs, and model listing budgets) using the
    comparison helpers from ``test/mf6_roundtrip/roundtrip.py``.
@@ -460,6 +461,7 @@ def test_input_equivalence(model_name: str, tmp_path: Path):
     )
 
 
+@pytest.mark.equivalence
 @pytest.mark.skipif(not shutil.which("mf6"), reason="mf6 executable not found on PATH")
 @pytest.mark.parametrize("model_name", [_param(m, XFAIL_RUN, slow=True) for m in MODELS])
 def test_equivalence(model_name: str, tmp_path: Path):
