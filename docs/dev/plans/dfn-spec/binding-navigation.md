@@ -27,13 +27,12 @@ explored in [flow-model-param.md](flow-model-param.md)).
 
   `gwf-mvr` and `gwf-gnc` need no parameters and `exg-gwfgwf` needs no copy rules: `Mvr` and
   `Gnc` simply inspect their owner (`Model` or `Exchange`, which already holds `model1`/`model2`).
-- **Layer 2 relational rules (`rules/constraints.dl`)** express `flow_model`, `mvr_model`,
+- **Layer 2 relational rules (`logical/constraints.sql`)** express `flow_model`, `mvr_model`,
   `no_advanced_transport`, `mover_enabled`, role keys (`mover_provider`, `mover_receiver`,
   `bound`, `layer_array_bound`), and `OBS` target/id dispatch uniformly over the simulation graph.
 
-**The flopy4 side waits** for Phases 1–4 of [layered-spec-plan.md](layered-spec-plan.md) to land
-in `modflow-devtools` (Parts A and B below). Part C, the `RCHA ↔ RCH` conversion, depends only
-on the logical model in `logical/concepts/recharge.toml` and can start independently.
+**The flopy4 side** is on the `layered-spec` branch, waiting for the `modflow-devtools` PR to merge.
+See Phase 5 of [layered-spec-plan.md](layered-spec-plan.md) for what's done.
 
 ## The goal
 
@@ -70,7 +69,7 @@ through the attach hook). No parent scan and no special back-reference path are 
 
 Under [layered-spec-plan.md](layered-spec-plan.md), `formats/mf6_files/` keeps each target
 package's `[observations]` wire forms (which `utl-obs` needs at parse time), and
-`rules/constraints.dl` expresses the full OBS validity checks directly against `owner(obs)`:
+`logical/constraints.sql` expresses the full OBS validity checks directly against `owner(obs)`:
 
 - `obstype` is one of the owning component's declared observation types;
 - `id` and `id2` match the owning component's valid keys (index, cellid, or boundname when the
@@ -103,7 +102,7 @@ Navigation is spread over several mechanisms, each with its own lookup:
 - **No copy rules and no demand-driven parameter cache.** `Mvr` and `Gnc` simply check whether
   their `parent` is a `Model` or an `Exchange` (which already owns `model1` and `model2`).
 - **`Model.flow_model` is a graph view over `Simulation.exchanges`** (matching `flow_model(tm, fm)`
-  in `rules/constraints.dl`). No reverse-join DSL or copy rule on `gwt-nam`/`gwe-nam` is needed.
+  in `logical/constraints.sql`). No reverse-join DSL or copy rule on `gwt-nam`/`gwe-nam` is needed.
 - **The owner is `_parent`.** `Obs.target` is simply its owner (`_parent`).
 - **Writers derive `MODELNAMES`** from `isinstance(mvr.parent, Exchange)`, as declared by its
   `layout` option label in `logical/` + `formats/mf6_files/`, so users never set it manually.
@@ -119,14 +118,13 @@ Navigation is spread over several mechanisms, each with its own lookup:
 - [ ] Verify load-time ordering for `flow_model`: `mfsim.nam` is parsed before child models load,
       so `Exchange.(model1, model2)` is available once `mfsim.nam` finishes; cross-component
       validation of SSM's `pname` runs after the simulation graph is assembled
-- [ ] Expose `Model.flow_model` over `Simulation.exchanges` (consistent with `rules/constraints.dl`)
+- [ ] Expose `Model.flow_model` over `Simulation.exchanges` (consistent with `logical/constraints.sql`)
 - [ ] Derive `MODELNAMES` in the MVR writer from `owner is Exchange`
 - [ ] Delete the ad hoc searches listed in the table above
 
 ## B: `keys.py` and Layer 2 validation
 
-- [ ] Evaluate `rules/constraints.dl` (via compiled Python checks for interactive `validate()`
-      and/or SQLite export for full-simulation validation), covering:
+- [ ] Evaluate `logical/constraints.sql` in SQLite, covering:
   - MVR `mname`, `mname1`, `mname2` against `mvr_model(mvr, m)` and `mover_enabled(p)`;
   - SPC `bndno` against `role_key(fp, "bound", n)` (reporting an error when the target lacks
     `bound`, such as RCHA or EVTA);
@@ -169,7 +167,7 @@ Count before and after, in flopy4:
 - `flopy4` still needs package-specific binding searches outside `hosts` and Layer 2 relational
   rules.
 - `flopy4` ends up with more navigation and validation code than it started with.
-- The OBS checks need a construct used only by OBS outside `[observations]` + `rules/constraints.dl`.
+- The OBS checks need a construct used only by OBS outside `[observations]` + `logical/constraints.sql`.
 
 Then the layered design has a gap that goes back to `modflow-devtools` before adding workarounds.
 

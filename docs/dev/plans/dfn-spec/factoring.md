@@ -10,14 +10,14 @@ code that still does the job. The terms (layout, logical, lens, binding) are the
 
 > **Update (2026-12-28):** [layered-spec-plan.md](layered-spec-plan.md) splits the monolithic DFN
 > into three orthogonal layers in `modflow-devtools`: **logical schema** (`logical/`),
-> **relational rules** (`rules/constraints.dl`), and **lean encoding IDLs**
+> **relational rules** (`logical/constraints.sql`), and **lean encoding IDLs**
 > (`formats/mf6_files/`, `formats/mf6_memory/`, `formats/mf6_netcdf/`). The three principles and
 > three structural changes below still apply directly.
 
 ```
 logical/ + formats/mf6_files/ ──compile once──► classes ──► one read/write pair per field kind ──► text
                                                    │
-rules/constraints.dl ─────────compile/eval─────────┴──► relational checks over loaded components
+logical/constraints.sql ──────────eval─────────────┴──► relational checks over loaded components
                                                         (+ named Python checks for geometry/runtime misfits)
 ```
 
@@ -27,7 +27,7 @@ Each part answers one question:
 |---|---|
 | **Logical schema (`logical/`)** | What is a simulation? Entities, graph arrows, roles, option labels, period semantics, and variant lenses. |
 | **File layout IDL (`formats/mf6_files/`)** | How does MF6 serialize input files, for any client (`mf6ivar`, IDM, `flopy4`)? Blocks, fields, local keys, `hosts`, parse-time inputs. |
-| **Relational rules (`rules/constraints.dl`)** | Which cross-component invariants must hold? Declarative Datalog subset, compilable to SQLite views or Python checks. |
+| **Relational rules (`logical/constraints.sql`)** | Which cross-component invariants must hold? SQLite views, one per rule. |
 | **Classes** | What can exist in Python? Their types and field metadata are the only runtime schema `flopy4` reads. |
 | **Codec** (`converter`, `codec`) | How is each kind of field written down? One read/write pair per kind, written once. |
 | **Named checks** | Checks that don't fit relational logic (point-in-cell geometry, runtime-state checks, custom diagnostics). Plain named functions. |
@@ -56,16 +56,16 @@ Ask these in order, and stop at the first yes:
 | Kind | n in audit sample | Home | Examples |
 |---|---|---|---|
 | K1 lexical / format | 10 | codec, with per-field facts (`index`) in the file layout IDL | control records, `LAYERED`, ordering conventions |
-| L lens domain | 6 | lens partiality conditions in `logical/concepts/`, enforced by codec/converters | binary lists with text columns, TAS on DISU, RCH → RCHA conditions |
+| L lens domain | 6 | codec and converters | binary lists with text columns, TAS on DISU, RCH → RCHA conditions |
 | K2 type and domain | 27 | structure for types and enums; file IDL for single-field ranges; relational rule or named check for row comparisons | `Literal` tokens, `> 0`, `[0, 1]`; `THTS > THTR` |
 | K3 shape and dimension | 10 | structure where the count can be computed; otherwise file IDL `shape` | computed `maxbound`, array shapes |
 | K4 conditional presence | 19 | file IDL `when`, for the component's own options and dimensions | `boundnames`, `surf_rate_specified` |
-| K5 option coherence | 14 | relational rule (`rules/constraints.dl`), or named check | NPF's 7 rules, `UNIT_CONVERSION` |
-| K6 keys and uniqueness | 12 | local `pk` in the file IDL; cross-list/cross-component uniqueness in `rules/constraints.dl` | `keys.py`, SSM `sources` vs. `fileinput` |
-| K7 referential | 21 | structure where it is a `hosts`-backed object reference; local `fk` in file IDL; cross-component & role FKs in `rules/constraints.dl` | children, `Exchange.(model1, model2)`, `Spc.flow_package`, MVR/SPC/OBS checks |
-| K8 co-occurrence and consistency | 19 | relational rule (`rules/constraints.dl`) | MVR ⇒ MVT, LKT ⇒ LAK, same grid across an exchange |
+| K5 option coherence | 14 | relational rule (`logical/constraints.sql`), or named check | NPF's 7 rules, `UNIT_CONVERSION` |
+| K6 keys and uniqueness | 12 | local `pk` in the file IDL; cross-list/cross-component uniqueness in `logical/constraints.sql` | `keys.py`, SSM `sources` vs. `fileinput` |
+| K7 referential | 21 | structure where it is a `hosts`-backed object reference; local `fk` in file IDL; cross-component & role FKs in `logical/constraints.sql` | children, `Exchange.(model1, model2)`, `Spc.flow_package`, MVR/SPC/OBS checks |
+| K8 co-occurrence and consistency | 19 | relational rule (`logical/constraints.sql`) | MVR ⇒ MVT, LKT ⇒ LAK, same grid across an exchange |
 | K9 temporal | 7 | relational rule or named check | increasing periods, TS coverage |
-| K10 structural / physical | 18 | relational rule (including recursive graph checks like SFR acyclicity) or named check (geometry) | `TOP > BOT`, SURFDEP ≤ thickness, acyclic SFR |
+| K10 structural / physical | 18 | relational rule (including recursive graph checks like SFR acyclicity) or named check (geometry, per-cell arrays) | `TOP > BOT`, SURFDEP ≤ thickness, acyclic SFR |
 
 Sample counts show the sample only, not MF6 as a whole (see the audit's Limits).
 
@@ -74,9 +74,9 @@ Sample counts show the sample only, not MF6 as a whole (see the audit's Limits).
 **No general-purpose expression language in the file IDL or constraint layer.** A free-form
 predicate inside a TOML string is an ad hoc second programming language that every consumer has
 to implement. In [layered-spec-plan.md](layered-spec-plan.md), the per-file IDL stays free of
-cross-component logic, and cross-component invariants live in a small, **non-Turing-complete**
-Datalog subset (`rules/constraints.dl`) with guaranteed termination and direct compilation to
-SQLite views or Python checks. Geometry and runtime-state checks stay as named Python functions.
+cross-component logic, and cross-component invariants are SQL views in
+`logical/constraints.sql`. SQL is a language consumers already have, so nobody implements an
+evaluator. Geometry and runtime-state checks stay as named Python functions.
 
 **A new key has to earn its place.** It costs a change to the spec, the validator, codegen and the
 runtime, against one function for a check. It should have many uses of one form, or a consumer
@@ -90,20 +90,19 @@ early saves a user real time.
 
 ### How this meets earlier decisions
 
-- **`[params]` and `File.args` are replaced by `hosts` + `logical/` + `rules/`** (decided
+- **`[params]` and `File.args` are replaced by `hosts` + `logical/`** (decided
   2026-12-28; see [layered-spec-plan.md](layered-spec-plan.md)). Prototyping `binding-params`
   (devtools #417) and drafting [flow-model-param.md](flow-model-param.md) showed that per-file
   attribute-grammar parameters failed the parsimony bar: 5 binding sites required 2 copy rules, a
   5-field `ForeignKey` union, and still left `flow_model`, `no_advanced_transport`,
   `mover_enabled`, and `utl-obs` outside the mechanism. Splitting the graph (`logical/`) and
-  constraints (`rules/constraints.dl`) from parent-hosted serialization (`hosts` in
+  constraints (`logical/constraints.sql`) from parent-hosted serialization (`hosts` in
   `formats/mf6_files/`) keeps the file IDL minimal while handling every cross-component case
   uniformly.
 - **Per-file `when` stays strictly local** (own options and dimensions). `MODELNAMES` is marked a
   layout option driven by `owner is Exchange` rather than a parameter-testing `when`.
-- **The DDL work feeds directly into `rules/constraints.dl`.** Instead of maintaining 1,900 lines
-  of hand-written SQL or adding bespoke keys to per-file DFNs, `logical/` + `rules/constraints.dl`
-  compile to SQLite DDL + views (and lightweight Python checks).
+- **The DDL work feeds directly into `logical/constraints.sql`.** It declares only the tables the
+  rules read, rather than every component's, so it stays small enough to write by hand.
 - **A file-IDL `when` and a derived option aren't in conflict.** The file IDL says what the file
   requires; the class can compute the option that satisfies it (see below).
 

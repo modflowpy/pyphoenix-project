@@ -6,14 +6,14 @@ README (devtools' `ddl-slice` branch, local only).
 > **Update (2026-12-28):** After prototyping Step 3 (`binding-params`, devtools #417) and drafting
 > [flow-model-param.md](flow-model-param.md), we pivoted from extending per-file DFNs with
 > attribute-grammar parameters to the three-layer architecture in
-> [layered-spec-plan.md](layered-spec-plan.md) (**logical schema**, **Datalog relational rules**,
+> [layered-spec-plan.md](layered-spec-plan.md) (**logical schema**, **relational rules in SQL**,
 > and **lean encoding IDLs with `hosts`**). The remaining open steps below (Steps 4–8) are folded
 > into Phases 0–6 of [layered-spec-plan.md](layered-spec-plan.md).
 
 ## Where this leaves us
 
 **A relational model is the right way to think about MF6's constraints, and a good way to
-check them, but raw SQL is too verbose to be the specification.**
+check them, but SQL for every component's tables is too verbose to be the specification.**
 
 - **The model holds.** Union records are sparse tables, SPC vs. SPCA is a key domain, and each
   period regime in the slice is one SQL view. The rules reject no valid model in 260 corpus models
@@ -29,16 +29,13 @@ check them, but raw SQL is too verbose to be the specification.**
 
 So the updated architecture ([layered-spec-plan.md](layered-spec-plan.md); see also
 [factoring.md](factoring.md)) separates three layers in `modflow-devtools`: a declarative
-**logical schema** (`logical/`), a compact typed **Datalog relational rule set**
-(`rules/constraints.dl`) that eliminates silent SQL join failures and compiles to SQLite views or
-Python checks, and **lean encoding IDLs** (`formats/mf6_files/`, `formats/mf6_memory/`,
-`formats/mf6_netcdf/`). SQL remains a compiled checking target and test harness, not hand-authored
-source.
+**logical schema** (`logical/`), **relational rules** as SQL views over only the tables they read
+(`logical/constraints.sql`), and **lean encoding IDLs** (`formats/mf6_files/`,
+`formats/mf6_memory/`, `formats/mf6_netcdf/`).
 
-**What we still need to verify:** generating SQLite DDL + views from `logical/` + `rules/`
-(Phase 4 of [layered-spec-plan.md](layered-spec-plan.md)), and running the generated rules on
-unseen models (`modflow6-examples` and held-out MF6 autotests). The earlier rules were corrected
-after seeing failures, so "no false alarms" is still in-sample.
+**On unseen models,** the new rules flagged 1 of 197 `modflow6-examples` simulations, for a real
+input mistake. A fresh set of MF6 autotests is still to run (Phase 4 of
+[layered-spec-plan.md](layered-spec-plan.md)).
 
 ## Picking this up
 
@@ -53,11 +50,7 @@ after seeing failures, so "no false alarms" is still in-sample.
   Every step 2 PR had merged by 2026-11-13, and their worktrees were removed on 2026-11-16. The
   branches remain in the local repos.
 
-- **Next steps:** Start at Phase 0 of [layered-spec-plan.md](layered-spec-plan.md) (settle the
-  boundary contract, park #417) before building `logical/`, slimming `formats/mf6_files/` with
-  `hosts`, and compiling `rules/constraints.dl` to SQLite/Python. Step 4's `flopy4` work
-  ([binding-navigation.md](binding-navigation.md)) now targets Phase 5 of the layered plan rather
-  than #417.
+- **Next steps:** see "Path forward" in [layered-spec-plan.md](layered-spec-plan.md#path-forward).
 - **MF6 tests:** the pixi environment that was used lived in a removed worktree. In a new MF6
   worktree, run `pixi install` (MF6 has a `pixi.toml`) and use
   `.pixi/envs/default/bin/{python,ruff,fprettify}`. Run the touched test files from `autotest/`,
@@ -151,10 +144,8 @@ Two notes from the export still apply:
 
 ### 5. Run the rules on models they haven't seen
 
-*Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* The missing number — now the
-exit gate for Phase 4. Freeze `logical/`, `rules/constraints.dl`, the
-generated SQLite schema/views, and the exporter at a commit, and don't touch them until the first
-run is sorted.
+*Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* `modflow6-examples` is done,
+with results there. The autotests remain.
 
 - **Models:** `modflow6-examples` (7 built, 76 scripts), and MF6's autotests beyond the 23
   modules already used (457 in all). Prefer those with components the slice models but the
@@ -174,11 +165,10 @@ seen. No new sum type.
 ### 6. Stop views failing silently
 
 *Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* Two silent failures in one
-stage is too many to leave to care. In Phase 4, type-checking `rules/constraints.dl`
-against `logical/` tables and columns catches typo'd joins before compilation; the SQLite
-compiler also applies these safeguards:
+stage is too many to leave to care. Validation now runs every view and checks component and option
+names against the file specs.
 
-- [ ] Emit `COLLATE NOCASE` on every generated model and package name column, so the whole class
+- [x] Use `COLLATE NOCASE` on every model and package name column, so the whole class
   of case mistake disappears
 - [ ] Test every generated `r_*` and `w_*` SQL view on a real model's data, not only on the
   fixture. A view with no broken copy that fires it gets reported
@@ -188,17 +178,8 @@ compiler also applies these safeguards:
 
 ### 7. Try generating one package's DDL from its DFN
 
-*Moved to Phase 4 of [layered-spec-plan.md](layered-spec-plan.md).* Replaces the earlier "one
-package from its DFN" spike with compiling `logical/` (entity graph, roles,
-period persistence, and `concepts/` overrides) plus `rules/constraints.dl` into SQLite DDL and
-views, starting with **WEL** and **MAW** and scaling across the slice.
-
-- Generate the tables, keys, CHECKs, propagated columns, and SQL views.
-- Run `test_slice.py`'s rule tests against the generated DDL and views.
-- Count constraints generated cleanly versus constraints that still need hand-written checks.
-
-**Fails if** compiling `rules/constraints.dl` requires a general-purpose expression language, or
-more than a quarter of declared constraints still have to be written by hand.
+*Dropped.* `logical/constraints.sql` declares only the tables the rules read, so there is no
+per-component DDL to generate.
 
 ### 8. Post
 

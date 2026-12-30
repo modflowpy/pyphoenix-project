@@ -12,7 +12,7 @@ layout/logical rule to specific flopy4 issues.
 | Doc | What it is |
 |---|---|
 | this one | concepts, hypotheses, empirical evidence, research plan |
-| [layered-spec-plan.md](layered-spec-plan.md) | **active architecture & execution plan:** logical schema graph, Datalog relational rules, and lean encoding IDLs (`hosts`), superseding devtools #417 |
+| [layered-spec-plan.md](layered-spec-plan.md) | **active architecture & execution plan:** logical schema graph, relational rules in SQL, and lean encoding IDLs (`hosts`), superseding devtools #417 |
 | [factoring.md](factoring.md) | the design rule: where a constraint or format fact belongs across the layers, classes, and codec |
 | [option-classification.md](option-classification.md) | every DFN option labelled layout, logical, directive, or mixed |
 | [constraint-audit.md](constraint-audit.md) | the kinds of constraint a valid simulation must satisfy, and where each is enforced |
@@ -411,7 +411,7 @@ machinery (`params`, `File.args`, 5-field `ForeignKey`, copy rules) for only 5 b
 while leaving `flow_model`, `no_advanced_transport`, `mover_enabled`, and `utl-obs` outside the
 mechanism. The underlying relational reading ("a parent key column serialized on a parent file's
 binding row") still holds—and is captured cleanly by separating the **logical schema** (graph
-entities and arrows) and **relational rules** (Datalog) from **parent-hosted fields (`hosts`)**
+entities and arrows) and **relational rules** (SQL) from **parent-hosted fields (`hosts`)**
 in the file layout IDL. See [layered-spec-plan.md](layered-spec-plan.md).
 
 ### H4: SPC/SPCA pairing is a key-kind match
@@ -490,9 +490,9 @@ remaining work (Steps 5–7 and the DFN v2.0 restructuring) is organized into Ph
 | 2 | **Constraint audit.** Classify the constraints a valid simulation must satisfy by kind, level, DFN coverage and the database construct each would need. | Done ([constraint-audit.md](constraint-audit.md)) | desk |
 | 3 | **DDL slice.** Hand-write SQL DDL for a slice of components covering every hard case, and run on real models. | Done ([ddl-export.md](ddl-export.md)) | devtools |
 | 4 | **Parameter syntax sketch.** Write `[params]` for SPC, MVR, GNC, OBS and TS, and prototype in devtools #417. | Done; superseded by [layered-spec-plan.md](layered-spec-plan.md) | devtools |
-| 5 | **Layered spec + binding-graph navigation.** Implement `logical/`, `rules/`, and `hosts`-based encoding IDLs, then wire `flopy4` navigation and validation (`OBS` included). | Active: Phases 0–5 of [layered-spec-plan.md](layered-spec-plan.md) and [binding-navigation.md](binding-navigation.md) | devtools + flopy4 |
+| 5 | **Layered spec + binding-graph navigation.** Implement `logical/` and `hosts`-based encoding IDLs, then wire `flopy4` navigation and validation (`OBS` included). | Active: Phases 0–5 of [layered-spec-plan.md](layered-spec-plan.md) and [binding-navigation.md](binding-navigation.md) | devtools + flopy4 |
 | 6 | **One conversion end to end.** RCHA ↔ RCH (and WEL ↔ WELG) through an explicit logical intermediate. | Active: Phase 5 of [layered-spec-plan.md](layered-spec-plan.md) and [binding-navigation.md](binding-navigation.md) | flopy4 |
-| 7 | **Post** a summary to #287 and publish `modflow-devtools` 2.0. | Planned: Phase 6 of [layered-spec-plan.md](layered-spec-plan.md) | GitHub |
+| 7 | **Post** a summary to #287 and release `modflow_devtools.spec` 0.1.0. | Planned: Phase 6 of [layered-spec-plan.md](layered-spec-plan.md) | GitHub |
 
 ### Step 3: the DDL slice
 
@@ -599,7 +599,7 @@ follow-up in [flow-model-param.md](flow-model-param.md).
 That prototype showed that threading graph relationships through per-file DFN parameters adds
 high conceptual overhead for 5 binding sites while leaving `flow_model`, `no_advanced_transport`,
 `mover_enabled`, and `utl-obs` outside the mechanism. Rather than merging #417, the plan pivots
-to separating the **logical schema** (`logical/`), **relational rules** (`rules/constraints.dl`),
+to separating the **logical schema** (`logical/`), **relational rules** (`logical/constraints.sql`),
 and **lean encoding IDLs** (`formats/mf6_files/` with `hosts`, plus `formats/mf6_memory/` and
 `formats/mf6_netcdf/`). See [layered-spec-plan.md](layered-spec-plan.md) for the rationale and
 Phases 0–6.

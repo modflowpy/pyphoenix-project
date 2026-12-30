@@ -78,7 +78,7 @@ architecture and phased plan.
 
 | Doc | What |
 |---|---|
-| [dfn-spec/layered-spec-plan.md](dfn-spec/layered-spec-plan.md) | **active plan:** three-layer MF6 specification (logical schema, Datalog relational rules, lean encoding IDLs with `hosts`), superseding devtools #417 |
+| [dfn-spec/layered-spec-plan.md](dfn-spec/layered-spec-plan.md) | **active plan:** three-layer MF6 specification (logical schema, relational rules in SQL, lean encoding IDLs with `hosts`), superseding devtools #417 |
 | [dfn-spec/boundary-contract.md](dfn-spec/boundary-contract.md) | **Phase 0 contract:** exact attribute disposition from dev3 / PR #417 and layer boundaries for `modflow_devtools/spec/` |
 | [dfn-spec/overview.md](dfn-spec/overview.md) | research entry point: concepts, hypotheses (H1–H5), empirical evidence, and pivot to the layered plan |
 | [dfn-spec/factoring.md](dfn-spec/factoring.md) | design rule for placing constraints and format facts across the logical schema, relational rules, file IDL, classes, and codec; three structural changes |

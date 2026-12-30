@@ -7,8 +7,8 @@ through it.
 
 > **Historical note (2026-12-28):** Prototyped on devtools' `binding-params` branch (PR #417) and
 > then superseded by [layered-spec-plan.md](layered-spec-plan.md), which replaces per-file
-> `[params]`/`File.args` with a relational logical schema (`logical/`), Datalog rules
-> (`rules/constraints.dl`), and parent-hosted fields (`hosts`) in `formats/mf6_files/`. Kept here
+> `[params]`/`File.args` with a relational logical schema (`logical/`), SQL rules
+> (`logical/constraints.sql`), and parent-hosted fields (`hosts`) in `formats/mf6_files/`. Kept here
 > for its empirical inventory of binding sites and the boundname/OBS findings.
 
 ## Result

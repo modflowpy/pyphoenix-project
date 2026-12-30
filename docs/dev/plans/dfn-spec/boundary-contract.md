@@ -12,7 +12,7 @@ Terminology follows the [Developer glossary](../../glossary.md).
 2. **Independent SemVer versioning starting at `0.1.0`:** Each versioned layer (`logical/`,
    `formats/mf6_files/`, `formats/mf6_memory/`) starts at `0.1.0` and promotes to `1.0.0` when
    stable, dropping both the `2.0` prefix and `.devN` suffixes. Only `formats/mf6_files/` has a
-   legacy `.dfn` predecessor (which is unversioned); `logical/`, `rules/`, and `formats/mf6_memory/`
+   legacy `.dfn` predecessor (which is unversioned); `logical/` and `formats/mf6_memory/`
    have no v1. Starting at `0.1.0` avoids colliding with `modflow_devtools.dfns`
    (`v2.0.0.dev0`..`v2.0.0.dev3`) and decouples schema versions from the `modflow-devtools` package
    version.
@@ -22,32 +22,32 @@ Terminology follows the [Developer glossary](../../glossary.md).
    (`modflowapi`/BMI).
 4. **Single option catalog (`logical/options.toml`):** Option labels (`logical`, `layout`,
    `directive`, `mixed`), option attributes (`schema`, `binding`), and derivation stages (`none`,
-   `constant`, `edit`, `run`) are declared once per distinct option name (249 entries covering MF6
-   6.7 through 6.9) in Layer 1 rather than duplicated across every component file IDL.
+   `constant`, `edit`, `run`) are declared in Layer 1, once under `[common]` for shared options and
+   under `[components.<name>]` for a component's own options or overrides, rather than in every
+   component's file IDL.
 5. **PR #417 (`binding-params`) superseded:** `params`, `File.args`, `ForeignKey.{key, rule,
    param}`, cross-component `KeySet`s, and prose `RULES` do not carry forward into
    `modflow_devtools/spec/`.
-6. **Plain constraint category names in Layer 2:** `rules/constraints.dl` uses descriptive `@kind`
-   tags (`reference`, `option_coherence`, `co_occurrence`, `consistency`, `structural`,
-   `uniqueness`, `shape`, `domain`, `conditional`, `layout`) rather than the internal audit codes
-   (`K2`..`K10`, `L`) from [constraint-audit.md](constraint-audit.md).
-7. **Layer 2 execution in `flopy4`:** `flopy4/mf6/rules.py` runs `constraints.dl` through a cached
-   in-memory SQLite connection with `SAVEPOINT`/`ROLLBACK TO` rather than maintaining a second
-   Python Datalog evaluator. Spec metadata (`obs_form`, roles, model/exchange specs) is seeded once
-   from compiled `flopy4` classes with zero runtime DFN reads (~10.7 ms one-time compile, ~0.3 ms
-   per evaluation).
+6. **Plain constraint category names in Layer 2:** `logical/constraints.sql` uses descriptive kinds
+   (`reference`, `option_coherence`, `co_occurrence`, `consistency`, `structural`, `uniqueness`,
+   `shape`, `domain`, `conditional`, `layout`) rather than the internal audit codes (`K2`..`K10`,
+   `L`) from [constraint-audit.md](constraint-audit.md).
+7. **Layer 2 is SQL:** constraints are hand-written SQLite views, not a rule language of our own
+   ([why](layered-spec-plan.md#why-sql-for-layer-2)). `flopy4/mf6/rules.py` runs them in one
+   in-memory connection, with spec tables filled from its generated classes and no spec files read
+   at run time.
 
 ## Package layout and consumer matrix
 
 ```
 modflow_devtools/spec/
-├── logical/                       # Layer 1: Encoding-free domain model
-│   ├── simulation.toml            # Entity graph, ownership, arrows, model metadata
+├── registry.py                    # Load specs from a local directory or a release
+├── logical/                       # Layers 1 and 2: encoding-free model and its constraints
+│   ├── simulation.toml            # Entity graph, model metadata, variant pairs
 │   ├── roles.toml                 # Role interfaces, key domains, component implementations
-│   ├── options.toml               # Canonical classification of all 249 option names
-│   └── concepts/                  # Overrides only where logical != file layout (~15–20 files)
-├── rules/                         # Layer 2: Cross-component derived relations & constraints
-│   └── constraints.dl             # Non-Turing-complete Datalog subset
+│   ├── options.toml               # Option labels, common and per component
+│   ├── constraints.sql            # Tables, derived views, rules and their messages
+│   └── constraints.py             # Load, seed, validate, evaluate
 └── formats/                       # Layer 3: Encoding IDLs & lenses
     ├── mf6_files/                 # Lean per-file DFN IDL (146 component files)
     ├── mf6_memory/                # Runtime Memory Manager / BMI catalog (per-component files)
@@ -56,10 +56,10 @@ modflow_devtools/spec/
 
 | Consumer | Layers read directly | Never needs |
 |---|---|---|
-| MF6 `mf6ivar` / IDM | `formats/mf6_files/` | `logical/`, `rules/`, `formats/mf6_memory/` |
-| `modflowapi` / BMI clients | `formats/mf6_memory/` + `logical/` | `formats/mf6_files/` wire syntax, `rules/` |
+| MF6 `mf6ivar` / IDM | `formats/mf6_files/` | `logical/`, `formats/mf6_memory/` |
+| `modflowapi` / BMI clients | `formats/mf6_memory/` + `logical/` | `formats/mf6_files/` wire syntax, `logical/constraints.sql` |
 | `flopy4` codec & codegen | `formats/mf6_files/` + `logical/` | `formats/mf6_memory/` |
-| `flopy4` validators / standalone linters | `logical/` + `rules/constraints.dl` | `formats/mf6_memory/` |
+| `flopy4` validators / standalone linters | `logical/` + `formats/mf6_files/` | `formats/mf6_memory/` |
 | `flopy4` xarray / NetCDF adapters | `logical/` + `formats/mf6_netcdf/` | `formats/mf6_files/` wire syntax |
 
 ---
@@ -77,11 +77,11 @@ No attribute is silently dropped without a replacement home.
 | `type`, `parent`, `ftype`, `multi`, `subtype` | Keep in Layer 3a | `formats/mf6_files/` — drives `ftype` dispatch, `File.component` selectors, `dims.scope`, and `mf6ivar` |
 | `dims` (`InputDim`) | Keep in Layer 3a | `formats/mf6_files/` — parse-time array and list dimensions |
 | `blocks` (`Block`) | Keep in Layer 3a | `formats/mf6_files/` — file grammar |
-| `observations` (`ObservationField`) | Keep wire forms in Layer 3a; semantics in Layer 1–2 | `formats/mf6_files/` holds token wire forms required to parse `utl-obs`; `logical/roles.toml` + `rules/constraints.dl` validate `obstype`, `id`, `id2`, and `BOUNDNAMES` |
+| `observations` (`ObservationField`) | Keep wire forms in Layer 3a; semantics in Layer 1–2 | `formats/mf6_files/` holds token wire forms required to parse `utl-obs`; `logical/roles.toml` + `logical/constraints.sql` validate `obstype`, `id`, `id2`, and `BOUNDNAMES` |
 | `Model.solution`, `Model.dependent_variable` | **Move to Layer 1** | `logical/simulation.toml` — domain properties of a model type, not name-file syntax |
 | `runtime_dims` (`RuntimeDim`) | **Move to Layer 3b** | `formats/mf6_memory/` — runtime-only dimensions; never valid in input-file shapes |
 | `memory` (`MemoryVariable`) | **Move to Layer 3b** | `formats/mf6_memory/` — decoupled runtime memory catalog |
-| `keys` (`KeySet`) | **Move to Layer 1 & Layer 2** | Role implementations (`mover_provider`, `mover_receiver`, `bound`) move to `logical/roles.toml`; SSM's cross-list mutual exclusion (`sources.pname` vs. `fileinput.pname`) moves to `rules/constraints.dl` |
+| `keys` (`KeySet`) | **Move to Layer 1 & Layer 2** | Role implementations (`mover_provider`, `mover_receiver`, `bound`) move to `logical/roles.toml`; SSM's cross-list mutual exclusion (`sources.pname` vs. `fileinput.pname`) moves to `logical/constraints.sql` |
 | `params` (`Param`) | **Delete** | Replaced by Layer 1 entity arrows (`logical/simulation.toml`), `File.hosts`, and Layer 2 rules |
 
 ### Block and header attributes
@@ -104,7 +104,7 @@ No attribute is silently dropped without a replacement home.
 | `Double`: `time_series` | Keep in Layer 3a | `formats/mf6_files/` |
 | `PrimaryKey` (`pk`) | Keep in Layer 3a | Local uniqueness within a list (unscoped or sibling-scoped, e.g., SFR `(ifno, idv)`) |
 | `ForeignKey` (`fk`) | **Simplify in Layer 3a** | **Local only:** `{ path = "block.field", scope = "<sibling>" }`. Cross-component `component.block.field`, `key`, `rule`, and `param` move to Layer 1 & Layer 2 |
-| `RULES` | **Delete** | Replaced by declarative predicates in `rules/constraints.dl` |
+| `RULES` | **Delete** | Replaced by declarative predicates in `logical/constraints.sql` |
 | `CellID.model`, `Array.model` | **Restrict in Layer 3a** | `Literal["model1", "model2"] \| None` — allowed only on the 6 two-model components (`exg-*` spatial exchanges and `gwf-gnc`), resolved against `Exchange.(model1, model2)` |
 | `CellID.allow_zero`, `Array.allow_zero` | Keep in Layer 3a | `formats/mf6_files/` |
 | `File`: `direction`, `mode_keyword`, `component`, `component_ftype` | Keep in Layer 3a | `formats/mf6_files/` |
@@ -130,22 +130,25 @@ Declares the top-level entity graph (an attributed relational schema):
 - Core entities: `simulation`, `tdis`, `model`, `exchange`, `solution`, `package`, `spc`, `table`.
 - **`models.<name>`**: per-model-type logical metadata moved out of file IDLs (`solution`,
   `dependent_variable`, valid discretization components).
+- **`variants.<name>`**: pairs an array-based component with its list-based `base` and names the
+  layout `option` that selects it (`readasarrays` or `readarraygrid`). There are eight.
 
 ### `logical/roles.toml`
 
 Declares cross-component role interfaces and each component's implementation of them:
 
-- **`roles.<name>`**: `key_kind` (`"index" | "pk" | "ncpl_align" | "obs_dispatch"`), optional
+- **`roles.<name>`**: `key_kind` (`"index" | "pk" | "ncpl_align"`), optional
   `gate_option` (e.g., `"mover"`), and description.
-- Standard roles: `mover_provider`, `mover_receiver`, `bound`, `layer_array_bound`, `observable`.
+- Standard roles: `mover_provider`, `mover_receiver`, `bound`, `layer_array_bound`. Observable
+  components are the ones whose file spec has `[observations]`.
 - **`implementations.<role>.<component>`**: maps each participating component to its key source
-  (`"block.field"`, `"<=dim"`, `"ncpl"`, or `"observations"`), plus any component-specific gate
+  (`"block.field"`, `"<=dim"`, or `"ncpl"`), plus any component-specific gate
   override.
 
 ### `logical/options.toml`
 
-Single canonical classification of all 224 distinct option names from
-[option-classification.md](option-classification.md):
+Classification of every option, from [option-classification.md](option-classification.md). Lookup
+checks the component, then its variant base, then `[common]`:
 
 - **`label`**: `"logical" | "layout" | "directive" | "mixed"` (renames the research CSV's
   `"output"` category to the glossary term `"directive"`).
@@ -153,68 +156,47 @@ Single canonical classification of all 224 distinct option names from
 - **`stage`**: `"none" | "constant" | "edit" | "run"` (maps CSV `"none"` → `"none"`, splits CSV
   `"static"` into `"constant"` for pure scale factors/presets vs. `"edit"` for cross-component
   static derivations such as `STORAGECOEFFICIENT` and `K22OVERK`, and maps CSV `"dynamic"` →
-  `"run"`).
-- **`overrides`** *(optional)*: per-component override table if a future MF6 option name carries
-  different semantics in two components (currently empty; all 224 names are unique in meaning).
+  `"run"`). A layout option whose stage isn't `none` changes what stored values mean.
 
-### `logical/concepts/*.toml`
+### Default projection
 
-Overrides only where the logical model differs from the 1:1 file-IDL projection (~15–20 files,
-such as `recharge`, `evap`, `stress_grid`, `spc`, `sto`, `npf`, `mvr`, `sfr`, `lak`, `maw`, `uzf`,
-`csub`, `dfw`, `solver`, `prp`):
-
-- **`entity`**: which entity in `simulation.toml` this concept specializes.
-- **`fields`** / **`tables`**: canonical logical fields and generated (derived) attributes (e.g.,
-  `AUXMULTNAME` and `AUXDEPTHNAME` as `run`-stage derived attributes).
-- **`variants`**: maps concrete `formats/mf6_files/` components (e.g., `gwf-rch`, `gwf-rcha`) to
-  this concept, declaring:
-  - `discriminator`: option or structural condition selecting the file layout (e.g., `readasarrays`,
-    `readarraygrid`, `owner is Exchange` for `gwf-mvr`'s `MODELNAMES`);
-  - `lens_kind`: `"syntactic" | "cross_component" | "computed" | "partial"`;
-  - `partial_conditions`: declarative domain restrictions under which conversion to this layout
-    fails (constraint kind `L`, e.g., at most one entry per `(row, col)` for `RCHA`, no
-    `boundnames` in `RCHA`).
-
-**Default projection rule:** Every component in `formats/mf6_files/` not covered by a
-`logical/concepts/*.toml` override projects 1:1 to a logical component by dropping `directive` and
-`layout` options (retaining `logical` options, `dims`, and data blocks).
+Every component takes its logical structure from its file spec, dropping `directive` options and
+layout options. A variant shares its base's logical structure.
 
 ---
 
-## Layer 2 contract: `rules/constraints.dl`
+## Layer 2 contract: `logical/constraints.sql`
 
-Layer 2 expresses cross-component derived relations and simulation validity invariants in a small,
-**non-Turing-complete Datalog subset**.
+Layer 2 expresses cross-component relations and simulation-wide constraints as SQLite tables and
+views:
 
-### Allowed language features
+- **Spec tables**, filled from Layer 1 and Layer 3a: model types and their grids, exchange types,
+  role implementations, observation forms, and advanced transport pairings.
+- **Instance tables**, filled by each consumer from its own objects: models, exchanges, packages,
+  options, dimensions, and the few list columns the rules read.
+- **Derived views** such as `flow_model`, `mvr_model` and `mover_enabled`.
+- **Violation views**, named `err_*` or `warn_*`, returning the rows that break a rule. Each has a
+  severity, kind and message template in `rule_meta`.
 
-- **Base predicates (EDB):** Automatically projected from Layer 1 (`simulation.toml` entities and
-  arrows, component options and data tables, and `roles.toml` implementations).
-- **Derived predicates (IDB):** Conjunctive Horn rules `head(X, ...) :- body_1(...), body_2(...).`
-- **Stratified negation:** `!pred(...)` (cycles through negation are rejected statically).
-- **Built-in comparisons:** `=`, `!=`, `<`, `<=`, `>`, `>=`, and finite-set membership `in {...}`.
-  String equality follows MF6 case-insensitivity (`COLLATE NOCASE` in SQLite) unless the target
-  field declares `case_sensitive = true`.
-- **Linear recursion:** Permitted for graph reachability and acyclicity (e.g., SFR reach network),
-  compiled to `WITH RECURSIVE` CTEs in SQLite/DuckDB.
-- **Violation predicates:** Rules whose head starts with `err_` (paired with a structured severity
-  and message template in rule metadata comments/headers).
+Tables are `STRICT`, and text columns compare without case, as MF6 does. Recursive queries are
+allowed for graph checks such as SFR acyclicity.
 
-### Explicitly forbidden in Layer 2
+Not allowed in Layer 2:
 
-- Arbitrary arithmetic expression languages, user-defined functions, or side effects.
-- File-syntax details (`tagged`, `FILEIN`, `READASARRAYS`, control records) — rules operate on
-  Layer 1 logical predicates only.
-- Geometric predicates (point-in-cell, clockwise vertex winding) and runtime-state checks — those
-  stay as named Python functions in `flopy4`.
+- user-defined functions, or anything that needs more than stock SQLite;
+- file-syntax details (`tagged`, `FILEIN`, control records);
+- per-cell array checks (`TOP > BOT`, inactive cells), which would need a row per cell;
+- geometry (point-in-cell, vertex winding) and run-time state.
+
+The last two belong in named Python checks in `flopy4`.
 
 ### Boundary with Layer 3a
 
 | Constraint kind | Home |
 |---|---|
 | Local `pk` (unscoped or sibling-scoped), local `fk` (`block.field`), local `when`, `shape`, `valid` enums, single-field numeric bounds (optional future `min`/`max`) | `formats/mf6_files/` |
-| Cross-component FKs (`flow_model`, `mvr_model`, `apt_paired`, `gwfmodelname1/2`, `flow_package_name`, `utl-hpc` partitions), role membership (`mover_provider`, `mover_receiver`, `bound`, `layer_array_bound`), `OBS` dispatch & `BOUNDNAMES`, SSM `sources` vs. `fileinput` mutual exclusion, K5 option conflicts/requires, K8 co-occurrence (`MVR ⇒ MVT`, `LKT ⇒ LAK`, exchange grid match), K10 relational & recursive checks (`TOP > BOT`, SFR acyclicity) | `rules/constraints.dl` |
-| Geometry and runtime-only checks | Named Python checks |
+| Cross-component FKs (`flow_model`, `mvr_model`, `apt_paired`, `gwfmodelname1/2`, `flow_package_name`, `utl-hpc` partitions), role membership (`mover_provider`, `mover_receiver`, `bound`, `layer_array_bound`), `OBS` dispatch & `BOUNDNAMES`, SSM `sources` vs. `fileinput` mutual exclusion, K5 option conflicts/requires, K8 co-occurrence (`MVR ⇒ MVT`, `LKT ⇒ LAK`, exchange grid match), K10 relational & recursive checks (SFR reciprocity and acyclicity) | `logical/constraints.sql` |
+| Per-cell array, geometry and runtime-only checks | Named Python checks |
 
 ---
 
@@ -327,12 +309,11 @@ violation:
 4. **Two-model `cellid.model` soundness:** `model` is only `"model1"` or `"model2"` and only
    appears on components whose owning entity is `exchange` (or `gwf-gnc`, which can sit under
    `exchange` or `model`).
-5. **Role & concept soundness:** Every role implementation in `logical/roles.toml` names a valid
-   local `pk`, string array, `<=dim`, or `[observations]` table; every variant in
-   `logical/concepts/*.toml` names valid components and discriminator options in
-   `formats/mf6_files/`.
-6. **Datalog type-checking:** Every base predicate and column referenced in `rules/constraints.dl`
-   resolves against Layer 1 entities, tables, options, or roles, and all negation is stratified.
+5. **Role & variant soundness:** Every role implementation in `logical/roles.toml` names a valid
+   local `pk`, dimension, or `ncpl`, and every pair in `[variants]` names existing components and an
+   option the variant accepts.
+6. **Constraint checking:** Every view in `logical/constraints.sql` runs, every rule has metadata
+   whose message columns exist, and every component and option name in the SQL is in the file specs.
 7. **Memory alignment:** Every `formats/mf6_memory/<comp>.toml` matches a component in
    `formats/mf6_files/`, every `shape` dim resolves in `InputDim | RuntimeDim`, and every
    `encoding_flags` entry names a `"layout"` (or `"mixed"`) option in `logical/options.toml`.

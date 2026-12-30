@@ -235,8 +235,8 @@ The rest of the specification restructuring in [layered-spec-plan.md](layered-sp
 off the MMP gate. None of it changes what testers write:
 
 - Phases 0–4 of [layered-spec-plan.md](layered-spec-plan.md) (`logical/`, slimmed
-  `formats/mf6_files/` with `hosts`, decoupled `formats/mf6_memory/`, and `rules/constraints.dl`
-  compiled to SQLite/Python), in `modflow-devtools` 2.0 if ready before the release candidates,
+  `formats/mf6_files/` with `hosts`, decoupled `formats/mf6_memory/`, and
+  `logical/constraints.sql`), in `modflow-devtools` if ready before the release candidates,
   otherwise in a later minor version;
 - conversions between layouts (`RCH ↔ RCHA`, `WEL ↔ WELG`, Phase 5), which are additive;
 - the MF6 NetCDF format conversation (`formats/mf6_netcdf/`).

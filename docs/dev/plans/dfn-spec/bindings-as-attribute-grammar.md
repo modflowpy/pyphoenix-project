@@ -10,7 +10,7 @@ any of it.
 > **Historical note (2026-12-28):** Recognizing PR #417 as a Knuth attribute grammar with copy
 > rules clarified why it strained on non-tree graph edges (`flow_model`, `OBS`, `no_advanced_transport`).
 > The active plan in [layered-spec-plan.md](layered-spec-plan.md) replaces tree-based parameter
-> passing with a relational logical schema (`logical/`), Datalog rules (`rules/constraints.dl`),
+> passing with a relational logical schema (`logical/`), SQL rules (`logical/constraints.sql`),
 > and parent-hosted fields (`hosts`) in `formats/mf6_files/`. Kept here for its theoretical
 > mapping and rationale.
 
