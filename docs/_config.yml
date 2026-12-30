@@ -2,6 +2,10 @@ title: flopy4 / pyphoenix
 author: MODFLOW Development Team
 logo: ""
 
+# plans and design notes are read in the source tree (see dev/plans/README.md)
+exclude_patterns:
+  - dev/plans/**
+
 execute:
   execute_notebooks: "off"
 
