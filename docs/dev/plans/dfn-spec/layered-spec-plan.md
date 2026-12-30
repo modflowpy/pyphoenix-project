@@ -271,34 +271,14 @@ replaced with the variant pairs. Add logical fields for a pair when a converter 
 
 ```toml
 # logical/simulation.toml
-[entities.simulation]
-singleton = true
+[models.gwf-nam]
+dependent_variable = "head"
+solution = "sln-ims"
+discretizations = ["gwf-dis", "gwf-disv", "gwf-disu"]
 
-[entities.tdis]
-owner = "simulation"
-singleton = true
-
-[entities.model]
-owner = "simulation"
-key = "name"
-attrs = { model_type = "string", grid = "discretization" }
-
-[entities.exchange]
-owner = "simulation"
-arrows = { model1 = "model", model2 = "model" }
-attrs = { exchange_type = "string" }
-
-[entities.solution]
-owner = "simulation"
-arrows = { models = "set<model>" }
-
-[entities.package]
-owner = ["model", "exchange"]
-key = { column = "name", scope = "owner" }
-
-[entities.spc]
-owner = "package"          # gwt-ssm or gwe-ssm
-arrows = { flow_package = "package" }
+[variants.gwf-rcha]
+base = "gwf-rch"
+option = "readasarrays"
 ```
 
 ```toml
@@ -463,22 +443,27 @@ positives; `test106_tsnodata/alt_model` is caught for its real MF6 6.9 invalid O
 1. **Package and import boundary:** `modflow_devtools/spec/` is a clean break from
    `modflow_devtools/dfns/` with no runtime import dependency on `dfns` (warning-free import).
    Runtime memory metadata lives in separate per-component files under `formats/mf6_memory/`.
-2. **Versioning (`0.1.0` -> `1.0.0` per layer):** Each versioned layer (`logical/`,
-   `formats/mf6_files/`, `formats/mf6_memory/`) uses standard SemVer starting at `0.1.0` and
-   promoting to `1.0.0` when stable, rather than continuing `2.0.0.devN`. Only `formats/mf6_files/`
-   has a legacy `.dfn` predecessor (which is unversioned); `logical/` and
-   `formats/mf6_memory/` have no v1. Starting at `0.1.0` avoids colliding with
-   `modflow_devtools.dfns` (`v2.0.0.dev0`..`v2.0.0.dev3`) and decouples spec revisions from the
-   `modflow-devtools` package version.
+2. **Versioning (one `0.1.0` -> `1.0.0` for the whole spec):** `logical/`, `formats/mf6_files/`
+   and `formats/mf6_memory/` share one SemVer `schema_version` (`CURRENT_SPEC_VERSION`), starting
+   at `0.1.0` rather than continuing `2.0.0.devN`. All three come from one DFN corpus, so they
+   can't yet change independently. The version is independent of the `modflow-devtools` package
+   version and doesn't collide with `modflow_devtools.dfns` (`v2.0.0.dev0`..`v2.0.0.dev3`).
 3. **Layer 2 is SQL, run in SQLite.** `flopy4` keeps one in-memory connection and evaluates inside a
    savepoint that it rolls back (`flopy4/mf6/rules.py`). The tables that come from the spec are
    filled from the generated classes, so `flopy4` reads no spec files at run time.
 4. **Plain constraint kind names:** rules use self-explanatory kinds (`reference`,
    `option_coherence`, `co_occurrence`, ...) instead of the `K2`..`K10`/`L` handles from
    [constraint-audit.md](constraint-audit.md).
-5. **Comparing models:** a layout option whose `stage` isn't `none` changes what stored values mean,
-   so comparisons can't ignore it. The same model written two ways may be reported as different,
-   which is safer than calling different models equal.
+5. **Comparing models:** `options.toml` marks an option that changes what stored values mean
+   with `affects_values`, as `K22OVERK` does for `K22`. Comparisons can't ignore such an option, so
+   the same model written two ways may be reported as different, which is safer than calling
+   different models equal. `affects_values` replaces the derivation stage and the
+   `schema`/`binding` option attributes, which no consumer read.
+6. **No entity graph in `simulation.toml`:** it holds only model metadata and the variant pairs.
+   The simulation graph is described in prose in `dfnspec.md`. The file specs already check that
+   `hosts` names sibling columns and that `cellid.model` is `model1` or `model2`, and no consumer
+   read the entity tables.
+7. **Keep `formats/mf6_memory/`:** `modflowapi` will consume it.
 
 ### Path forward
 
