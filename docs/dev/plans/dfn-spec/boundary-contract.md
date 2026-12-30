@@ -4,21 +4,38 @@ Written 2026-12-28. Defines the exact boundary of every layer in `modflow_devtoo
 Phase 1 implementation begins. Companion to [layered-spec-plan.md](layered-spec-plan.md).
 Terminology follows the [Developer glossary](../../glossary.md).
 
-## Settled Phase 0 decisions
+## Settled decisions
 
 1. **New Python package (`modflow_devtools/spec/`):** Clean break for the three-layer architecture,
-   separate from the legacy `modflow_devtools/dfns/` package.
-2. **Separate runtime memory files (`formats/mf6_memory/<component>.toml`):** Runtime memory
+   separate from the legacy `modflow_devtools/dfns/` package, with no runtime import dependency on
+   `modflow_devtools/dfns/`.
+2. **Independent SemVer versioning starting at `0.1.0`:** Each versioned layer (`logical/`,
+   `formats/mf6_files/`, `formats/mf6_memory/`) starts at `0.1.0` and promotes to `1.0.0` when
+   stable, dropping both the `2.0` prefix and `.devN` suffixes. Only `formats/mf6_files/` has a
+   legacy `.dfn` predecessor (which is unversioned); `logical/`, `rules/`, and `formats/mf6_memory/`
+   have no v1. Starting at `0.1.0` avoids colliding with `modflow_devtools.dfns`
+   (`v2.0.0.dev0`..`v2.0.0.dev3`) and decouples schema versions from the `modflow-devtools` package
+   version.
+3. **Separate runtime memory files (`formats/mf6_memory/<component>.toml`):** Runtime memory
    metadata and `runtime_dims` live in their own files rather than inside input-file DFNs,
    enforcing strict decoupling between file parsing (`mf6ivar`/IDM) and runtime API metadata
    (`modflowapi`/BMI).
-3. **Single option catalog (`logical/options.toml`):** Option labels (`logical`, `layout`,
+4. **Single option catalog (`logical/options.toml`):** Option labels (`logical`, `layout`,
    `directive`, `mixed`), option attributes (`schema`, `binding`), and derivation stages (`none`,
-   `constant`, `edit`, `run`) are declared once per distinct option name (224 entries) in Layer 1
-   rather than duplicated across 1,035 occurrences in 146 file IDLs.
-4. **PR #417 (`binding-params`) superseded:** `params`, `File.args`, `ForeignKey.{key, rule,
+   `constant`, `edit`, `run`) are declared once per distinct option name (249 entries covering MF6
+   6.7 through 6.9) in Layer 1 rather than duplicated across every component file IDL.
+5. **PR #417 (`binding-params`) superseded:** `params`, `File.args`, `ForeignKey.{key, rule,
    param}`, cross-component `KeySet`s, and prose `RULES` do not carry forward into
    `modflow_devtools/spec/`.
+6. **Plain constraint category names in Layer 2:** `rules/constraints.dl` uses descriptive `@kind`
+   tags (`reference`, `option_coherence`, `co_occurrence`, `consistency`, `structural`,
+   `uniqueness`, `shape`, `domain`, `conditional`, `layout`) rather than the internal audit codes
+   (`K2`..`K10`, `L`) from [constraint-audit.md](constraint-audit.md).
+7. **Layer 2 execution in `flopy4`:** `flopy4/mf6/rules.py` runs `constraints.dl` through a cached
+   in-memory SQLite connection with `SAVEPOINT`/`ROLLBACK TO` rather than maintaining a second
+   Python Datalog evaluator. Spec metadata (`obs_form`, roles, model/exchange specs) is seeded once
+   from compiled `flopy4` classes with zero runtime DFN reads (~10.7 ms one-time compile, ~0.3 ms
+   per evaluation).
 
 ## Package layout and consumer matrix
 
@@ -27,7 +44,7 @@ modflow_devtools/spec/
 ├── logical/                       # Layer 1: Encoding-free domain model
 │   ├── simulation.toml            # Entity graph, ownership, arrows, model metadata
 │   ├── roles.toml                 # Role interfaces, key domains, component implementations
-│   ├── options.toml               # Canonical classification of all 224 option names
+│   ├── options.toml               # Canonical classification of all 249 option names
 │   └── concepts/                  # Overrides only where logical != file layout (~15–20 files)
 ├── rules/                         # Layer 2: Cross-component derived relations & constraints
 │   └── constraints.dl             # Non-Turing-complete Datalog subset
