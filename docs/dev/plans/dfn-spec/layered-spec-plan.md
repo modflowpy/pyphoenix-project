@@ -98,7 +98,7 @@ Each layer answers one question and serves a distinct set of consumers:
               ▼                           ▼                           ▼
 ┌───────────────────────────┐ ┌───────────────────────┐ ┌───────────────────────────┐
 │ 2. Constraints / Rules    │ │ 3a. File Layout IDL   │ │ 3b. Runtime Memory IDL    │
-│ (Relational / SQL views)  │ │ (Lenses to MF6 ASCII  │ │ (Lenses to MF6 Memory     │
+│ (Checked by each consumer)│ │ (Lenses to MF6 ASCII  │ │ (Lenses to MF6 Memory     │
 │ Derived relations and     │ │ and binary files)     │ │ Manager / BMI / API)      │
 │ cross-component checks    │ │                       │ │                           │
 └───────────────────────────┘ └───────────────────────┘ └───────────────────────────┘
@@ -114,7 +114,7 @@ Each layer answers one question and serves a distinct set of consumers:
 | Layer | Question it answers | Format | Primary consumers |
 |---|---|---|---|
 | **1. Logical schema** | *What is a simulation?* Entities, grids, tables, typed fields, graph arrows, roles, logical vs. directive options, period semantics. | Declarative TOML/JSON | `flopy4` object model & xarray `DataTree`, layout converters (`RCH ↔ RCHA`), SQL/NetCDF schemas, external tools |
-| **2. Constraints / rules** | *When is a simulation valid?* Cross-component derived relations and invariants (`flow_model`, `no_advanced_transport`, `OBS`, `MVR ⇒ MVT`, SFR acyclicity). | SQLite tables and views (`logical/constraints.sql`) | `flopy4` validators, SQLite/DuckDB test harness, standalone MF6 linters |
+| **2. Constraints / rules** | *When is a simulation valid?* Cross-component derived relations and invariants (`flow_model`, `no_advanced_transport`, `OBS`, `MVR ⇒ MVT`, SFR acyclicity). | Code in each consumer (`flopy4/mf6/rules.py`) | `flopy4` validators |
 | **3a. File layout IDL** | *How does MF6 serialize (1) to input files?* Blocks, headers, keywords, `tagged`, 1-based `index`, `allow_zero`, `READASARRAYS`, parent-hosted fields (`hosts`), parse-time inputs. | Lean per-file DFN TOML | MF6 `mf6ivar` & IDM, `flopy4` parser/writer/codegen |
 | **3b. Runtime memory IDL** | *How does MF6 expose (1) in memory?* Memory addresses, `runtime_dims`, `set_in`, `readonly`, `output`/`budget`/`obs_type`, encoding flags. | Memory catalog TOML | `modflowapi`, BMI/XMI clients, MF6 memory manager docs |
 | **3c. NetCDF profile** | *How does MF6 / FloPy serialize (1) to NetCDF?* Grouped archive vs. ungrouped MF6 NetCDF flattening, CF/UGRID attributes. | Convention spec ([representation.md](../xarray/representation.md)) | `flopy4` xarray/NetCDF writers, MF6 NetCDF reader, GIS tools |
@@ -150,30 +150,32 @@ is architectural discipline:
 | Roles / interfaces | Not needed by the file parser | Explicit traits (`mover_provider`, `mover_receiver`, `bound`, `layer_array_bound`) with key domains |
 | File quirks (`MODELNAMES`, `READASARRAYS`, `CONSTANT`, 1-based `index`, `FILEIN`, UZF fillers) | Core content of the IDL | Absent—handled by the layout lens |
 
-### Why SQL for Layer 2
+### Why Layer 2 is code in each consumer
 
-Layer 1 (entities, columns, foreign-key arrows, roles) is static structure and belongs in plain
-TOML. Layer 2 (derived relations and cross-component constraints) is relational logic, written as
-SQLite `STRICT` tables and views in `logical/constraints.sql`. Each `err_*` or `warn_*` view
-returns the rows that break one rule:
+Layer 1 (model metadata, roles, option labels) is static structure and belongs in plain TOML.
+Layer 2 (derived relations and cross-component rules) is relational logic. The spec does not state
+it. `flopy4` checks the rules in `flopy4/mf6/rules.py`, one commented Python function per rule,
+reading roles and model metadata from Layer 1. MODFLOW 6 checks the same rules when it reads the
+input, so `flopy4` only needs to report a problem earlier and more clearly.
 
-```sql
-CREATE VIEW flow_model AS ...          -- a transport model's flow model, via its exchange
-CREATE VIEW mvr_model AS ...           -- models visible to a mover
-CREATE VIEW err_npf_newton_perched AS ...
-```
+We tried two shared, executable statements of the rules and dropped both:
 
-- [ddl-next-steps.md](ddl-next-steps.md) showed that the relational model matches MF6's input
-  contract (128/131 agreement with MF6, no false alarms on 309 models once corrected).
-- The earlier hand-written SQL was long (about 1,900 lines for 30 components) because it repeated
-  every component's table definitions. `constraints.sql` has only the tables the rules read, and a
-  consumer fills them from its own objects. It holds 46 rules in about 1,400 lines, comments
-  included.
-- Any language with SQLite bindings can run it, with no rule engine to maintain.
+- A small Datalog subset compiled to SQLite. It meant maintaining our own parser, checker and
+  compiler.
+- SQLite `STRICT` tables and views in `logical/constraints.sql`, one `err_*` or `warn_*` view per
+  rule: 46 rules in about 1,400 lines, with 480 lines of Python to load and validate them and
+  another 730 lines in `flopy4` to copy a simulation into the tables. Copying the simulation was
+  most of the work and is specific to each consumer, so SQL was not a neutral statement in
+  practice. `flopy4` was the only consumer of the rules: `modflowapi` reads the memory format and
+  an editor extension would read the input-file format. The SQL is in the history of
+  `modflow-devtools` `layered-spec` (up to `a45d7101`) if a second consumer of the rules appears.
 
-We first wrote these rules in a small Datalog subset compiled to SQLite, but that meant maintaining
-our own parser, checker and compiler. Plain SQL silently accepts a misspelled component or option
-name, so `validate_constraints` checks those names against the file specs.
+[ddl-next-steps.md](ddl-next-steps.md) showed that the relational model matches MF6's input
+contract (128/131 agreement with MF6, no false alarms on 309 models once corrected). The Python
+rules were compared against the SQL rules on 242 corpus models, on the key tests, and on small
+simulations built to break 29 of the rules. They differ in two places: SFR `ATS_COURANT` without `STORAGE` is now
+reported (the SQL bridge never matched it), and the rule that an exchange's MVR sets `MODELNAMES`
+is dropped because `flopy4` writes that option itself.
 
 Per-cell array checks such as `TOP > BOT` stay out of this layer, since they would need a row per
 cell. They belong in array code.
@@ -252,12 +254,10 @@ other component takes its logical structure from its file spec, filtered by opti
 ```
 modflow_devtools/spec/
 ├── registry.py                    # Load specs from a local directory or a release
-├── logical/                       # Layers 1 and 2: encoding-free model and its constraints
-│   ├── simulation.toml            # Entity graph, model metadata, variant pairs
+├── logical/                       # Layer 1: encoding-free model
+│   ├── simulation.toml            # Model metadata, variant pairs
 │   ├── roles.toml                 # mover_provider, mover_receiver, bound, layer_array_bound
-│   ├── options.toml               # Option labels, common and per component
-│   ├── constraints.sql            # Tables, derived views, rules and their messages
-│   └── constraints.py             # Load, seed, validate, evaluate
+│   └── options.toml               # Option labels, common and per component
 └── formats/                       # Layer 3: encoding IDLs
     ├── mf6_files/                 # Per-file input spec (mf6ivar / IDM / flopy4 codec)
     ├── mf6_memory/                # Memory manager / modflowapi / BMI catalog
@@ -378,21 +378,19 @@ either the `v2.0.0.dev3` snapshots or the MF6 6.9 DFNs.
 meaning and whether an active layout option changes its units/interpretation (115 components,
 1,259 variables, 0 validation issues).
 
-### Phase 4: Formalize the relational constraint layer (`logical/constraints.sql`)
+### Phase 4: Write the cross-component rules (`flopy4/mf6/rules.py`)
 
-- [x] Write 46 rules (45 errors, 1 warning) covering:
+- [x] Write 45 rules (44 errors, 1 warning) covering:
   - simulation graph checks, cross-component references and roles (exchange models, flow model,
     movers, SPC and SPCA targets, SSM `sources` vs. `fileinput`);
   - `OBS` type, `id`, `id2`, and the target's `BOUNDNAMES`;
   - option coherence, package co-occurrence and consistency (`MVR` with `MVT`/`MVE`, advanced
     transport with its flow package, matching grids across an exchange), and SFR reciprocity and
     acyclicity.
-- [x] Seed the tables that come from the spec, run every view in validation, and check that
-      component and option names in the SQL exist.
-- [x] Run the rules on `modflow6-examples`. Of 197 simulations, one was flagged (0.5%, against a 2%
-      limit). `ex-gwt-moc3d-p02tg` gives a three-number cell ID for an observation on a DISV grid.
-      MF6 reads two numbers and ignores the third. We keep this an error, since it catches a real
-      input mistake.
+- [x] Run the rules, then written in SQL, on `modflow6-examples`. Of 197 simulations, one was
+      flagged (0.5%, against a 2% limit). `ex-gwt-moc3d-p02tg` gives a three-number cell ID for an
+      observation on a DISV grid. MF6 reads two numbers and ignores the third. We keep this an
+      error, since it catches a real input mistake.
 - [ ] Run the rules on a fresh set of MF6 autotest models. Seven rules had no held-out model with
       the input they check: four on SPC, and one each on SSM package names, CXS and HPC.
 
@@ -407,8 +405,8 @@ meaning and whether an active layout option changes its units/interpretation (11
 - [x] Simplify [LoadContext](../../../../flopy4/mf6/load_context.py) to read `cellid.model`
       (`"model1"`/`"model2"`) from `Exchange.(model1, model2)`.
 - [x] Replace ad hoc searches in [keys.py](../../../../flopy4/mf6/keys.py) (cut from 546 to 179
-      lines, strictly local keys) with cached in-memory SQLite evaluation of `constraints.sql` in
-      `flopy4/mf6/rules.py` using `SAVEPOINT`/`ROLLBACK TO`, adding all `OBS` checks.
+      lines, strictly local keys) with the rule functions in `flopy4/mf6/rules.py`, adding all
+      `OBS` checks.
 - [x] Wire option labels into:
   - `to_xarray()` / `from_xarray()` (`logical`/`mixed` options in `Dataset.attrs`,
     `layout`/`directive` options in `Dataset.encoding`);
@@ -448,11 +446,11 @@ positives; `test106_tsnodata/alt_model` is caught for its real MF6 6.9 invalid O
    at `0.1.0` rather than continuing `2.0.0.devN`. All three come from one DFN corpus, so they
    can't yet change independently. The version is independent of the `modflow-devtools` package
    version and doesn't collide with `modflow_devtools.dfns` (`v2.0.0.dev0`..`v2.0.0.dev3`).
-3. **Layer 2 is SQL, run in SQLite.** `flopy4` keeps one in-memory connection and evaluates inside a
-   savepoint that it rolls back (`flopy4/mf6/rules.py`). The tables that come from the spec are
-   filled from the generated classes, so `flopy4` reads no spec files at run time.
-4. **Plain constraint kind names:** rules use self-explanatory kinds (`reference`,
-   `option_coherence`, `co_occurrence`, ...) instead of the `K2`..`K10`/`L` handles from
+3. **Layer 2 is Python in `flopy4`, not part of the spec.** See
+   [Why Layer 2 is code in each consumer](#why-layer-2-is-code-in-each-consumer). Roles and model
+   metadata are read from the logical spec at run time.
+4. **Plain rule names:** each rule function has a self-explanatory name (`mvr_unknown_package`,
+   `npf_newton_perched`, ...) instead of the `K2`..`K10`/`L` handles from
    [constraint-audit.md](constraint-audit.md).
 5. **Comparing models:** `options.toml` marks an option that changes what stored values mean
    with `affects_values`, as `K22OVERK` does for `K22`. Comparisons can't ignore such an option, so
@@ -476,8 +474,6 @@ The work is on `layered-spec` in both `wpbonelli/modflow-devtools` and
    CI fails until the first PR merges.
 3. Post the summary to discussion #287.
 4. After both merge, in separate PRs:
-   - Simplify `flopy4/mf6/rules.py`: drop its hardcoded lists of which rules apply to which package,
-     and load the simulation once per write instead of once per package.
    - Run `rcha_to_rch` and `rch_to_rcha` over the corpus models that have `RCHA`.
    - Load the file specs directly, without converting legacy DFNs, once MF6 decides how to ship
      them.
@@ -485,12 +481,7 @@ The work is on `layered-spec` in both `wpbonelli/modflow-devtools` and
      `formats/mf6_memory/` and `logical/`.
    - Add the NetCDF profile when `flopy4`'s xarray work settles it.
 
-### Open question
-
-Should each consumer keep its own code for filling the constraint tables (most of the
-730 lines of `flopy4/mf6/rules.py`), or should the spec say which field fills each column?
-
 ### What would invalidate this plan
 
-- **Phase 4 unseen-model check fails** if running `constraints.sql` on held-out valid MF6 models produces >2% false alarms that cannot be fixed by correcting overly narrow rules.
+- **Phase 4 unseen-model check fails** if running the rules on held-out valid MF6 models produces >2% false alarms that cannot be fixed by correcting overly narrow rules.
 - **Multi-consumer adoption stalls** if `mf6ivar` or `modflowapi` require attributes that break the Layer 3a / Layer 3b / Layer 1 boundary rather than extending their respective layer cleanly.
